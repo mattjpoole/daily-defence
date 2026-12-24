@@ -27,7 +27,11 @@
 <body>
 <header><nav>
 <div class="brand"><i data-art="crest"></i><span data-pixel="Daily Defence"></span></div>
-<div class="tools"><span id="streak"></span><button id="help" aria-label="How to play" title="How to play">?</button><button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button></div>
+<div class="tools"><span id="streak"></span>
+<button id="shareGame" aria-label="Share Daily Defence" title="Share Daily Defence" aria-haspopup="dialog">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="var(--gold)"><path stroke="currentColor" stroke-width="2.5" d="M18 5 5 12l13 7" fill="none"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="5" r="4"/><circle cx="18" cy="19" r="4"/></svg>
+</button>
+<button id="help" aria-label="How to play" title="How to play">?</button><button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button></div>
 </nav></header>
 <main>
 <section class="summary">
@@ -53,6 +57,37 @@
 <footer><span id="mode"></span><span id="clock"></span></footer>
 </main>
 <dialog><div id="modalTimer" role="timer" hidden></div><div id="modal"></div></dialog>
+<dialog id="shareScreen" aria-labelledby="shareTitle">
+<div class="row"><h2 id="shareTitle"></h2><form method="dialog"><button class="link" aria-label="Close sharing">✕</button></form></div>
+<p id="sharePreview"></p>
+<div class="shareGrid">
+ <a id="whatsapp" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24"><path fill="#35d980" d="M2 22l1.5-5A10 10 0 1 1 7 20.6Z"/><path fill="white" d="M8 6.5h1.5l1.4 3.4-1.2 1.5q1 2.2 3.8 3.4l1.4-1.7 3.3 1.5q.1 3.6-3.6 3Q9 16 6.8 10.5 6 8 8 6.5"/></svg>WhatsApp
+ </a>
+ <a id="facebook" target="_blank" rel="noopener noreferrer" title="Share the link only">
+  <svg viewBox="0 0 24 24"><circle fill="#237df5" cx="12" cy="12" r="11"/><path fill="white" d="M10 23v-9H7v-3h3V9q0-5 5-5h2v3.3h-2q-1.5 0-1.5 2V11H17l-.6 3h-2.9v9Z"/></svg>Facebook
+ </a>
+ <a id="twitter" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2 2h6.5l5.1 7L20 2h2l-7.4 8.3L23 22h-6.6l-5.6-7.9L3.6 22H1.4l8.5-9.2ZM5 3.5 17.2 20.4H20L7.7 3.5Z"/></svg>X
+ </a>
+ <a id="bluesky" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24"><path fill="#50adff" d="M12 11C9 5 1 0 1 5l.5 6q.4 3 6 2C-3 14 9 27 12 16c3 11 15-2 4.5-3q5.6 1 6-2l.5-6c0-5-8 0-11 6"/></svg>Bluesky
+ </a>
+ <a id="telegram" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24"><circle fill="#29a9eb" cx="12" cy="12" r="11"/><path fill="white" d="M4 11.5 19 5.8 16.6 19 10 14l6-6-8 5Z"/></svg>Telegram
+ </a>
+ <a id="email">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffcb61" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Email
+ </a>
+ <button id="copyLink">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#92ebd4" stroke-linecap="round" stroke-width="2.5"><path d="m9 15 6-6m-4-2 3-3a4.3 4.3 0 0 1 6 6l-3 3m-4 4-3 3a4.3 4.3 0 0 1-6-6l3-3"/></svg>Copy link
+ </button>
+ <button id="shareMore">
+  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/></svg><span>More…</span>
+ </button>
+</div>
+<small id="shareStatus" role="status"></small>
+</dialog>
 <dialog id="squadScreen" aria-labelledby="squadTitle">
 <div id="squadMap" class="tag"></div>
 <h2 id="squadTitle">Choose your squad</h2>

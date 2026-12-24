@@ -154,18 +154,23 @@ $('#stats').onclick=()=>{
  const all=Object.values(historyLog)
  show('Daily record','<p>'+all.length+' played · '+all.filter(r=>r.win).length+' wins · '+all.filter(r=>r.life===10).length+' perfect</p><p>'+streak()+' day win streak</p><small>Saved in this browser. Practice runs are excluded.</small>'+(historyLog[g.day]?button('today','Daily result','primary'):''))
 }
+const skillPaths=['Power','Haste']
 function skills(){
  const team=[g.hero,...g.spells||spells.slice(0,2)]
  show('Skills · '+g.points+' available','<p>Earn a point after each wave. Each hero and spell has two paths with two ranks each.</p>'+
  team.map(id=>{
   const s=stats(g,id),r=g.ranks[id]||[0,0]
-  return button('train '+id,icon(id)+'<div>'+s.name+' · '+typeText(s.type)+'<small>'+s.power+' damage · '+s.delay.toFixed(2)+'s · '+(r[0]+r[1])+'/4</small></div>','card')
+  const ranks=skillPaths.map((name,k)=>
+   '<span>'+icon(name.toLowerCase())+name+' <strong>'+r[k]+'/2</strong></span>').join('')
+  return button('train '+id,icon(id)+'<div>'+s.name+' · '+typeText(s.type)+
+   '<small>'+s.power+' damage · '+s.delay.toFixed(2)+'s · '+(r[0]+r[1])+'/4</small>'+
+   '<div class="skillRanks">'+ranks+'</div></div>','card')
  }).join(''))
 }
 function train(id){
  const r=g.ranks[id]||[0,0],s=stats(g,id)
  show(s.name,'<p>'+s.power+' '+types[s.type]+' damage · '+s.delay.toFixed(2)+'s cooldown · Range&nbsp;'+s.reach+'</p><b>'+g.points+' points left</b>'+
- ['Power','Haste'].map((name,k)=>button('rank '+id+' '+k,
+ skillPaths.map((name,k)=>button('rank '+id+' '+k,
   icon(name.toLowerCase())+'<div>'+name+'<small>'+(k?'26% shorter cooldown':'+45% base damage')+'</small></div><span class="rank">'+r[k]+'/2</span>',
   'card skill',!g.points||r[k]>=2)).join('')+button('skills','All skills','primary'))
 }
@@ -205,14 +210,58 @@ $('#ready').onclick=()=>{
  select(null)
  save()
 }
+const gameURL='https://daily-defence.com',shareScreen=$('#shareScreen')
+async function copyText(text,control){
+ try{
+  await navigator.clipboard.writeText(text)
+  if(shareScreen.open)$('#shareStatus').textContent='Copied!'
+  else control.textContent='Copied!'
+ }catch{
+  const field=document.createElement('textarea')
+  field.readOnly=true
+  field.value=text
+  field.setAttribute('aria-label','Select and copy')
+  if(shareScreen.open)$('#shareStatus').replaceChildren(field)
+  else control.replaceWith(field)
+  field.select()
+ }
+}
+function openShare(score,perfect){
+ const title=score?'Share your result':'Share Daily Defence'
+ const text=score?score+'\n\nCan you '+(perfect?'match':'beat')+' my defence?':
+  '🏰 Can you defend the keep?\n\nOne map. Five waves. A new tower defence challenge every day.'
+ const message=text+'\n\n'+gameURL
+ const url=encodeURIComponent(gameURL),body=encodeURIComponent(message)
+ $('#shareTitle').textContent=title
+ $('#sharePreview').textContent=message
+ $('#whatsapp').href='https://wa.me/?text='+body
+ $('#facebook').href='https://www.facebook.com/sharer/sharer.php?u='+url
+ $('#twitter').href='https://twitter.com/intent/tweet?text='+body
+ $('#bluesky').href='https://bsky.app/intent/compose?text='+body
+ $('#telegram').href='https://t.me/share/url?url='+url+'&text='+encodeURIComponent(text)
+ $('#email').href='mailto:?subject='+encodeURIComponent('Daily Defence · Can you defend the keep?')+'&body='+body
+ $('#copyLink').onclick=e=>copyText(gameURL,e.currentTarget)
+ const data={title:'Daily Defence',text,url:gameURL}
+ const native=navigator.share&&(!navigator.canShare||navigator.canShare(data))
+ $('#shareMore span').textContent=native?'More…':'Copy text'
+ $('#shareMore').onclick=async e=>{
+  if(!native)return copyText(message,e.currentTarget)
+  try{await navigator.share(data)}catch(err){
+   if(err.name!=='AbortError')$('#shareStatus').textContent='Sharing unavailable. Try Copy link.'
+  }
+ }
+ $('#shareStatus').textContent='Facebook shares the link only.'
+ shareScreen.showModal()
+}
+$('#shareGame').onclick=()=>openShare()
 function result(){return {day:g.day,win:g.stage==='won',life:g.life,stars:g.stars,kills:g.kills,practice}}
 function results(r){
  const blocks=Array.from({length:5},(_,j)=>j<r.stars.length?r.stars[j]?'🟩':'🟨':j===r.stars.length?'🟥':'⬛').join('')
- const share='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/10 lives · '+r.kills+' kills\n\nhttps://daily-defence.com'
- show(r.life===10?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/5 waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+button('copy','Copy result','primary')+button('practice','Play again in practice','practice'))
- $('[data-action="copy"]').onclick=async e=>{
-  try{await navigator.clipboard.writeText(share);e.target.textContent='Copied!'}catch{e.target.outerHTML='<textarea readonly>'+share+'</textarea>'}
- }
+ const score='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/10 lives · '+r.kills+' kills'
+ show(r.life===10?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/5 waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+
+  button('share','Share your result','primary')+button('copy','Copy result','secondary')+button('practice','Play again in practice','secondary'))
+ $('[data-action="share"]').onclick=()=>openShare(score,r.life===10)
+ $('[data-action="copy"]').onclick=e=>copyText(score+'\n\n'+gameURL,e.currentTarget)
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
@@ -254,7 +303,7 @@ document.addEventListener('click',e=>{
 })
 $('#skills').onclick=skills
 window.addEventListener('pagehide',()=>{if(g.stage==='fight'||betweenWaves(g))save()})
-document.onkeydown=e=>{if(e.key==='Escape'&&!dialog.open)select(null)}
+document.onkeydown=e=>{if(e.key==='Escape'&&!dialog.open&&!shareScreen.open)select(null)}
 function coords(e){
  const r=map.getBoundingClientRect()
  return [(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*260/r.height]
@@ -330,7 +379,7 @@ let last=0,checkpoint=0
 function frame(now){
  const elapsed=(now-last)/1000
  let dt=Math.min(.15,elapsed)*speed;last=now
- if(!paused&&!document.hidden&&betweenWaves(g)){
+ if(!paused&&!shareScreen.open&&!document.hidden&&betweenWaves(g)){
   tickBreak(g,elapsed)
   if(g.stage==='fight'){
    if(dialog.open)dialog.close()
@@ -339,7 +388,7 @@ function frame(now){
    updateBreak()
    if(now-checkpoint>1000){save();checkpoint=now}
   }
- }else if(!paused&&!dialog.open&&g.stage==='fight'){
+ }else if(!paused&&!shareScreen.open&&!dialog.open&&g.stage==='fight'){
   while(dt>0&&g.stage==='fight'){step(g,Math.min(dt,1/60));dt-=1/60}
   numbers()
   if(g.stage!=='fight'){
@@ -355,10 +404,10 @@ function frame(now){
  draw();requestAnimationFrame(frame)
 }
 function clock(){
- if(dayNow()!==g.day&&!dialog.open&&(g.time===0||['won','lost'].includes(g.stage)))init()
+ if(dayNow()!==g.day&&!dialog.open&&!shareScreen.open&&(g.time===0||['won','lost'].includes(g.stage)))init()
  $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }
 document.onvisibilitychange=()=>{
- if(document.hidden&&(betweenWaves(g)||g.stage==='fight')&&!paused){save();pause()}
+ if(document.hidden&&(betweenWaves(g)||g.stage==='fight')&&!paused){save();if(!shareScreen.open)pause()}
 }
 init(true);clock();setInterval(clock,1000);requestAnimationFrame(frame)
