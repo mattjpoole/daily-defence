@@ -1,6 +1,14 @@
 # Daily Defence TODO
 
-Gameplay and UI are the current priorities. These map ideas can wait.
+Gameplay and UI are the current priorities. These ideas can wait.
+
+## Deployment
+
+- [ ] Configure Cloudflare Workers Builds to run `node --test game.test.cjs` before deploying from `main` and block deployment if any test fails.
+
+## Garrison combat
+
+- [ ] Consider whether enemies should damage Garrison soldiers. Compare that with the current mechanic, where each soldier holds and attacks one enemy for up to three seconds without taking damage.
 
 ## Map generation
 
