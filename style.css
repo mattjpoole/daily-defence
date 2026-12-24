@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#ffce57;--line:#353e56;--dim:#abb6d1;--panel:#1b2234}
+:root{--tower-size:57px;--hero-size:48px;--enemy-size:32px;color-scheme:dark;--gold:#ffce57;--line:#353e56;--dim:#abb6d1;--panel:#1b2234}
 body{margin:0;background:radial-gradient(ellipse at top,#20294455,transparent 72%),#101421;color:#f6f5ec;font:16px "Segoe UI",sans-serif}
 header{background:#151a29;border-bottom:1px solid #30374c}
 nav,main{width:min(1140px,94%);margin:auto}
@@ -27,19 +27,19 @@ h1{margin:10px 0 0;font-size:36px;letter-spacing:-1px;line-height:1.1}
 .board,aside,dialog{background:var(--panel);border:1px solid #3b455e;border-radius:14px;box-shadow:0 5px 0 #0b0e19,0 12px 32px #05071133}
 .board{overflow:hidden;display:flex;flex-direction:column}
 #field{position:relative;isolation:isolate}
-#map{display:block;width:100%}
+#map{display:block;width:100%;aspect-ratio:400/260}
 #sites button{position:absolute;transform:translate(-50%,-50%);width:8%;aspect-ratio:1;border:0;background:transparent;box-shadow:none;border-radius:50%}
 #sites button:hover,#sites button:focus-visible{outline:2px dashed #ffe28e}
 #hint{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#101421eb;padding:9px 15px;border-radius:7px;font-weight:bold;white-space:nowrap;font-size:14px;pointer-events:none}
 .forecast{padding:12px 18px;flex:1;min-height:68px;gap:8px}
-.unit{gap:3px;font-size:15px;padding:3px 8px}.unit i{width:32px}
+.unit{gap:3px;font-size:15px;padding:3px 8px}.unit i{width:var(--enemy-size)}
 #incoming>span{margin-right:5px}
 #speed{width:54px;font-size:17px}
 aside{padding:19px;display:flex;flex-direction:column;gap:18px}
 #shop{display:flex;flex-direction:column;gap:10px;flex:1}
 .labels{min-height:28px}.labels b:first-child{color:#e4e8f5}
 .card{width:100%;flex:1;min-height:73px;padding:8px 12px 8px 7px;text-align:left;justify-content:start;gap:9px}
-.card>i{width:57px}.card small, #abilities small{display:block;margin-top:4px;font-size:13px;font-weight:600}
+.card>i{width:var(--tower-size)}.card small, #abilities small{display:block;margin-top:4px;font-size:13px;font-weight:600}
 .price{margin-left:auto;gap:3px;font-size:15px}.price i{width:19px}
 .melee{color:#ff9979}.ballistic{color:#84dbab}.magic{color:#c8a1ff}
 .squad{border-top:1px solid var(--line);padding-top:11px}
@@ -48,7 +48,7 @@ aside{padding:19px;display:flex;flex-direction:column;gap:18px}
 #skills span{background:#ffcf58;color:#282338;padding:1px 6px;border-radius:5px}
 #abilities{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:9px}
 #abilities button{display:block;padding:5px 0 8px;position:relative}
-#abilities i{width:48px}#abilities small{margin:0}
+#abilities i{width:var(--hero-size)}#abilities small{margin:0}
 #start,.primary{background:#ffcc55;color:#35230f;border:2px solid #ffe698;box-shadow:0 4px #ac6925;height:54px;margin-bottom:4px;gap:12px}
 #start:hover,.primary:hover:enabled{background:#ffde7b}
 #start svg{height:15px}
@@ -60,15 +60,15 @@ dialog button{padding:9px 12px}dialog .card{margin:9px 0;line-height:1.3}
 dialog small,.details{color:var(--dim)}
 dialog .primary{width:100%;margin-top:14px}
 .details{font-size:14px;line-height:1.55}
-@media(max-width:1050px){.layout{grid-template-columns:1fr 270px;gap:12px}aside{padding:12px;gap:10px}.card{min-height:60px}.card>i{width:43px}.board{align-self:start}.forecast{padding:8px}.unit{padding:2px}.counts>div{padding:0 12px}}
-@media(max-width:850px){.layout{display:block}aside{margin-top:12px}.summary{margin:17px 0}h1{font-size:25px}.counts i{width:24px}.counts>div{gap:5px}.brand span{width:190px}.brand svg{height:15px}nav{height:60px}.brand i{width:36px}.brand{gap:5px}#shop{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#shop .labels,#shop .details{grid-column:1/-1}#shop .card{display:flex;flex-direction:column;padding:5px;text-align:center;gap:1px;font-size:14px}.price{margin:auto}.card small{margin:0}.squad{padding-top:5px}#abilities{margin-top:4px}#abilities button{display:flex;padding:3px;gap:3px}#abilities i{width:35px}.forecast{min-height:52px}.date,footer{font-size:10px}.controls button,.tools button{height:33px;width:33px}#speed{width:39px}#start{height:45px}}
-@media(max-width:610px){.summary{display:block}.counts{margin-top:12px;justify-content:space-around;padding:6px 0}.counts>div{padding:0 7px}.counts>div div{display:flex;align-items:center;gap:6px;font-size:10px}strong{font-size:16px}.brand span{width:155px}.brand svg{height:12px}.tools{gap:5px}#streak{font-size:13px;margin:0}#streak i{width:20px}#incoming,.controls{gap:4px}#incoming>span{font-size:10px;letter-spacing:0}.unit{font-size:12px;gap:0}.unit i{width:23px}footer{letter-spacing:0}#abilities small{font-size:11px}#hint{font-size:11px}#shop .card small{font-size:11px}}
+@media(max-width:1050px){.layout{grid-template-columns:1fr 270px;gap:12px}aside{padding:12px;gap:10px}.card{min-height:60px}:root{--tower-size:43px}.board{align-self:start}.forecast{padding:8px}.unit{padding:2px}.counts>div{padding:0 12px}}
+@media(max-width:850px){.layout{display:block}aside{margin-top:12px}.summary{margin:17px 0}h1{font-size:25px}.counts i{width:24px}.counts>div{gap:5px}.brand span{width:190px}.brand svg{height:15px}nav{height:60px}.brand i{width:36px}.brand{gap:5px}#shop{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#shop .labels,#shop .details{grid-column:1/-1}#shop .card{display:flex;flex-direction:column;padding:5px;text-align:center;gap:1px;font-size:14px}.price{margin:auto}.card small{margin:0}.squad{padding-top:5px}#abilities{margin-top:4px}#abilities button{display:flex;padding:3px;gap:3px}:root{--hero-size:35px}.forecast{min-height:52px}.date,footer{font-size:10px}.controls button,.tools button{height:33px;width:33px}#speed{width:39px}#start{height:45px}}
+@media(max-width:610px){.summary{display:block}.counts{margin-top:12px;justify-content:space-around;padding:6px 0}.counts>div{padding:0 7px}.counts>div div{display:flex;align-items:center;gap:6px;font-size:10px}strong{font-size:16px}.brand span{width:155px}.brand svg{height:12px}.tools{gap:5px}#streak{font-size:13px;margin:0}#streak i{width:20px}#incoming,.controls{gap:4px}#incoming>span{font-size:10px;letter-spacing:0}.unit{font-size:12px;gap:0}:root{--enemy-size:23px}footer{letter-spacing:0}#abilities small{font-size:11px}#hint{font-size:11px}#shop .card small{font-size:11px}}
 
 
 @media(max-width:380px){
  #incoming>span{display:none}
  .counts>div{padding:0 3px}
- #abilities i{width:27px}
+ :root{--hero-size:27px}
  .brand span{width:132px}
  .brand svg{height:10px}
 }
@@ -86,3 +86,33 @@ dialog .primary{width:100%;margin-top:14px}
 }
 .urgent #start.counting,.urgent #modalTimer{background:#ff8068;border-color:#ffae92;color:#391915}
 .urgent #seconds{background:#531e22;color:white}
+#skills[hidden],#editSquad[hidden]{display:none}
+#squadScreen{width:min(620px,95vw);text-align:center;padding:24px 28px}
+#squadScreen::backdrop{background:#080c19cb;backdrop-filter:blur(3px)}
+#squadMap{color:var(--gold)}
+#squadTitle{font-size:29px;margin-top:3px}
+#squadScreen h3{text-align:left;font-size:15px;margin:15px 0 8px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.choices button{position:relative;flex-direction:column;gap:2px;padding:12px 2px;border-width:2px}
+.choices button:focus-visible{outline:2px solid white;outline-offset:2px}
+.choices button[aria-pressed=true]{border-color:var(--gold);background:#373449}
+.choices button[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;background:var(--gold);color:#35230f;border-radius:50%;width:19px;line-height:19px;font-size:14px}
+.choices i{width:60px}
+.choices span:nth-of-type(2){font-size:13px}
+.choices small,#squadHint{color:var(--dim);font-size:12px;font-weight:500}
+.choices small span::before{content:' · '}
+#squadHint{margin-top:12px}
+#squadScreen .primary{margin-top:12px}
+@media(max-width:560px),(max-height:690px){
+ #squadScreen{padding:16px 12px}
+ #squadTitle{font-size:23px}
+ #squadScreen h3{margin:10px 0 5px;font-size:14px}
+ .choices{gap:5px}
+ .choices i{width:44px}
+ .choices button{font-size:14px;padding:9px 2px;gap:0}
+ .choices button[aria-pressed=true]::after{top:3px;right:3px;width:15px;line-height:15px;font-size:11px}
+ .choices small{max-width:80px;font-size:11px;line-height:1.35}
+ .choices small span{display:block}
+ .choices small span::before{content:none}
+ #squadScreen .primary{height:44px}
+}

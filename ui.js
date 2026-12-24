@@ -39,6 +39,7 @@ function init(resume=false){
  if(resume&&practice&&!(saved?.day===day&&saved.practice))results(historyLog[day])
  else if(g.stage==='fight'||betweenWaves(g))pause()
  else if(['won','lost'].includes(g.stage))results(result())
+ else if(!g.squadReady)squad()
 }
 function streak(){
  let i=dayNow(),n=0
@@ -84,6 +85,8 @@ function render(){
  updateBreak()
  $('#start').disabled=fight
  $('#skills span').textContent=g.points
+ $('#skills').hidden=g.stage==='build'&&!g.wave
+ $('#editSquad').hidden=!$('#skills').hidden
  $('#abilities').innerHTML=[g.hero,...g.spells||spells.slice(0,2)].map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
  numbers()
  shop()
@@ -145,7 +148,7 @@ $('#help').onclick=()=>show('How to play',`
 <p><b>1. Build</b><br>Choose a tower and tap a + site. Tap a built tower to upgrade or sell. Kills earn gold, and each cleared wave adds 25 gold.</p>
 <p>Take your time before wave one. After that, you have ${breakSeconds} seconds between waves, even at 2× speed. Menus stay on the clock. Pause to take a break or send the wave early when ready.</p>
 <p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+60% damage) and resistance (−40%). Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to 3 seconds. Level 3 adds a third soldier.</p>
-<p><b>3. Use your squad</b><br>Tap your hero to move them to a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle. Skills also lets you change your starting squad before wave one.</p>
+<p><b>3. Use your squad</b><br>Use Edit squad before wave one to change your picks. Tap your hero to move them to a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle.</p>
 <p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all 10 lives for a perfect defence.</p>`+button('close','Got it','primary'))
 $('#stats').onclick=()=>{
  const all=Object.values(historyLog)
@@ -157,16 +160,48 @@ function skills(){
  team.map(id=>{
   const s=stats(g,id),r=g.ranks[id]||[0,0]
   return button('train '+id,icon(id)+'<div>'+s.name+' · '+typeText(s.type)+'<small>'+s.power+' damage · '+s.delay.toFixed(2)+'s · '+(r[0]+r[1])+'/4</small></div>','card')
- }).join('')+(g.time===0?button('squad','Change squad','primary'):''))
+ }).join(''))
 }
 function train(id){
  const r=g.ranks[id]||[0,0],s=stats(g,id)
  show(s.name,'<p>'+s.power+' '+types[s.type]+' damage · '+s.delay.toFixed(2)+'s cooldown · Range '+s.reach+'</p><b>'+g.points+' points left</b>'+
  ['Power · +45% base damage','Haste · 26% shorter cooldown'].map((name,k)=>button('rank '+id+' '+k,name+' ('+r[k]+'/2)','card',!g.points||r[k]>=2)).join('')+button('skills','All skills','primary'))
 }
+const squadScreen=$('#squadScreen')
+let pickedHero,pickedSpells
 function squad(){
- const group=(ids,active)=>ids.map(id=>button('pick '+id,icon(id)+units[id][0]+' '+typeText(units[id][1])+(active.includes(id)?' ✓':''),'card')).join('')
- show('Choose your squad','<p>One hero and two spells. Selecting a new spell replaces the oldest choice.</p>'+group(heroes,[g.hero])+group(spells,g.spells||spells.slice(0,2))+button('close','Ready','primary'))
+ if(g.stage!=='build'||g.wave)return
+ pickedHero=g.hero
+ pickedSpells=[...(g.spells||spells.slice(0,2))]
+ $('#squadMap').textContent=(practice?'Practice':'Daily challenge')+'  /  '+g.name
+ const group=ids=>ids.map(id=>{
+  const s=stats(g,id)
+  const detail=s.power+' damage<span>'+(heroes.includes(id)?s.reach+' range':s.delay+'s cooldown')+'</span>'
+  return '<button data-action="pick '+id+'">'+icon(id)+'<span>'+s.name+'</span>'+typeText(s.type)+'<small>'+detail+'</small></button>'
+ }).join('')
+ $('#heroChoices').innerHTML=group(heroes)
+ $('#spellChoices').innerHTML=group(spells)
+ updatePicks()
+ squadScreen.showModal()
+}
+function updatePicks(){
+ for(const b of squadScreen.querySelectorAll('[data-action]')){
+  const id=b.dataset.action.split(' ')[1]
+  b.setAttribute('aria-pressed',id===pickedHero||pickedSpells.includes(id))
+ }
+ $('#ready').disabled=pickedSpells.length!==2
+ $('#squadHint').textContent=pickedSpells.length===2?
+  'Tap a selected spell to remove it, or pick another to replace '+units[pickedSpells[0]][0]+'.':
+  'Select '+(2-pickedSpells.length)+' more '+(pickedSpells.length?'spell':'spells')+'.'
+}
+squadScreen.oncancel=e=>{if(!g.squadReady)e.preventDefault()}
+$('#ready').onclick=()=>{
+ g.hero=pickedHero
+ g.spells=pickedSpells
+ g.squadReady=true
+ squadScreen.close()
+ select(null)
+ save()
 }
 function result(){return {day:g.day,win:g.stage==='won',life:g.life,stars:g.stars,kills:g.kills,practice}}
 function results(r){
@@ -207,9 +242,10 @@ document.addEventListener('click',e=>{
  case 'rank':g.ranks[id]??=[0,0];g.ranks[id][k]++;g.points--;save();render();train(id);break
  case 'squad':squad();break
  case 'pick':
-  if(heroes.includes(id))g.hero=id
-  else {g.spells??=spells.slice(0,2);if(!g.spells.includes(id))g.spells=[g.spells[1],id]}
-  select(null);save();squad();break
+  if(heroes.includes(id))pickedHero=id
+  else if(pickedSpells.includes(id))pickedSpells=pickedSpells.filter(s=>s!==id)
+  else pickedSpells=[...pickedSpells.slice(-1),id]
+  updatePicks();break
  case 'practice':dialog.close();init();save();break
  case 'today':results(historyLog[g.day]);break
  }
@@ -230,33 +266,63 @@ $('#field').onclick=e=>{
 function ring(p,r,color){
  c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fillStyle=color+'33';c.fill();c.strokeStyle=color;c.stroke()
 }
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const spriteScale={tower:1,hero:1,enemy:.75}
+// Keep the world at 400 × 260 units, independent of CSS size and browser zoom.
+function resizeMap(){
+ const cssWidth=map.getBoundingClientRect().width
+ const width=Math.round(cssWidth*devicePixelRatio)
+ if(!width)return
+ const style=getComputedStyle(map)
+ const iconScale=(kind,id)=>parseFloat(style.getPropertyValue('--'+kind+'-size'))*400/cssWidth/artwork(id).width
+ spriteScale.tower=Math.min(1,iconScale('tower','archer'))
+ spriteScale.hero=Math.min(1,iconScale('hero','knight'))
+ spriteScale.enemy=Math.min(.75,iconScale('enemy','goblin'))
+ if(map.width===width)return
+ map.width=width
+ map.height=Math.round(width*260/400)
+}
+new ResizeObserver(resizeMap).observe(map)
+window.addEventListener('resize',resizeMap)
 function draw(){
- c=map.getContext('2d');c.drawImage(terrain,0,0)
+ c=map.getContext('2d')
+ c.setTransform(map.width/400,0,0,map.height/260,0,0)
+ c.imageSmoothingEnabled=false
+ c.drawImage(terrain,0,0,400,260)
+ for(const f of g.fx)if(f.kind==='slam')drawFaults(f,terrain,reducedMotion.matches)
  const j=typeof selection==='number'?selection:hover
  if(aim&&spells.includes(selection))ring(aim,stats(g,selection).reach,'#ffed99')
  else if(g.pads[j]){
   const t=g.buildings[j],id=j===g.spot?g.hero:t?.id||selection
   if(units[id])ring(g.pads[j],stats(g,id,t?.level).reach,'#fff7c6')
-  ring(g.pads[j],15,'#ffe58b')
+  ring(g.pads[j],12,'#ffe58b')
  }
- g.pads.forEach(([x,y],i)=>{
+ // Depth follows ground contact, never the animated head or health bar.
+ const actors=g.pads.map(([x,y],i)=>({depth:y,paint(){
+  terrain.drawPad(i)
   const t=g.buildings[i]
-  if(i===g.spot){sprite(g.hero,x,y-4);box(x-7,y-21,15,2,ink);box(x-6,y-21,13,1,gold)}
-  else if(t){turret(x,y+4,t.id,t.level);for(let k=0;k<t.level;k++)box(x-5+k*4,y+6,3,3,gold)}
- })
- for(const m of g.mobs){
+  if(t){
+   oval(x,y,7,5,'#88765b')
+   blit(artwork(t.id,t.level),x,y+4-16*spriteScale.tower,spriteScale.tower)
+   for(let k=0;k<t.level;k++)box(x-5+k*4,y+6,3,3,gold)
+  }else if(i===g.spot)drawHero(g,spriteScale.hero)
+ }}))
+ for(const m of g.mobs)actors.push({depth:m.p[1],paint(){
   const [x,y]=m.p
-  oval(x,y+3,7,3,'#36292369')
-  c.save();c.translate(Math.round(x),Math.round(y-4+Math.sin(m.progress*.52)))
-  const s=m.id==='ogre'?1.3:.75;c.scale(s,s)
-  sprite(m.id,0,0);box(-7,-15,15,3,ink);box(-6,-14,Math.ceil(13*m.hp/m.max),1,m.flash>0?'white':red);c.restore()
- }
+  const s=spriteScale.enemy*(m.id==='ogre'?1.3/.75:1),cy=y-4+Math.sin(m.progress*.52)
+  oval(x,y+2,Math.round(9*s),3,'#36292369')
+  blit(artwork(m.id),x,cy,s)
+  const w=15*s
+  box(x-w/2,cy-w,w,3*s,ink)
+  box(x-w/2+s,cy-w+s,Math.ceil(13*m.hp/m.max)*s,s,m.flash>0?'white':red)
+ }})
  g.buildings.forEach((tower,j)=>{
   for(const u of tower?.squad||[]){
-   if(dist(u.p,g.pads[j])>2)drawSoldier(u,g.time)
+   if(dist(u.p,g.pads[j])>2)actors.push({depth:u.p[1],paint:()=>drawSoldier(u,g.time,spriteScale.hero)})
   }
  })
- for(const f of g.fx)drawAttack(f)
+ paintScene(terrain.trees,actors)
+ for(const f of g.fx)drawAttack(f,g.mobs,spriteScale)
 }
 let last=0,checkpoint=0
 function frame(now){

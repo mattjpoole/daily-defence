@@ -8,7 +8,7 @@ A five-wave tower defence challenge that changes at midnight UTC. Open [index.ht
 
 1. Check **Up next** for enemy weaknesses. A weakness increases damage by 60% and resistance reduces it by 40%.
 2. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment.
-3. Before the first wave, use **Skills → Change squad** to choose a hero and two spells. Tap the hero and an empty site to reposition.
+3. Choose one hero and two spells on the start screen. Use **Edit squad** to change them before wave one. Tap the hero and an empty site to reposition.
 4. Start the wave. Archers fire arrows that deal damage on impact. Arcane towers channel a beam for an instant hit. Garrison soldiers intercept one enemy each for up to three seconds, then disengage. A level three Garrison fields three soldiers instead of two. Select a spell and tap the battlefield to hit a group.
 5. Kills pay gold. Each of the first four waves also awards 25 gold and a skill point. Spend points on power or cooldown reductions in **Skills**.
 

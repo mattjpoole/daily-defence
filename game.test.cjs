@@ -3,8 +3,8 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { runInNewContext } = require('node:vm')
 const code = ['art.js', 'game.js'].map(f => readFileSync(f, 'utf8')).join('\n')
-const {createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds} =
-  runInNewContext(code + '\n;({createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds})')
+const {createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds, advanceEffects, shoot, paintScene} =
+  runInNewContext(code + '\n;({createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds, advanceEffects, shoot, paintScene})')
 
 test('a year of repeatable maps with separate sites clear of the road', () => {
   for (let day = 20811; day < 21176; day++) {
@@ -36,6 +36,9 @@ test('resistances, kill rewards, spell cooldowns and skill ranks', () => {
   g.mobs.push(m)
   cast(g,'volley',m.p)
   cast(g,'volley',m.p)
+  assert.equal(g.fx.length,1)
+  assert.equal(g.kills,0)
+  advanceEffects(g,.51)
   assert.equal(g.kills,1)
   assert.equal(g.gold,155)
   const base = stats(g,'volley')
@@ -165,4 +168,86 @@ test('only the breaks before waves 2–5 count down, including after saving', ()
   tickBreak(g,30)
   assert.equal(g.stage,'won')
   assert.equal(g.remaining,undefined)
+})
+
+test('Meteor and Volley hit once at impact and check the area after flight', () => {
+  for(const id of ['meteor','volley']){
+    let g=createGame(20811)
+    launch(g)
+    const p=[100,100]
+    const enemy=()=>({id:'guard',hp:500,p})
+    g.mobs=[enemy(),enemy()]
+    cast(g,id,p)
+    advanceEffects(g,g.fx[0].flight-.01)
+    assert.equal(g.mobs[0].hp,500)
+    g.mobs[1].p=[200,200]
+    g=JSON.parse(JSON.stringify(g))
+    advanceEffects(g,.02)
+    const after=g.mobs[0].hp
+    assert.ok(after<500)
+    assert.equal(g.mobs[1].hp,500)
+    advanceEffects(g,.8)
+    assert.equal(g.mobs[0].hp,after)
+    assert.equal(g.fx.length,0)
+  }
+})
+
+test('a fully hasted Knight lands one hit per swing, including after reloading', () => {
+  let g=createGame(20811)
+  g.ranks.knight=[0,2]
+  launch(g)
+  const [x,y]=g.pads[g.spot]
+  const s=stats(g,'knight')
+  g.mobs=[{id:'goblin',key:1,hp:100,p:[x-40,y]}]
+  shoot(g,'knight',[x,y],g.mobs[0],s,1)
+  assert.equal(g.heroFace,-1)
+  assert.ok(g.fx[0].duration<=s.delay)
+  advanceEffects(g,.12)
+  assert.equal(g.mobs[0].hp,100)
+  g=JSON.parse(JSON.stringify(g))
+  advanceEffects(g,.03)
+  assert.equal(g.mobs[0].hp,100-s.power)
+  assert.equal(g.mobs[0].pending,0)
+  advanceEffects(g,s.delay-.15)
+  assert.equal(g.mobs[0].hp,100-s.power)
+  assert.equal(g.fx.length,0)
+})
+
+test('Quake hits immediately, leaves impact locations and finishes before the wave clears', () => {
+  let g=createGame(20811)
+  launch(g)
+  g.next=g.queues[0].length
+  g.mobs=[{id:'goblin',hp:49,p:[100,100]},{id:'goblin',hp:49,p:[146,100]}]
+  cast(g,'slam',[100,100])
+  assert.equal(g.kills,1)
+  assert.equal(g.mobs[1].hp,49)
+  assert.equal(g.cool.slam,19)
+  g.mobs.pop()
+  g=JSON.parse(JSON.stringify(g))
+  assert.deepEqual(g.fx[0].targets,[[100,100]])
+  for(let i=0;i<30;i++)step(g,1/60)
+  assert.equal(g.stage,'fight')
+  for(let i=0;i<45;i++)step(g,1/60)
+  assert.equal(g.stage,'build')
+  assert.equal(g.fx.length,0)
+})
+
+test('enemies cross behind and then in front of towers and trees', () => {
+  const order=[]
+  const item=(name,depth)=>({depth,paint:()=>order.push(name)})
+  const trees=[item('pine',30),item('fir',50)]
+  const tower=item('tower',20)
+  const enemy=item('ogre',10)
+  for(const [depth,expected] of [
+    [10,'ogre tower pine fir'],
+    [25,'tower ogre pine fir'],
+    [35,'tower pine ogre fir'],
+    [60,'tower pine fir ogre'],
+    [10,'ogre tower pine fir']
+  ]){
+    order.length=0
+    enemy.depth=depth
+    paintScene(trees,[tower,enemy])
+    assert.equal(order.join(' '),expected)
+  }
 })

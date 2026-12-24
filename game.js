@@ -91,8 +91,18 @@ function hit(g,mob,s){
 function cast(g,id,p){
  if(g.stage!=='fight'||g.cool[id]>0)return
  const s=stats(g,id)
- for(const m of g.mobs)if(m.hp>0&&dist(m.p,p)<=s.reach)hit(g,m,s)
- g.cool[id]=s.delay;g.fx.push({p,r:s.reach,type:s.type,left:.42})
+ g.cool[id]=s.delay
+ if(id==='slam'){
+  const targets=[]
+  for(const m of g.mobs)if(m.hp>0&&dist(m.p,p)<=s.reach){
+   targets.push(m.p)
+   hit(g,m,s)
+  }
+  effect(g,'slam',1.15,p,{r:s.reach,targets})
+  return
+ }
+ const flight=id==='meteor' ? .62 : .5
+ effect(g,id,flight+.75,p,{flight,r:s.reach,type:s.type,power:s.power})
 }
 function healthScale(wave){return 1+wave*.32+(wave===4 ? .48 : 0)}
 function effect(g,kind,duration,p,extra={}){
@@ -102,11 +112,23 @@ function advanceEffects(g,dt){
  const impacts=[]
  g.fx=g.fx.filter(f=>{
   f.left-=dt
+  if(f.flight&&!f.landed&&f.duration-f.left>=f.flight){
+   f.landed=true
+   if(f.kind==='volley')f.targets=[]
+   for(const m of g.mobs){
+    if(m.hp<=0||dist(m.p,f.p)>f.r)continue
+    hit(g,m,f)
+    if(f.targets)f.targets.push(m.p)
+    impacts.push(m.p)
+   }
+  }
   if(f.target!=null){
    const m=g.mobs.find(m=>m.key===f.target)
    if(m?.hp>0){
     f.to=m.p
-    if(f.kind==='arrow'&&f.left<=0){
+    const strike=f.kind==='hero'&&f.type===0&&!f.struck&&f.duration-f.left>=.14
+    if(strike||(f.kind==='arrow'&&f.left<=0)){
+     if(strike)f.struck=true
      m.pending=Math.max(0,m.pending-damage(m,f))
      hit(g,m,f)
      impacts.push(m.p)
@@ -120,13 +142,26 @@ function advanceEffects(g,dt){
 const launchHeight={archer:[10,17,16],spire:[22,26,22]}
 function shoot(g,id,p,m,s,level){
  const origin=[p[0],p[1]-(launchHeight[id]?.[level-1]??8)]
+ if(id===g.hero){
+  const face=Math.sign(m.p[0]-p[0])||1
+  g.heroFace=face
+  const aim=Math.atan2(m.p[1]-p[1]+4,Math.abs(m.p[0]-p[0]))
+  effect(g,'hero',Math.min(.46,s.delay),p,{target:m.key,to:m.p,face,aim,type:s.type,power:s.power})
+  if(id==='knight'){
+   m.pending=(m.pending||0)+damage(m,s)
+   return
+  }
+  origin[0]+=face*(id==='mage'?13:11)
+  origin[1]=p[1]-(id==='mage'?18:5)
+ }
+ const source={base:p,hero:id===g.hero}
  if(s.type===1){
   const flight=.14+dist(origin,m.p)/410
-  effect(g,'arrow',flight,origin,{target:m.key,to:m.p,type:1,power:s.power})
+  effect(g,'arrow',flight,origin,{...source,target:m.key,to:m.p,type:1,power:s.power})
   m.pending=(m.pending||0)+damage(m,s)
  }else{
   hit(g,m,s)
-  if(s.type===2)effect(g,'beam',.36,origin,{target:m.key,to:m.p})
+  if(s.type===2)effect(g,'beam',.36,origin,{...source,target:m.key,to:m.p})
   else effect(g,'slash',.23,m.p,{dir:Math.sign(m.p[0]-p[0])||1})
  }
 }
@@ -228,7 +263,7 @@ function step(g,dt){
   g.cool[j]=s.delay
  })
  if(!g.life)g.stage='lost'
- else if(g.next===q.length&&!g.mobs.length){
+ else if(g.next===q.length&&!g.mobs.length&&!g.fx.some(f=>f.flight||f.kind==='hero'||f.kind==='slam')){
   for(const t of g.buildings)if(t?.squad)delete t.squad
   g.fx=[]
   g.stars.push(g.life===g.before)
