@@ -1,9 +1,14 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
-const {Simulation,GameMap,GameConfig,Actions,loadArt}=require('./tests/engine.cjs')
+const {Simulation,GameMap,GameConfig,loadArt}=require('./tests/engine.cjs')
+const {play}=require('./tests/balance.cjs')
 require('./tests/actions.cjs')
 require('./tests/daily.cjs')
+require('./tests/combat.cjs')
+require('./tests/progression.cjs')
+require('./tests/version.cjs')
+require('./tests/controller.cjs')
 const {createGame,launch,step,cast,stats,hit,tickBreak,advanceEffects,shoot}=Simulation
 const {dist}=GameMap
 const {rules:{breakSeconds}}=GameConfig
@@ -49,33 +54,23 @@ test('resistances, kill rewards, spell cooldowns and skill ranks', () => {
   assert.ok(stats(g,'volley').delay < base.delay)
 })
 
-function play(day, active) {
-  const g = createGame(day)
-  while(g.stage === 'build') {
-    for(const j of [1,2,6,0,3,7,4]){
-      const id = [0,6,4].includes(j) ? 'spire' : 'archer'
-      Actions.buildTower(g,j,id)
-    }
-    for(const j of [1,2,6,0,3,7,4]){
-      Actions.upgradeTower(g,j)
-    }
-    assert.ok(Actions.startWave(g).success)
-    while(g.stage === 'fight'){
-      if(active && g.mobs.length >= 6){
-        for(const id of Actions.equipped(g)) Actions.castSpell(g,id,g.mobs[3].p)
-      }
-      step(g,1/30)
-      assert.ok(g.time < 350)
-    }
-  }
-  return g
+for(const name of ['basic','archers','mixed']){
+  test(name+' strategy completes a valid run',()=>{
+    const g=play(20811,name)
+    assert.equal(g.life>0,g.stage==='won')
+    assert.equal(g.stars.length,g.stage==='won'?5:g.wave)
+    assert.ok(g.gold>=0)
+    if(name==='basic')assert.ok(g.buildings.every(t=>t.level===1))
+    if(name==='archers')assert.ok(g.buildings.every(t=>t.id==='archer'))
+    if(name==='mixed')assert.ok(g.buildings.some(t=>t.id==='fort'))
+  })
 }
 
 test('short runs, with a measurable benefit from active spell use', t => {
   const outcomes=require('node:crypto').createHash('sha256')
   let passiveLives
   for(const active of [false,true]){
-    const runs = Array.from({length:20},(_,i)=>play(20800+i,active))
+    const runs = Array.from({length:20},(_,i)=>play(20800+i,active?'spells':'towers'))
     for(const g of runs)outcomes.update(JSON.stringify([g.stage,g.life,g.gold,g.kills,g.points,g.stars]))
     const wins = runs.filter(g=>g.stage==='won')
     const perfect = runs.filter(g=>g.life===10)

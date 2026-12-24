@@ -1,0 +1,90 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {Actions,Simulation}=require('./engine.cjs')
+const {createGame,hit,stats,shoot,advanceEffects,step}=Simulation
+
+// Damage from a ten-point hit, in melee / ballistic / magic order.
+const matchups={
+ goblin:[10,16,6],wolf:[16,6,10],guard:[6,10,16],wisp:[10,16,6],ogre:[10,6,16]
+}
+for(const [id,damage] of Object.entries(matchups)){
+ test(id+' takes the expected damage from each attack type',()=>{
+  const game=createGame(20811)
+  for(const [type,expected] of damage.entries()){
+   const enemy={id,hp:100}
+   hit(game,enemy,{type,power:10})
+   assert.equal(100-enemy.hp,expected,'damage type '+type)
+  }
+ })
+}
+
+test('simultaneous arrows award a single bounty when either shot would kill',()=>{
+ const g=createGame(20811)
+ const m={id:'guard',key:1,hp:5,p:[50,50]}
+ g.mobs=[m]
+ for(let i=0;i<2;i++)shoot(g,'archer',[40,40],m,stats(g,'archer'),1)
+ advanceEffects(g,1)
+ assert.deepEqual([g.gold,g.kills],[159,1])
+})
+
+test('an arrow whose target escaped cannot hit a different enemy',()=>{
+ const g=createGame(20811)
+ const m={id:'wolf',key:1,hp:20,p:[50,50]}
+ shoot(g,'archer',[40,40],m,stats(g,'archer'),1)
+ g.mobs=[{...m,key:2,pending:0}]
+ advanceEffects(g,1)
+ assert.equal(g.mobs[0].hp,20)
+ assert.equal(g.kills,0)
+})
+
+for(const [id,kind,expected] of [['ranger','arrow',84],['mage','beam',84.4]]){
+ test(id+' attacks resolve once with the correct timing and damage type',()=>{
+  const g=createGame(20811)
+  Actions.selectSquad(g,id,['meteor','volley'])
+  const m={id:'goblin',key:1,hp:100,p:[50,50]}
+  g.mobs=[m]
+  shoot(g,id,[40,40],m,stats(g,id),1)
+  assert.ok(g.fx.some(f=>f.kind===kind))
+  assert.equal(m.hp,kind==='arrow'?100:expected)
+  advanceEffects(g,1)
+  assert.equal(m.hp,expected)
+ })
+}
+
+for(const [spell,radius,delay] of [['meteor',55,22],['volley',85,17],['slam',45,19]]){
+ test(spell+' includes the edge of its radius and recharges during combat',()=>{
+  const g=createGame(20811)
+  Actions.selectSquad(g,'mage',[spell,spell==='meteor'?'slam':'meteor'])
+  Actions.buildTower(g,0,'archer')
+  Actions.startWave(g)
+  const target=x=>({id:'ogre',hp:580,p:[100+x,100]})
+  const inside=target(radius),outside=target(radius+.01)
+  g.mobs=[inside,outside]
+  assert.ok(Actions.castSpell(g,spell,[100,100]).success)
+  advanceEffects(g,1)
+  assert.ok(inside.hp<580)
+  assert.equal(outside.hp,580)
+  assert.equal(g.cool[spell],delay)
+  g.mobs=[]
+  g.spawn=delay+1
+  for(let i=0;i<delay*4-1;i++)step(g,.25)
+  assert.equal(Actions.castSpell(g,spell,[100,100]).success,false)
+  step(g,.25)
+  assert.ok(Actions.castSpell(g,spell,[100,100]).success)
+ })
+}
+
+for(const [id,powers,reach] of [['archer',[9,16,23],82],['fort',[9,16,16],52],['spire',[31,56,81],68]]){
+ test(id+' upgrades apply range and per-attacker power at each level',()=>{
+  const g=createGame(20811)
+  g.gold=300
+  Actions.buildTower(g,0,id)
+  for(const [i,power] of powers.entries()){
+   if(i)assert.ok(Actions.upgradeTower(g,0).success)
+   const s=stats(g,id,g.buildings[0].level)
+   assert.equal(s.power,power)
+   assert.equal(s.reach,reach+i*6)
+   assert.equal(s.count,id==='fort'?(i===2?3:2):1)
+  }
+ })
+}

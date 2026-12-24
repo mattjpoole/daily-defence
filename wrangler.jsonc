@@ -2,5 +2,6 @@
   "name": "daily-defence",
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
+  "build": { "command": "node scripts/version.cjs" },
   "assets": { "directory": "." }
 }

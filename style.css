@@ -52,7 +52,14 @@ aside{padding:19px;display:flex;flex-direction:column;gap:18px}
 #start,.primary{background:#ffcc55;color:#35230f;border:2px solid #ffe698;box-shadow:0 4px #ac6925;height:54px;margin-bottom:4px;gap:12px}
 #start:hover,.primary:hover:enabled{background:#ffde7b}
 #start svg{height:15px}
-footer{margin:23px 0;color:#8f9ab6;font-size:11px}
+footer{margin:23px 0;color:#8f9ab6;font-size:11px;gap:10px}
+#version{font:12px ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none;white-space:nowrap}
+#clock{text-align:right}
+@media(max-width:850px){
+ footer{flex-wrap:wrap}
+ #mode,#clock{flex:1}
+ #version{order:1;flex-basis:100%;text-align:center}
+}
 dialog{width:min(450px,94vw);color:white;padding:24px;line-height:1.5}
 dialog::backdrop{background:#080c19b8}
 h2,h3{margin:0}p{color:#cad1e5;font-size:15px}

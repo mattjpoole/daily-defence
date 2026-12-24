@@ -39,14 +39,32 @@ Use `Actions` for both browser input and simulated players. A command such as `A
 
 ### Regression checks
 
-Run `node --test game.test.cjs` from the repository root with a current Node.js installation. This includes the action and daily tests under `tests/`. It also checks the script allowlist, a year of map generation, 40 simulated runs and a saved wave from commit `ea5c7ff`. If deliberately changing balance or generation, inspect the differences before updating the recorded checksums. Keep the saved wave as a compatibility fixture.
+Run `node --test game.test.cjs` from the repository root with a current Node.js installation. This covers player actions, combat, progression, the game clock, daily records and deployment versioning. It also checks the script allowlist, a year of map generation, 40 recorded run outcomes and a saved wave from commit `ea5c7ff`. If deliberately changing balance or generation, inspect the differences before updating the recorded checksums. Keep the saved wave as a compatibility fixture.
+
+Use `node --test --experimental-test-coverage game.test.cjs` for per-file line and branch coverage. This report covers code executed in Node and excludes browser interactions.
 
 For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode.
+
+### Checking upcoming maps
+
+Run `node tests/balance.cjs 7` for today and the next six UTC days. The optional day count ranges from 1 to 366. Each entry shows lives remaining after one deterministic run. Zero means defeat.
+
+| Strategy | Choices |
+| --- | --- |
+| basic | Build without upgrades or spells |
+| towers | Add tower upgrades |
+| spells | Upgrade towers and cast Meteor and Volley against grouped enemies |
+| archers | Use Archer towers, Ranger, spells and Power upgrades |
+| mixed | Combine all tower types with Mage, Power upgrades and spells aimed at clusters |
+
+The report flags days when every strategy loses or every strategy keeps all ten lives. Use these as prompts for manual playtesting. The scores do not estimate human win rates.
 
 ## Deployment
 
 Cloudflare Workers Builds runs `node --test game.test.cjs` before deploying from `main`. A nonzero exit stops the build before `npx wrangler deploy`. Both commands are configured in the Worker's production build settings. Running Wrangler directly bypasses this check.
 
+Wrangler's [custom build command](https://developers.cloudflare.com/workers/wrangler/custom-builds/) runs `node scripts/version.cjs`. In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), `WORKERS_CI=1` enables stamping the checkout's HTML with the UTC build time and the first seven characters of `WORKERS_CI_COMMIT_SHA`. For example, `v2026.12.24.184512 · abcdef0` was built at 18:45:12 UTC. Compare the suffix with `git rev-parse --short=7 HEAD`. Rebuilding a commit updates the timestamp and keeps the same suffix. No version commit is created. Files opened directly and builds outside Workers Builds display **Local build**.
+
 The static asset directory in `wrangler.jsonc` is the project root. Only the files listed in `.assetsignore` are published, including the browser icon (`crest.png`) and link preview (`share.png`). When the game needs a new browser asset, add an explicit exception there and check it loads on the deployed site.
 
-If using an include list in Cloudflare Workers Builds, include `js/**` and `tests/**` alongside the existing root files so a change confined to either directory triggers the build checks. Build watch paths are configured separately from the published asset list. Keep tests and fixtures out of the published assets.
+The wildcard build watch path includes `js/`, `tests/` and `scripts/` unless excluded. Build watch paths are configured separately from the published asset list. Keep tests, fixtures and build scripts out of the published assets.

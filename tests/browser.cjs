@@ -10,8 +10,8 @@ const url=pathToFileURL(path.join(__dirname,'../index.html')).href
 test('filesystem game',async t=>{
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
- async function open(t,storage={}){
-  const page=await browser.newPage({viewport:{width:375,height:800}})
+ async function open(t,storage={},width=375){
+  const page=await browser.newPage({viewport:{width,height:800}})
   const errors=[]
   t.after(async()=>{
    await page.close()
@@ -28,6 +28,64 @@ test('filesystem game',async t=>{
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
   return {page,action,state}
  }
+ for(const width of [320,768,1366]){
+  await t.test('footer fits both local and deployed versions at '+width+'px',async t=>{
+   const {page}=await open(t,{},width)
+   await page.click('#ready')
+   assert.equal(await page.textContent('#version'),'Local build')
+   await page.locator('#version').evaluate(el=>el.textContent='v2026.12.24.184512 · abcdef0')
+   const boxes=await page.locator('footer span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
+   for(const [i,a] of boxes.entries()){
+    assert.ok(a.width>0&&a.height>0&&a.left>=0&&a.right<=width)
+    for(const b of boxes.slice(i+1)){
+     assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top)
+    }
+   }
+  })
+ }
+ await t.test('squad selection requires exactly two spells',async t=>{
+  const {page,action}=await open(t)
+  await action('pick meteor')
+  assert.ok(await page.isDisabled('#ready'))
+  await action('pick slam')
+  assert.ok(await page.isEnabled('#ready'))
+  await page.click('#ready')
+  assert.equal(await page.locator('#abilities #meteor').count(),0)
+  assert.equal(await page.locator('#abilities #slam').count(),1)
+ })
+ await t.test('invitation links encode the visible message without posting',async t=>{
+  const {page}=await open(t)
+  await page.click('#ready')
+  await page.click('#shareGame')
+  const message=await page.textContent('#sharePreview')
+  assert.match(message,/Can you defend the keep/)
+  const link='https://daily-defence.com'
+  const params=async id=>new URL(await page.getAttribute('#'+id,'href')).searchParams
+  for(const id of ['whatsapp','twitter','bluesky'])assert.equal((await params(id)).get('text'),message)
+  assert.equal((await params('email')).get('body'),message)
+  assert.equal((await params('facebook')).get('u'),link)
+  const telegram=await params('telegram')
+  assert.equal(telegram.get('text')+'\n\n'+telegram.get('url'),message)
+ })
+ await t.test('copying a loss without clipboard access selects the score and link',async t=>{
+  const result={day:saved.day,life:0,kills:30,stars:[true,false],practice:false,win:false}
+  const {page,action}=await open(t,{ddResults:{[saved.day]:result}})
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}))
+  await action('copy')
+  const field=page.locator('#modal textarea')
+  const value=await field.inputValue()
+  assert.ok(value.endsWith('🟩🟨🟥⬛⬛\n0/10 lives · 30 kills\n\nhttps://daily-defence.com'))
+  assert.equal(await field.evaluate(el=>el.selectionEnd-el.selectionStart),value.length)
+ })
+ await t.test('perfect results use the match invitation and keep the result behind sharing',async t=>{
+  const result={day:saved.day,life:10,kills:90,stars:Array(5).fill(true),practice:false,win:true}
+  const {page}=await open(t,{ddResults:{[saved.day]:result}})
+  await page.click('[data-action="share"] svg')
+  assert.match(await page.textContent('#sharePreview'),/Can you match my defence/)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.textContent('#modal h2'),'Perfect defence!')
+  assert.ok(await page.isVisible('[data-action="copy"]'))
+ })
  await t.test('squad, hero movement, spending, upgrades and refunds',async t=>{
   const {page,action,state}=await open(t)
   await action('pick mage')
