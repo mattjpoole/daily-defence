@@ -8,6 +8,10 @@ Keep each Cloudflare build watch exclusion in a separate entry so documentation-
 
 - [x] Configure Cloudflare Workers Builds to run `node --test game.test.cjs` before deploying from `main` and block deployment if any test fails.
 
+## Gameplay analytics
+
+- [ ] When the audience grows, revisit Cloudflare Workers and D1 for gameplay analytics. Track starts, wins, losses, perfect defences and share attempts separately for daily and practice runs. Keep reports private and gameplay independent of analytics availability.
+
 ## Garrison combat
 
 - [ ] Consider whether enemies should damage Garrison soldiers. Compare that with the current mechanic, where each soldier holds and attacks one enemy for up to three seconds without taking damage.
