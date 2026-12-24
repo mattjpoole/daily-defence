@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Defence</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav>
+<div class="brand"><i data-art="crest"></i><span data-pixel="Daily Defence"></span></div>
+<div class="tools"><span id="streak"></span><button id="help" aria-label="How to play" title="How to play">?</button><button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button></div>
+</nav></header>
+<main>
+<section class="summary">
+<div><div class="date"><i data-art="sun"></i><span id="date"></span></div><h1 id="title"></h1></div>
+<div class="counts">
+<div><i data-art="heart"></i><div>Lives<strong id="life"></strong></div></div>
+<div><i data-art="coin"></i><div>Gold<strong id="gold"></strong></div></div>
+<div><i data-art="flag"></i><div>Wave<strong id="wave"></strong></div></div>
+</div>
+</section>
+<div class="layout">
+<section class="board">
+<div id="field"><canvas id="map" width="400" height="260" aria-label="Battlefield. Select a tower and a stone build site."></canvas><div id="sites"></div><div id="hint" hidden></div></div>
+<div class="forecast"><div id="incoming"></div><div class="controls"><button id="pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button><button id="speed" title="Change speed">1×</button></div></div>
+</section>
+<aside>
+<div id="shop"></div>
+<div class="squad"><div class="labels"><b>Hero</b><b>Spells</b><button id="skills">Skills <span></span></button></div>
+<div id="abilities"></div></div>
+<button id="start"></button>
+</aside>
+</div>
+<footer><span id="mode"></span><span id="clock"></span></footer>
+</main>
+<dialog><div id="modalTimer" role="timer" hidden></div><div id="modal"></div></dialog>
+<script src="art.js"></script><script src="game.js"></script><script src="ui.js"></script>
+</body></html>

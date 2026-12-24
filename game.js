@@ -1,0 +1,238 @@
+const types=['melee','ballistic','magic']
+// name, damage type, price, power, reach, seconds between attacks
+const units={
+ fort:['Garrison',0,60,18,52,.65],archer:['Archer',1,50,9,82,.48],spire:['Arcane',2,75,31,68,1.15],
+ knight:['Knight',0,0,18,56,.7],ranger:['Ranger',1,0,10,78,.54],mage:['Mage',2,0,26,68,1.2],
+ meteor:['Meteor',2,0,85,55,22],volley:['Volley',1,0,54,85,17],slam:['Quake',0,0,100,45,19]
+}
+// name, health, speed, bounty, weakness, resistance
+const enemies={
+ goblin:['Goblin',49,18,5,1,2],wolf:['Wolf',62,30,6,0,1],guard:['Guard',141,14,9,2,0],
+ wisp:['Wisp',92,23,8,1,2],ogre:['Ogre',580,12,25,2,1]
+}
+const towers=['archer','fort','spire'],heroes=['knight','ranger','mage'],spells=['meteor','volley','slam']
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+function daily(day){
+ const random=seed(day*7919),pick=a=>a[Math.floor(random()*a.length)],shift=()=>Math.floor(random()*19)-9
+ const a=63+shift(),b=150+shift(),d=252+shift(),e=334+shift()
+ const y=133+shift(),top=68+shift(),low=195+shift(),high=71+shift(),end=151+shift()
+ let route=[[-10,y],[a,y],[a,top],[b,top],[b,low],[d,low],[d,high],[e,high],[e,end],[381,end]]
+ let pads=[[a-32,y-42],[a+34,top+33],[b-33,low-33],[a+1,low+13],[b,top-29],[d+34,low-32],[d+39,high+31],[e+12,low+10]]
+ // A central crossing creates a second route with an extra bend below the bridge.
+ if(seed(day*1327)()<.48){
+  const mid=124+shift()
+  route.splice(4,6,[b,mid],[d,mid],[d,low],[e,low],[e,high],[381,high])
+  pads[2]=[b-34,mid+32]
+  pads[3]=[b+4,mid+37]
+  pads[5]=[d+34,low-34]
+  pads[6]=[d+34,mid-25]
+  pads[7]=[e+31,low-25]
+ }
+ if(random()<.5){
+  for(const p of [...route,...pads])p[1]=260-p[1]
+ }
+ const name=pick(['Pinewatch','Briarwood','Oakheart','Elderwood','Greenvale','Thornfield'])+' '+pick(['Pass','Crossing','Bend','Hollow','Trail','Reach'])
+ const waves=[
+ {goblin:10},{goblin:9,wolf:6},{goblin:6,wolf:6,guard:6},
+ {wolf:9,guard:7,wisp:8},{guard:9,wisp:9,wolf:10,ogre:2}]
+ if(random()<.5)waves[2]={wolf:7,wisp:7,guard:4}
+ const queues=waves.map((wave,i)=>{
+  const q=[]
+  for(const [id,n] of Object.entries(wave)){
+   if(i&&id!=='ogre')wave[id]=n+pick([-1,0,1])
+   for(let j=0;j<wave[id];j++)q.splice(Math.floor(random()*(q.length+1)),0,id)
+  }
+  return q
+ })
+ return {route,pads,name,waves,queues,random}
+}
+function position(route,progress){
+ for(let j=1;j<route.length;j++){
+  const [x,y]=route[j-1],[a,b]=route[j],len=dist(route[j-1],route[j])
+  if(progress<len)return [x+(a-x)*progress/len,y+(b-y)*progress/len]
+  progress-=len
+ }
+ return null
+}
+function createGame(day){
+ return {...daily(day),day,gold:150,life:10,wave:0,stage:'build',buildings:[],hero:'knight',spot:5,points:0,
+  ranks:{},cool:{},mobs:[],fx:[],kills:0,stars:[],time:0}
+}
+function stats(g,id,level=1){
+ let [name,type,cost,power,reach,delay]=units[id]
+ const [force,haste]=g.ranks[id]||[0,0]
+ const count=id==='fort'?(level===3?3:2):1
+ return {name,type,cost,count,power:Math.round(power*(1+.8*(level-1))*(1+.45*force)/count),reach:reach+6*(level-1),delay:delay*.74**haste}
+}
+const breakSeconds=15
+function betweenWaves(g){
+ return g.stage==='build'&&g.wave>0
+}
+function tickBreak(g,seconds){
+ if(!betweenWaves(g))return
+ g.remaining=Math.max(0,(g.remaining??breakSeconds)-seconds)
+ if(g.remaining===0)launch(g)
+}
+function launch(g){
+ if(g.stage!=='build')return
+ delete g.remaining
+ g.stage='fight';g.spawn=0;g.next=0;g.before=g.life
+}
+function damage(mob,s){
+ const info=enemies[mob.id]
+ return s.power*(s.type===info[4]?1.6:s.type===info[5] ? .6 : 1)
+}
+function hit(g,mob,s){
+ if(mob.hp<=0)return
+ mob.hp-=damage(mob,s)
+ mob.flash=.09
+ if(mob.hp<=0){g.gold+=enemies[mob.id][3];g.kills++}
+}
+function cast(g,id,p){
+ if(g.stage!=='fight'||g.cool[id]>0)return
+ const s=stats(g,id)
+ for(const m of g.mobs)if(m.hp>0&&dist(m.p,p)<=s.reach)hit(g,m,s)
+ g.cool[id]=s.delay;g.fx.push({p,r:s.reach,type:s.type,left:.42})
+}
+function healthScale(wave){return 1+wave*.32+(wave===4 ? .48 : 0)}
+function effect(g,kind,duration,p,extra={}){
+ g.fx.push({kind,duration,left:duration,p,...extra})
+}
+function advanceEffects(g,dt){
+ const impacts=[]
+ g.fx=g.fx.filter(f=>{
+  f.left-=dt
+  if(f.target!=null){
+   const m=g.mobs.find(m=>m.key===f.target)
+   if(m?.hp>0){
+    f.to=m.p
+    if(f.kind==='arrow'&&f.left<=0){
+     m.pending=Math.max(0,m.pending-damage(m,f))
+     hit(g,m,f)
+     impacts.push(m.p)
+    }
+   }
+  }
+  return f.left>0
+ })
+ for(const p of impacts)effect(g,'impact',.18,p)
+}
+const launchHeight={archer:[10,17,16],spire:[22,26,22]}
+function shoot(g,id,p,m,s,level){
+ const origin=[p[0],p[1]-(launchHeight[id]?.[level-1]??8)]
+ if(s.type===1){
+  const flight=.14+dist(origin,m.p)/410
+  effect(g,'arrow',flight,origin,{target:m.key,to:m.p,type:1,power:s.power})
+  m.pending=(m.pending||0)+damage(m,s)
+ }else{
+  hit(g,m,s)
+  if(s.type===2)effect(g,'beam',.36,origin,{target:m.key,to:m.p})
+  else effect(g,'slash',.23,m.p,{dir:Math.sign(m.p[0]-p[0])||1})
+ }
+}
+function walk(u,dest,dt){
+ const d=dist(u.p,dest)
+ u.moving=d>.1
+ if(!u.moving)return true
+ const fraction=Math.min(1,dt*80/d)
+ u.face=Math.sign(dest[0]-u.p[0])||u.face
+ u.p=u.p.map((x,i)=>x+(dest[i]-x)*fraction)
+ return fraction===1
+}
+function deploy(g,dt){
+ const held=new Set(),claimed=new Set(),duels=[]
+ // Store only spawn numbers in soldiers and projectiles so saves survive JSON round trips.
+ for(const t of g.buildings)for(const u of t?.squad||[]){
+  if(u.target!=null)claimed.add(u.target)
+  if(u.hold&&u.hold<3){
+   const enemy=g.mobs.find(m=>m.key===u.target&&m.hp>0)
+   if(enemy)duels.push([enemy.p,u.p])
+  }
+ }
+ g.buildings.forEach((tower,j)=>{
+  if(tower?.id!=='fort')return
+  const base=g.pads[j],s=stats(g,'fort',tower.level)
+  const squad=tower.squad??=[]
+  while(squad.length<s.count)squad.push({p:base,face:1,cool:0,rest:0})
+  for(const u of squad){
+   u.cool=Math.max(0,u.cool-dt)
+   u.rest=Math.max(0,u.rest-dt)
+   let m=g.mobs.find(m=>m.key===u.target&&m.hp>0)
+   if(!m||u.hold>=3||dist(base,m.p)>s.reach+12){
+    if(u.target!=null)u.rest=.45
+    u.target=null
+    u.hold=0
+    m=null
+   }
+   if(!m&&!u.rest){
+    m=g.mobs.find(m=>m.hp>(m.pending||0)&&!claimed.has(m.key)&&
+     !m.fought?.includes(j)&&dist(base,m.p)<=s.reach)
+    if(m){
+     u.target=m.key
+     claimed.add(m.key)
+    }
+   }
+   if(!m){walk(u,base,dt);continue}
+   const gap=m.id==='ogre'?16:12
+   const dest=m.p.map((x,i)=>x+(base[i]-x)*gap/dist(base,m.p))
+   if(!walk(u,dest,dt))continue
+   // Leave space on the road for each duel, even when enemies arrive single file.
+   if(!u.hold){
+    if(duels.some(([enemy,ally])=>dist(enemy,m.p)<19||dist(ally,u.p)<14))continue
+    duels.push([m.p,u.p])
+    m.fought??=[]
+    m.fought.push(j)
+   }
+   held.add(m.key)
+   u.hold+=dt
+   u.face=Math.sign(m.p[0]-u.p[0])||1
+   u.angle=Math.atan2(m.p[1]-u.p[1],Math.abs(m.p[0]-u.p[0]))
+   if(!u.cool){
+    hit(g,m,s)
+    u.cool=s.delay
+    effect(g,'slash',.22,m.p,{dir:u.face})
+   }
+  }
+ })
+ return held
+}
+function step(g,dt){
+ g.time+=dt
+ // Older saved waves predate stable spawn IDs.
+ g.mobs.forEach((m,i)=>m.key??=-1-i)
+ advanceEffects(g,dt)
+ for(const k in g.cool)g.cool[k]=Math.max(0,g.cool[k]-dt)
+ const q=g.queues[g.wave]
+ if(g.next<q.length&&(g.spawn-=dt)<=0){
+  const id=q[g.next++],hp=enemies[id][1]*healthScale(g.wave)
+  g.mobs.push({id,key:g.next,hp,max:hp,progress:0,flash:0,p:g.route[0]})
+  g.spawn=1.37-.125*g.wave
+ }
+ const held=deploy(g,dt)
+ g.mobs=g.mobs.filter(m=>{
+  if(m.hp<=0)return false
+  m.flash-=dt
+  if(!held.has(m.key))m.progress+=dt*enemies[m.id][2]*(1+.04*g.wave)
+  m.p=position(g.route,m.progress)
+  if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'?4:1))
+  return m.p
+ })
+ g.mobs.sort((a,b)=>b.progress-a.progress)
+ g.pads.forEach((p,j)=>{
+  const tower=j===g.spot?{id:g.hero,level:1}:g.buildings[j]
+  if(!tower||tower.id==='fort'||g.cool[j]>0)return
+  const s=stats(g,tower.id,tower.level)
+  const target=g.mobs.find(m=>m.hp>(m.pending||0)&&dist(p,m.p)<=s.reach)
+  if(!target)return
+  shoot(g,tower.id,p,target,s,tower.level)
+  g.cool[j]=s.delay
+ })
+ if(!g.life)g.stage='lost'
+ else if(g.next===q.length&&!g.mobs.length){
+  for(const t of g.buildings)if(t?.squad)delete t.squad
+  g.fx=[]
+  g.stars.push(g.life===g.before)
+  if(g.wave===4)g.stage='won'
+  else {g.wave++;g.stage='build';g.remaining=breakSeconds;g.points++;g.gold+=25;g.cool={};g.fx=[]}
+ }
+}

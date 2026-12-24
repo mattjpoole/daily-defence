@@ -1,0 +1,296 @@
+const $=s=>document.querySelector(s)
+const pixel=(words,size,color='currentColor')=>{
+ const font={A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',I:'1f04040404041f',L:'1010101010101f',N:'11191915131311',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',V:'11111111110a04',W:'1111111515150a',Y:'11110a04040404'}
+ let path=''
+ Array.from(words.toUpperCase()).forEach((k,i)=>{
+  if(k===' ')return
+  font[k].match(/../g).forEach((hex,y)=>{
+   for(let x=0;x<5;x++)if(parseInt(hex,16)&(16>>x))path+='M'+(6*i+x)+' '+y+'h1v1h-1z'
+  })
+ })
+ return '<svg aria-label="'+words+'" role="img" viewBox="0 0 '+(6*words.length-1)+' 7" width="'+size+'" fill="'+color+'"><path d="'+path+'"/></svg>'
+}
+$('.brand span').innerHTML=pixel('Daily',99,gold)+' '+pixel('Defence',140,'#fff6dc')
+document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=icon(el.dataset.art))
+const dialog=$('dialog'),map=$('#map'),dayNow=()=>Math.floor(Date.now()/86400000)
+const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+let historyLog={},saved
+try{historyLog=JSON.parse(localStorage.ddResults||'{}');saved=JSON.parse(localStorage.ddGame||'null')}catch{}
+let g,terrain,selection,hover,paused=false,speed=1,practice=false,aim=null,storageOK=true
+const price=n=>'<span class="price">'+icon('coin')+n+'</span>'
+const button=(act,label,cls='',disabled=false)=>'<button data-action="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const typeText=i=>'<span class="'+types[i]+'">'+types[i][0].toUpperCase()+types[i].slice(1)+'</span>'
+function save(){
+ try{localStorage.ddGame=JSON.stringify(g);localStorage.ddResults=JSON.stringify(historyLog)}
+ catch{storageOK=false;$('#mode').textContent='Storage unavailable • session only'}
+}
+function init(resume=false){
+ const day=dayNow()
+ g=createGame(day)
+ terrain=landscape(g.route,g.pads,g.random)
+ practice=!!historyLog[day]
+ if(resume&&saved?.day===day&&(!practice||saved.practice))Object.assign(g,saved)
+ g.practice=practice
+ selection=hover=aim=null
+ $('#title').textContent=g.name
+ $('#date').textContent='Daily challenge  /  '+dateText(day)
+ $('#sites').innerHTML=g.pads.map(([x,y],j)=>'<button aria-label="Site '+(j+1)+'" data-site="'+j+'" style="left:'+x/4+'%;top:'+y/2.6+'%"></button>').join('')
+ render()
+ if(resume&&practice&&!(saved?.day===day&&saved.practice))results(historyLog[day])
+ else if(g.stage==='fight'||betweenWaves(g))pause()
+ else if(['won','lost'].includes(g.stage))results(result())
+}
+function streak(){
+ let i=dayNow(),n=0
+ if(!historyLog[i]?.win)i--
+ while(historyLog[i--]?.win)n++
+ return n
+}
+function numbers(){
+ $('#life').textContent=g.life
+ $('#gold').textContent=g.gold
+ $('#wave').textContent=(g.wave+1)+' / 5'
+ spells.forEach(id=>{
+  const el=$('#'+id)
+  if(el)el.textContent=g.cool[id]>0?Math.ceil(g.cool[id])+'s':units[id][0]
+ })
+}
+function updateBreak(){
+ const active=betweenWaves(g)
+ const notice=$('#modalTimer')
+ notice.hidden=!active
+ if(active){
+  const left=g.remaining??breakSeconds
+  const seconds=Math.ceil(left)
+  const text='Wave '+(g.wave+1)+' in '+seconds+'s'
+  if(notice.textContent!==text)notice.textContent=text
+  const timer=$('#seconds')
+  if(timer.textContent!==seconds+'s')timer.textContent=seconds+'s'
+  document.documentElement.style.setProperty('--remaining',left/breakSeconds)
+  document.body.classList.toggle('urgent',seconds<=5)
+ }else document.body.classList.remove('urgent')
+}
+function render(){
+ $('#streak').innerHTML=icon('flame')+streak()
+ $('#streak').title='Daily win streak'
+ if(storageOK)$('#mode').textContent=practice?'Practice • unranked':'Daily run • first result counts'
+ const fight=g.stage==='fight'
+ $('#incoming').innerHTML='<span>'+(fight?'Wave '+(g.wave+1):'Up next')+'</span>'+Object.entries(g.waves[g.wave]).map(([id,n])=>button('enemy '+id,icon(id)+'×'+n,'unit')).join('')
+ $('#incoming').querySelectorAll('button').forEach(b=>b.title=enemies[b.dataset.action.split(' ')[1]][0]+' • view weaknesses')
+ $('#pause').disabled=!fight&&!betweenWaves(g)
+ $('#start').classList.toggle('counting',betweenWaves(g))
+ if(betweenWaves(g))$('#start').innerHTML='▶ Send wave '+(g.wave+1)+' early <span id="seconds" role="timer"></span>'
+ else $('#start').innerHTML=fight?'Wave '+(g.wave+1)+' in progress':g.stage==='build'?'▶ '+pixel('Start wave',146):'View results'
+ updateBreak()
+ $('#start').disabled=fight
+ $('#skills span').textContent=g.points
+ $('#abilities').innerHTML=[g.hero,...g.spells||spells.slice(0,2)].map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
+ numbers()
+ shop()
+}
+function shop(){
+ const j=typeof selection==='number'?selection:null,t=g.buildings[j]
+ const close=button('cancel','✕','link')
+ const label=title=>'<div class="labels"><b>'+title+'</b>'+(selection!==null?close:'')+'</div>'
+ if(t){
+  const s=stats(g,t.id,t.level),cost=t.level*50
+  $('#shop').innerHTML=label(s.name+' • Lv '+t.level)+'<div class="details">'+typeText(s.type)+' • '+(s.count>1?s.count+' soldiers × ':'')+s.power+' damage every '+s.delay.toFixed(2)+'s<br>Range '+s.reach+'</div>'+
+  (t.level<3?button('upgrade',icon(t.id,t.level+1)+'<div>Upgrade<small>Level '+(t.level+1)+'</small></div>'+price(cost),'card'):'<b>Max level</b>')+
+  button('sell','Sell for '+refund(t)+' gold','card')
+ }else{
+  $('#shop').innerHTML=label('Towers')+towers.map(id=>{
+   const s=stats(g,id)
+   return button('tower '+id,icon(id)+'<div>'+s.name+'<small>'+typeText(s.type)+'</small></div>'+price(s.cost),'card '+(selection===id?'active':''))
+  }).join('')
+  $('#shop').querySelectorAll('.card').forEach((b,i)=>{
+   const s=stats(g,towers[i]);b.title=(s.count>1?'2 soldiers (3 at Lv 3) • Each deals ':'')+s.power+' damage every '+s.delay+'s • Range '+s.reach
+  })
+ }
+ const hint=selection===null?'':t?'Select an upgrade or sell':j!==null?'Choose a tower to build':selection===g.hero?'Choose an empty site for your hero':towers.includes(selection)?'Choose a + site to build':'Tap the road to cast '+units[selection][0]
+ message(hint)
+}
+function message(text){$('#hint').hidden=!text;$('#hint').textContent=text}
+function refund(t){return Math.floor(.75*(units[t.id][2]+[0,0,50,150][t.level]))}
+function select(s){selection=s;render()}
+function build(j,id){
+ const cost=units[id][2]
+ if(g.gold<cost)return message('Need '+(cost-g.gold)+' more gold')
+ g.gold-=cost;g.buildings[j]={id,level:1};select(null);save()
+}
+function site(j){
+ if(spells.includes(selection))return
+ if(selection===g.hero&&!g.buildings[j]){g.spot=j;select(null);save();return}
+ if(j===g.spot)return select(g.hero)
+ if(towers.includes(selection)&&!g.buildings[j])return build(j,selection)
+ select(selection===j?null:j)
+}
+function show(title,html){
+ $('#modal').innerHTML='<div class="row"><h2>'+title+'</h2>'+button('close','✕','link')+'</div>'+html
+ if(!dialog.open)dialog.showModal()
+}
+function pause(){
+ paused=true
+ show('Paused','<p>Your defence is on hold.</p>'+button('close',betweenWaves(g)?'Resume countdown':'Resume wave','primary'))
+}
+dialog.onclose=()=>paused=false
+$('#pause').onclick=pause
+$('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
+$('#start').onclick=()=>{
+ if(g.stage!=='build')return results(result())
+ if(!g.wave&&!g.buildings.some(Boolean))return message('Build a tower on a + site first')
+ selection=null;launch(g);save();render()
+}
+$('#help').onclick=()=>show('How to play',`
+<p>Protect the blue keep through five waves. Each enemy that slips past costs one life. Ogres cost four.</p>
+<p><b>1. Build</b><br>Choose a tower and tap a + site. Tap a built tower to upgrade or sell. Kills earn gold, and each cleared wave adds 25 gold.</p>
+<p>Take your time before wave one. After that, you have ${breakSeconds} seconds between waves, even at 2× speed. Menus stay on the clock. Pause to take a break or send the wave early when ready.</p>
+<p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+60% damage) and resistance (−40%). Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to 3 seconds. Level 3 adds a third soldier.</p>
+<p><b>3. Use your squad</b><br>Tap your hero to move them to a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle. Skills also lets you change your starting squad before wave one.</p>
+<p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all 10 lives for a perfect defence.</p>`+button('close','Got it','primary'))
+$('#stats').onclick=()=>{
+ const all=Object.values(historyLog)
+ show('Daily record','<p>'+all.length+' played · '+all.filter(r=>r.win).length+' wins · '+all.filter(r=>r.life===10).length+' perfect</p><p>'+streak()+' day win streak</p><small>Saved in this browser. Practice runs are excluded.</small>'+(historyLog[g.day]?button('today','Daily result','primary'):''))
+}
+function skills(){
+ const team=[g.hero,...g.spells||spells.slice(0,2)]
+ show('Skills · '+g.points+' available','<p>Earn a point after each wave. Each hero and spell has two paths with two ranks each.</p>'+
+ team.map(id=>{
+  const s=stats(g,id),r=g.ranks[id]||[0,0]
+  return button('train '+id,icon(id)+'<div>'+s.name+' · '+typeText(s.type)+'<small>'+s.power+' damage · '+s.delay.toFixed(2)+'s · '+(r[0]+r[1])+'/4</small></div>','card')
+ }).join('')+(g.time===0?button('squad','Change squad','primary'):''))
+}
+function train(id){
+ const r=g.ranks[id]||[0,0],s=stats(g,id)
+ show(s.name,'<p>'+s.power+' '+types[s.type]+' damage · '+s.delay.toFixed(2)+'s cooldown · Range '+s.reach+'</p><b>'+g.points+' points left</b>'+
+ ['Power · +45% base damage','Haste · 26% shorter cooldown'].map((name,k)=>button('rank '+id+' '+k,name+' ('+r[k]+'/2)','card',!g.points||r[k]>=2)).join('')+button('skills','All skills','primary'))
+}
+function squad(){
+ const group=(ids,active)=>ids.map(id=>button('pick '+id,icon(id)+units[id][0]+' '+typeText(units[id][1])+(active.includes(id)?' ✓':''),'card')).join('')
+ show('Choose your squad','<p>One hero and two spells. Selecting a new spell replaces the oldest choice.</p>'+group(heroes,[g.hero])+group(spells,g.spells||spells.slice(0,2))+button('close','Ready','primary'))
+}
+function result(){return {day:g.day,win:g.stage==='won',life:g.life,stars:g.stars,kills:g.kills,practice}}
+function results(r){
+ const blocks=Array.from({length:5},(_,j)=>j<r.stars.length?r.stars[j]?'🟩':'🟨':j===r.stars.length?'🟥':'⬛').join('')
+ const share='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/10 lives · '+r.kills+' kills'
+ show(r.life===10?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/5 waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+button('copy','Copy result','primary')+button('practice','Play again in practice','card'))
+ $('[data-action="copy"]').onclick=async e=>{
+  try{await navigator.clipboard.writeText(share);e.target.textContent='Copied!'}catch{e.target.outerHTML='<textarea readonly>'+share+'</textarea>'}
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.site)return site(+b.dataset.site)
+ if(!b.dataset.action)return
+ const [action,id,k]=b.dataset.action.split(' ')
+ const t=g.buildings[selection]
+ switch(action){
+ case 'cancel':select(null);break
+ case 'close':dialog.close();break
+ case 'enemy':{
+  const [name,hp,v,reward,weak,resist]=enemies[id]
+  show(name,'<p>Weak against '+typeText(weak)+'<br>Resists '+typeText(resist)+'</p><p>'+Math.round(hp*healthScale(g.wave))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
+  break}
+ case 'tower':
+  if(typeof selection==='number'&&!t)build(selection,id)
+  else select(selection===id?null:id)
+  break
+ case 'sell':g.gold+=refund(t);delete g.buildings[selection];select(null);save();break
+ case 'upgrade':
+  if(g.gold<t.level*50)return message('Not enough gold')
+  g.gold-=50*t.level;t.level++;render();save();break
+ case 'ability':
+  if(id!==g.hero&&(g.stage!=='fight'||g.cool[id]>0))return message(g.stage==='fight'?'Spell recharging':'Spells are available during waves')
+  select(selection===id?null:id);break
+ case 'skills':skills();break
+ case 'train':train(id);break
+ case 'rank':g.ranks[id]??=[0,0];g.ranks[id][k]++;g.points--;save();render();train(id);break
+ case 'squad':squad();break
+ case 'pick':
+  if(heroes.includes(id))g.hero=id
+  else {g.spells??=spells.slice(0,2);if(!g.spells.includes(id))g.spells=[g.spells[1],id]}
+  select(null);save();squad();break
+ case 'practice':dialog.close();init();save();break
+ case 'today':results(historyLog[g.day]);break
+ }
+})
+$('#skills').onclick=skills
+window.addEventListener('pagehide',()=>{if(g.stage==='fight'||betweenWaves(g))save()})
+document.onkeydown=e=>{if(e.key==='Escape'&&!dialog.open)select(null)}
+function coords(e){
+ const r=map.getBoundingClientRect()
+ return [(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*260/r.height]
+}
+$('#field').onpointermove=e=>{aim=coords(e);hover=g.pads.findIndex(p=>dist(aim,p)<16)}
+$('#field').onpointerleave=()=>aim=hover=null
+$('#field').onclick=e=>{
+ if(spells.includes(selection)){e.stopPropagation();cast(g,selection,coords(e));select(null);save()}
+ else if(!e.target.closest('button'))select(null)
+}
+function ring(p,r,color){
+ c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fillStyle=color+'33';c.fill();c.strokeStyle=color;c.stroke()
+}
+function draw(){
+ c=map.getContext('2d');c.drawImage(terrain,0,0)
+ const j=typeof selection==='number'?selection:hover
+ if(aim&&spells.includes(selection))ring(aim,stats(g,selection).reach,'#ffed99')
+ else if(g.pads[j]){
+  const t=g.buildings[j],id=j===g.spot?g.hero:t?.id||selection
+  if(units[id])ring(g.pads[j],stats(g,id,t?.level).reach,'#fff7c6')
+  ring(g.pads[j],15,'#ffe58b')
+ }
+ g.pads.forEach(([x,y],i)=>{
+  const t=g.buildings[i]
+  if(i===g.spot){sprite(g.hero,x,y-4);box(x-7,y-21,15,2,ink);box(x-6,y-21,13,1,gold)}
+  else if(t){turret(x,y+4,t.id,t.level);for(let k=0;k<t.level;k++)box(x-5+k*4,y+6,3,3,gold)}
+ })
+ for(const m of g.mobs){
+  const [x,y]=m.p
+  oval(x,y+3,7,3,'#36292369')
+  c.save();c.translate(Math.round(x),Math.round(y-4+Math.sin(m.progress*.52)))
+  const s=m.id==='ogre'?1.3:.75;c.scale(s,s)
+  sprite(m.id,0,0);box(-7,-15,15,3,ink);box(-6,-14,Math.ceil(13*m.hp/m.max),1,m.flash>0?'white':red);c.restore()
+ }
+ g.buildings.forEach((tower,j)=>{
+  for(const u of tower?.squad||[]){
+   if(dist(u.p,g.pads[j])>2)drawSoldier(u,g.time)
+  }
+ })
+ for(const f of g.fx)drawAttack(f)
+}
+let last=0,checkpoint=0
+function frame(now){
+ const elapsed=(now-last)/1000
+ let dt=Math.min(.15,elapsed)*speed;last=now
+ if(!paused&&!document.hidden&&betweenWaves(g)){
+  tickBreak(g,elapsed)
+  if(g.stage==='fight'){
+   if(dialog.open)dialog.close()
+   render();save()
+  }else{
+   updateBreak()
+   if(now-checkpoint>1000){save();checkpoint=now}
+  }
+ }else if(!paused&&!dialog.open&&g.stage==='fight'){
+  while(dt>0&&g.stage==='fight'){step(g,Math.min(dt,1/60));dt-=1/60}
+  numbers()
+  if(g.stage!=='fight'){
+   select(null)
+   if(g.stage==='build')message('Wave cleared! +25 gold • +1 skill point')
+   else{
+    if(!practice)historyLog[g.day]=result()
+    render();results(result())
+   }
+   save()
+  }else if(now-checkpoint>1000){save();checkpoint=now}
+ }
+ draw();requestAnimationFrame(frame)
+}
+function clock(){
+ if(dayNow()!==g.day&&!dialog.open&&(g.time===0||['won','lost'].includes(g.stage)))init()
+ $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
+}
+document.onvisibilitychange=()=>{
+ if(document.hidden&&(betweenWaves(g)||g.stage==='fight')&&!paused){save();pause()}
+}
+init(true);clock();setInterval(clock,1000);requestAnimationFrame(frame)

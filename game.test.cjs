@@ -1,0 +1,168 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { runInNewContext } = require('node:vm')
+const code = ['art.js', 'game.js'].map(f => readFileSync(f, 'utf8')).join('\n')
+const {createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds} =
+  runInNewContext(code + '\n;({createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds})')
+
+test('a year of repeatable maps with separate sites clear of the road', () => {
+  for (let day = 20811; day < 21176; day++) {
+    const {pads, route, queues} = createGame(day)
+    assert.deepEqual(route, createGame(day).route)
+    assert.deepEqual(queues, createGame(day).queues)
+    assert.notDeepEqual(route, createGame(day + 1).route)
+    for (const [i, p] of pads.entries()) {
+      const [x,y] = p
+      for (const other of pads.slice(i+1)) assert.ok(dist(p,other) >= 30)
+      for (let k=1; k<route.length; k++) {
+        const [a,b] = route[k-1], [u,v] = route[k]
+        const dx = Math.max(0, Math.min(a,u)-x, x-Math.max(a,u))
+        const dy = Math.max(0, Math.min(b,v)-y, y-Math.max(b,v))
+        assert.ok(Math.hypot(dx,dy) >= 26, 'road conflicts with site '+i+' on '+day)
+      }
+    }
+  }
+})
+
+test('resistances, kill rewards, spell cooldowns and skill ranks', () => {
+  const g = createGame(20811)
+  const m = {id:'goblin', hp:100, p:[20,20]}
+  hit(g,m,{type:1,power:10})
+  assert.equal(m.hp,84)
+  hit(g,m,{type:2,power:10})
+  assert.equal(m.hp,78)
+  launch(g)
+  g.mobs.push(m)
+  cast(g,'volley',m.p)
+  cast(g,'volley',m.p)
+  assert.equal(g.kills,1)
+  assert.equal(g.gold,155)
+  const base = stats(g,'volley')
+  g.ranks.volley = [1,1]
+  assert.ok(stats(g,'volley').power > base.power)
+  assert.ok(stats(g,'volley').delay < base.delay)
+})
+
+function play(day, active) {
+  const g = createGame(day)
+  while(g.stage === 'build') {
+    for(const j of [1,2,6,0,3,7,4]){
+      const id = [0,6,4].includes(j) ? 'spire' : 'archer'
+      const cost = units[id][2]
+      if(!g.buildings[j] && g.gold >= cost){
+        g.buildings[j] = {id, level:1}
+        g.gold -= cost
+      }
+    }
+    for(const j of [1,2,6,0,3,7,4]){
+      const t = g.buildings[j]
+      if(t && t.level<3 && g.gold>=50*t.level){
+        g.gold -= 50*t.level
+        t.level++
+      }
+    }
+    launch(g)
+    while(g.stage === 'fight'){
+      if(active && g.mobs.length >= 6){
+        for(const id of ['meteor','volley']) cast(g,id,g.mobs[3].p)
+      }
+      step(g,1/30)
+      assert.ok(g.time < 350)
+    }
+  }
+  return g
+}
+
+test('short runs, with a measurable benefit from active spell use', t => {
+  let passiveLives
+  for(const active of [false,true]){
+    const runs = Array.from({length:20},(_,i)=>play(20800+i,active))
+    const wins = runs.filter(g=>g.stage==='won')
+    const perfect = runs.filter(g=>g.life===10)
+    t.diagnostic(JSON.stringify({active,wins:wins.length,perfect:perfect.length,averageLives:runs.reduce((n,g)=>n+g.life,0)/20}))
+    for(const g of wins){
+      assert.equal(g.points,4)
+      assert.equal(g.stars.length,5)
+    }
+    const lives = runs.reduce((n,g)=>n+g.life,0)
+    if(active){
+      assert.ok(wins.length>=15)
+      assert.ok(lives>passiveLives)
+    }else passiveLives = lives
+  }
+})
+
+test('arrows only inflict damage on impact, including after reload', () => {
+  let g=createGame(20811)
+  g.buildings[0]={id:'archer',level:1}
+  launch(g)
+  for(let i=0;i<300&&!g.fx.length;i++)step(g,1/60)
+  const arrow=g.fx.find(f=>f.kind==='arrow')
+  assert.ok(arrow)
+  assert.equal(g.mobs[0].hp,g.mobs[0].max)
+  g=JSON.parse(JSON.stringify(g))
+  for(let i=0;i<30&&!g.fx.some(f=>f.kind==='impact');i++)step(g,1/60)
+  const m=g.mobs[0]
+  assert.equal(m.hp,m.max-9*1.6)
+  assert.equal(m.pending,0)
+})
+
+test('Garrison soldiers engage different enemies, release them, and return home', () => {
+  let g=createGame(20811)
+  g.buildings[0]={id:'fort',level:1}
+  g.queues[0]=['guard','guard','guard','guard']
+  launch(g)
+  step(g,1/60)
+  assert.equal(g.buildings[0].squad.length,2)
+  g.buildings[0].level=3
+  let peak=0,first,stopped
+  for(let i=0;i<900;i++){
+    step(g,1/60)
+    const squad=g.buildings[0].squad
+    assert.equal(squad.length,3)
+    const assigned=squad.map(u=>u.target).filter(k=>k!=null)
+    assert.equal(assigned.length,new Set(assigned).size)
+    const fighting=squad.filter(u=>u.hold)
+    peak=Math.max(peak,fighting.length)
+    if(!first&&fighting.length){
+      first=g.mobs.find(m=>m.key===fighting[0].target).key
+      stopped=g.mobs.find(m=>m.key===first).progress
+      g=JSON.parse(JSON.stringify(g))
+    }
+    if(fighting.some(u=>u.target===first))assert.equal(g.mobs.find(m=>m.key===first).progress,stopped)
+  }
+  assert.ok(peak>=2)
+  assert.ok(g.mobs.find(m=>m.key===first).progress>stopped)
+  for(const u of g.buildings[0].squad)assert.ok(dist(u.p,g.pads[0])<1)
+})
+
+test('only the breaks before waves 2–5 count down, including after saving', () => {
+  let g=createGame(20811)
+  tickBreak(g,90)
+  assert.equal(g.stage,'build')
+  launch(g)
+  for(let wave=0;wave<5;wave++){
+    g.mobs=[]
+    g.next=g.queues[wave].length
+    step(g,1/60)
+    if(wave===4)break
+    assert.equal(g.remaining,breakSeconds)
+    tickBreak(g,4)
+    g=JSON.parse(JSON.stringify(g))
+    assert.equal(g.remaining,breakSeconds-4)
+    if(wave%2===0){
+      tickBreak(g,breakSeconds-4.1)
+      assert.equal(g.stage,'build')
+      tickBreak(g,.2)
+    }else launch(g)
+    assert.equal(g.stage,'fight')
+    assert.equal(g.remaining,undefined)
+    step(g,1/60)
+    tickBreak(g,30)
+    assert.equal(g.next,1)
+  }
+  tickBreak(g,30)
+  assert.equal(g.stage,'won')
+  assert.equal(g.remaining,undefined)
+})
