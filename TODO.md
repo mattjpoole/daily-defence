@@ -6,7 +6,7 @@ Gameplay and UI are the current priorities. These ideas can wait.
 
 Keep each Cloudflare build watch exclusion in a separate entry so documentation-only pushes skip builds.
 
-- [ ] Configure Cloudflare Workers Builds to run `node --test game.test.cjs` before deploying from `main` and block deployment if any test fails.
+- [x] Configure Cloudflare Workers Builds to run `node --test game.test.cjs` before deploying from `main` and block deployment if any test fails.
 
 ## Garrison combat
 
