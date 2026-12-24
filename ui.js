@@ -42,7 +42,7 @@ function init(resume=false){
  render()
  if(previous)results(previous)
  else if(g.stage==='fight'||betweenWaves(g))pause()
- else if(['won','lost'].includes(g.stage))results(Daily.result(g))
+ else if(Simulation.finished(g))results(Daily.result(g))
  else if(!g.squadReady)squad()
 }
 const streak=()=>Daily.streak(historyLog,dayNow())
@@ -89,6 +89,10 @@ function render(){
  $('#abilities').innerHTML=[g.hero,...Actions.equipped(g)].map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
  numbers()
  shop()
+ const locked=Simulation.finished(g)
+ for(const control of document.querySelectorAll('#sites button,#shop button,#skills,#abilities button')){
+  control.disabled=locked
+ }
 }
 function shop(){
  const j=typeof selection==='number'?selection:null,t=g.buildings[j]
@@ -272,7 +276,7 @@ init(true)
 runGame({
  game:()=>g,speed:()=>speed,paused:()=>paused||shareScreen.open,
  menuOpen:()=>dialog.open,closeMenu:()=>dialog.close(),
- draw:()=>draw(g,terrain,selection,hover,aim),
+ draw:()=>draw(g,terrain,selection,Simulation.finished(g)?null:hover,aim),
  clock,pause,save,render,updateBreak,numbers,
  waveEnded(){
   select(null)

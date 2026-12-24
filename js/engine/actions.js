@@ -20,11 +20,13 @@ const Actions=(()=>{
   return ok
  }
  function moveHero(g,j){
+  if(Simulation.finished(g))return reject('Game over')
   if(!free(g,j))return reject('Choose an empty site')
   g.spot=j
   return ok
  }
  function buildTower(g,j,id){
+  if(Simulation.finished(g))return reject('Game over')
   if(!free(g,j)||!towers.includes(id))return reject('Choose a tower and an empty site')
   const cost=units[id][2]
   if(g.gold<cost)return reject('Need '+(cost-g.gold)+' more gold')
@@ -33,6 +35,7 @@ const Actions=(()=>{
   return ok
  }
  function upgradeTower(g,j){
+  if(Simulation.finished(g))return reject('Game over')
   const tower=g.buildings[j]
   if(!tower)return reject('Choose a tower')
   const cost=upgradeCost(tower)
@@ -43,6 +46,7 @@ const Actions=(()=>{
   return ok
  }
  function sellTower(g,j){
+  if(Simulation.finished(g))return reject('Game over')
   const tower=g.buildings[j]
   if(!tower)return reject('Choose a tower')
   g.gold+=refund(tower)
@@ -50,6 +54,7 @@ const Actions=(()=>{
   return ok
  }
  function upgradeSkill(g,id,path){
+  if(Simulation.finished(g))return reject('Game over')
   if(id!==g.hero&&!equipped(g).includes(id))return reject('Choose a squad member')
   if(!Number.isInteger(path)||!skillPaths[path])return reject('Unknown skill')
   if(g.points<1)return reject('No skill points')

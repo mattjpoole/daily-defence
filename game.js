@@ -12,6 +12,9 @@ function stats(g,id,level=1){
  return {name,type,cost,count,power:Math.round(power*(1+.8*(level-1))*(1+rules.powerBonus*force)/count),reach:reach+6*(level-1),delay:delay*(1-rules.hasteReduction)**haste}
 }
 const {breakSeconds}=rules
+function finished(g){
+ return g.stage==='won'||g.stage==='lost'
+}
 function betweenWaves(g){
  return g.stage==='build'&&g.wave>0
 }
@@ -219,5 +222,5 @@ function step(g,dt){
  }
 }
 
-return {createGame,stats,betweenWaves,tickBreak,launch,cast,healthScale,step,hit,advanceEffects,shoot}
+return {createGame,stats,finished,betweenWaves,tickBreak,launch,cast,healthScale,step,hit,advanceEffects,shoot}
 })()

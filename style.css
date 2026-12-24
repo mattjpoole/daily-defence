@@ -29,7 +29,7 @@ h1{margin:10px 0 0;font-size:36px;letter-spacing:-1px;line-height:1.1}
 #field{position:relative;isolation:isolate}
 #map{display:block;width:100%;aspect-ratio:400/260}
 #sites button{position:absolute;transform:translate(-50%,-50%);width:8%;aspect-ratio:1;border:0;background:transparent;box-shadow:none;border-radius:50%}
-#sites button:hover,#sites button:focus-visible{outline:2px dashed #ffe28e}
+#sites button:enabled:hover,#sites button:focus-visible{outline:2px dashed #ffe28e}
 #hint{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#101421eb;padding:9px 15px;border-radius:7px;font-weight:bold;white-space:nowrap;font-size:14px;pointer-events:none}
 .forecast{padding:12px 18px;flex:1;min-height:68px;gap:8px}
 .unit{gap:3px;font-size:15px;padding:3px 8px}.unit i{width:var(--enemy-size)}

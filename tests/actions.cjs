@@ -8,6 +8,20 @@ function rejected(g,act){
  assert.equal(JSON.stringify(g),before)
 }
 
+for(const stage of ['won','lost']){
+ test(stage+' games reject sales and other gameplay changes without altering the board',()=>{
+  const g=Simulation.createGame(20811)
+  Actions.buildTower(g,0,'archer')
+  g.points=1
+  g.stage=stage
+  rejected(g,()=>Actions.sellTower(g,0))
+  rejected(g,()=>Actions.upgradeTower(g,0))
+  rejected(g,()=>Actions.buildTower(g,1,'fort'))
+  rejected(g,()=>Actions.moveHero(g,1))
+  rejected(g,()=>Actions.upgradeSkill(g,'knight',0))
+ })
+}
+
 test('only an empty non-hero site accepts a tower',()=>{
  const g=Simulation.createGame(20811)
  rejected(g,()=>Actions.startWave(g))

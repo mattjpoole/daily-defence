@@ -174,6 +174,30 @@ test('filesystem game',async t=>{
   assert.deepEqual(await page.locator('[data-action="train mage"] strong').allTextContents(),['0/2','1/2'])
   assert.equal((await state()).points,0)
  })
+ for(const stage of ['won','lost']){
+  await t.test(stage+' locks the board after closing results and practice unlocks it',async t=>{
+   const mobs=stage==='lost'?[{id:'ogre',hp:100,progress:5000,p:[381,90],flash:0}]:[]
+   const game={...saved,wave:4,life:4,before:4,points:2,stars:[true,false,true,true],
+    next:saved.queues[4].length,mobs,fx:[],cool:{}}
+   const {page,action,state}=await open(t,{ddGame:game})
+   await page.getByText('Resume wave',{exact:true}).click()
+   await page.waitForSelector('[data-action="practice"]')
+   assert.equal((await state()).stage,stage)
+   await page.keyboard.press('Escape')
+   for(const selector of ['[data-site="0"]','#shop button','#skills','#abilities button']){
+    assert.ok(await page.locator(selector).first().isDisabled(),selector)
+   }
+   assert.equal(await page.locator('[data-action="sell"]').count(),0)
+   await page.click('#start')
+   await action('practice')
+   await page.click('#ready')
+   await action('tower archer')
+   await page.click('[data-site="0"]')
+   await page.click('[data-site="0"]')
+   await action('sell')
+   assert.equal((await state()).gold,137)
+  })
+ }
  await t.test('daily result, sharing and practice keep the original record',async t=>{
   const result={day:saved.day,life:8,kills:75,stars:[true,true,false,true,true],practice:false,win:true}
   const history={[saved.day]:result}
