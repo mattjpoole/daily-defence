@@ -283,11 +283,85 @@ function drawHero(g,scale){
  },scale)
  c.restore()
 }
+// Fill along whole pixel rows to keep diagonal edges sharp on small icons.
+function polygon(color,...points){
+ const ys=points.map(p=>p[1])
+ for(let y=Math.min(...ys);y<Math.max(...ys);y++){
+  const edges=[]
+  points.forEach(([x1,y1],i)=>{
+   const [x2,y2]=points[(i+1)%points.length]
+   if(y>=Math.min(y1,y2)&&y<Math.max(y1,y2))
+    edges.push(Math.round(x1+(y+.5-y1)*(x2-x1)/(y2-y1)))
+  })
+  edges.sort((a,b)=>a-b)
+  for(let i=0;i<edges.length;i+=2)box(edges[i],y,edges[i+1]-edges[i],1,color)
+ }
+}
+function quakeIcon(){
+ // Two slabs splitting over a glowing fault.
+ polygon('#ea4921',[-13,2],[-5,-4],[0,-2],[7,-5],[13,2],[5,10],[0,13],[-9,9])
+ polygon('#ffd34a',[-8,2],[-3,-3],[-5,-10],[2,-5],[4,-13],[6,-7],[4,-2],[10,2],[1,11])
+ polygon('#fff2a1',[-2,-5],[2,-2],[4,-6],[2,2],[5,3],[-1,10],[0,5],[-4,2])
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);c.translate(0,side===1?-1:1)
+  polygon('#56343b',[2,1],[13,-1],[12,7],[5,11],[3,6],[5,4])
+  polygon('#ab5435',[6,3],[12,0],[11,6],[6,9],[7,5])
+  polygon('#ff9131',[1,1],[6,2],[4,5],[6,10],[3,8],[2,5],[4,4])
+  polygon('#c38b5d',[1,1],[4,-5],[10,-4],[13,0],[6,3])
+  polygon('#ffda89',[1,1],[4,-5],[10,-4],[5,-3],[3,1],[6,3])
+  polygon('#855146',[7,-4],[6,-1],[10,1],[8,-1],[10,-4])
+  box(9,-9,3,3,'#ae603b');box(9,-9,3,1,'#ffdb80')
+  box(6,-12,2,2,gold);box(12,-5,1,2,'#ffe795')
+  c.restore()
+ }
+}
+function volleyIcon(){
+ for(const [x,y] of [[-13,9],[3,9],[-5,14]]){
+  c.save();c.translate(x,y)
+  polygon('#149f91',[0,0],[5,-17],[10,-23],[7,-12])
+  polygon('#71ffd2',[1,-2],[6,-17],[9,-20])
+  polygon('#f5af46',[2,-5],[7,-18],[8,-17],[4,-5])
+  polygon('#27d496',[5,-13],[4,-18],[7,-22],[7,-17],[11,-20],[9,-15])
+  polygon('#c4ffbd',[5,-14],[5,-18],[7,-21],[6,-16],[10,-19])
+  polygon('#498ba8',[0,0],[0,-10],[4,-7],[9,-6])
+  polygon('#ecffff',[0,0],[0,-10],[3,-7],[8,-6])
+  polygon('#9ed9e8',[0,0],[3,-7],[8,-6])
+  box(3,-9,3,2,gold)
+  c.restore()
+ }
+}
+function upgradeIcon(power){
+ if(power){
+  polygon('#bc2c39',[-6,2],[-6,-6],[-3,-3],[5,-12],[5,-9],[13,-13],[10,-3],[11,-5],[7,3],[6,0],[0,6])
+  polygon('#ff7333',[-5,2],[-3,-1],[6,-8],[5,-4],[12,-12],[7,-1],[8,0],[0,5])
+  polygon('#ffe471',[-4,1],[10,-10],[6,0],[0,5])
+  for(let i=0;i<17;i++){
+   box(-6+i,5-i,3,3,i<4?'#b55b35':'#95c4ee')
+   box(-6+i,5-i,2,1,'white')
+  }
+  for(let i=0;i<11;i++)box(-9+i,i,3,2,gold)
+  box(-5,4,3,3,red);box(-10,9,4,4,gold)
+  box(-11,-6,2,4,gold);box(0,-12,2,2,red)
+ }else{
+  for(let j=0;j<3;j++)box(-13,1+j*4,8-j*2,2,'#4ec9ff')
+  polygon('#265cbb',[-4,-8],[6,-8],[5,2],[12,5],[12,10],[-4,10])
+  polygon('#42a9ed',[-1,-7],[5,-7],[4,3],[11,5],[12,8],[7,7],[-2,2])
+  box(-4,9,16,2,gold);box(-4,-8,11,3,gold);box(-2,-1,7,2,'#ffc75e')
+  for(let j=0;j<3;j++){
+   const y=-12+4*j
+   polygon('#82d8ff',[-13+j*2,y],[0,y+3],[0,y+10],[-9+j*2,y+6])
+   polygon('#f1ffff',[-13+j*2,y],[0,y+3],[0,y+7],[-9+j*2,y+4])
+  }
+  oval(0,1,3,3,'#d98524');oval(0,0,2,2,gold);box(0,-1,1,2,'white')
+ }
+}
 function sprite(type,x,y,level=1){
  c.save();c.translate(Math.round(x),Math.round(y))
  if(['archer','fort','spire'].includes(type)){
   turret(0,16,type,level)
- }else if(type==='slam'){box(-2,-7,4,19,'#dd8752');box(-10,-9,20,9,stone);box(-9,-9,18,3,light);box(-2,-9,4,9,gold)}else if(type==='coin'){
+ }else if(type==='slam')quakeIcon()
+ else if(type==='power'||type==='haste')upgradeIcon(type==='power')
+ else if(type==='coin'){
   oval(0,0,11,11,ink);oval(0,0,10,10,'#db7716');oval(0,-1,10,9,gold);oval(0,-1,7,7,'#f69913');oval(0,0,6,6,'#ffbf21');box(-2,-5,4,10,'#fff589');box(-7,-7,5,2,'#fff9bf')
  }else if(type==='heart'){
   for(let j=0;j<18;j++){
@@ -338,10 +412,7 @@ function sprite(type,x,y,level=1){
    for(let k=0;k<r*2;k++)box(Math.floor(k*.35)-r+1,3+j-k,Math.max(1,r*2-k),1,[red,'#ff911c',gold][j])
   }
  }else if(type==='volley'){
-  for(let j=-1;j<=1;j++){
-   c.save();c.translate(j*7,-Math.abs(j)*4);c.rotate(.55)
-   box(-1,-10,2,19,'#f6be62');box(-3,4,6,4,light);box(-1,8,2,3,'white');box(-2,-11,4,6,'#64ddac');c.restore()
-  }
+  volleyIcon()
  }else if(['knight','ranger','mage'].includes(type)){
   c.translate(0,3);heroSprite(type,0)
  }else{

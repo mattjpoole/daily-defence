@@ -164,8 +164,10 @@ function skills(){
 }
 function train(id){
  const r=g.ranks[id]||[0,0],s=stats(g,id)
- show(s.name,'<p>'+s.power+' '+types[s.type]+' damage · '+s.delay.toFixed(2)+'s cooldown · Range '+s.reach+'</p><b>'+g.points+' points left</b>'+
- ['Power · +45% base damage','Haste · 26% shorter cooldown'].map((name,k)=>button('rank '+id+' '+k,name+' ('+r[k]+'/2)','card',!g.points||r[k]>=2)).join('')+button('skills','All skills','primary'))
+ show(s.name,'<p>'+s.power+' '+types[s.type]+' damage · '+s.delay.toFixed(2)+'s cooldown · Range&nbsp;'+s.reach+'</p><b>'+g.points+' points left</b>'+
+ ['Power','Haste'].map((name,k)=>button('rank '+id+' '+k,
+  icon(name.toLowerCase())+'<div>'+name+'<small>'+(k?'26% shorter cooldown':'+45% base damage')+'</small></div><span class="rank">'+r[k]+'/2</span>',
+  'card skill',!g.points||r[k]>=2)).join('')+button('skills','All skills','primary'))
 }
 const squadScreen=$('#squadScreen')
 let pickedHero,pickedSpells
@@ -206,8 +208,8 @@ $('#ready').onclick=()=>{
 function result(){return {day:g.day,win:g.stage==='won',life:g.life,stars:g.stars,kills:g.kills,practice}}
 function results(r){
  const blocks=Array.from({length:5},(_,j)=>j<r.stars.length?r.stars[j]?'🟩':'🟨':j===r.stars.length?'🟥':'⬛').join('')
- const share='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/10 lives · '+r.kills+' kills'
- show(r.life===10?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/5 waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+button('copy','Copy result','primary')+button('practice','Play again in practice','card'))
+ const share='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/10 lives · '+r.kills+' kills\n\nhttps://daily-defence.com'
+ show(r.life===10?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/5 waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+button('copy','Copy result','primary')+button('practice','Play again in practice','practice'))
  $('[data-action="copy"]').onclick=async e=>{
   try{await navigator.clipboard.writeText(share);e.target.textContent='Copied!'}catch{e.target.outerHTML='<textarea readonly>'+share+'</textarea>'}
  }

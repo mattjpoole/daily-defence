@@ -33,4 +33,4 @@ Run `node --test game.test.cjs` with a current Node.js installation to check map
 
 Cloudflare Workers Builds runs `node --test game.test.cjs` before deploying from `main`. A nonzero exit stops the build before `npx wrangler deploy`. Both commands are configured in the Worker's production build settings. Running Wrangler directly bypasses this check.
 
-The static asset directory in `wrangler.jsonc` is the project root. Only the five files listed in `.assetsignore` are published. When the game needs a new browser asset, add an explicit exception there and check it loads on the deployed site.
+The static asset directory in `wrangler.jsonc` is the project root. Only the files listed in `.assetsignore` are published, including the browser icon (`crest.png`) and link preview (`share.png`). When the game needs a new browser asset, add an explicit exception there and check it loads on the deployed site.
