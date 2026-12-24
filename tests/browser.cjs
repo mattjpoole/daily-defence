@@ -53,6 +53,46 @@ test('filesystem game',async t=>{
   assert.equal(await page.locator('#abilities #meteor').count(),0)
   assert.equal(await page.locator('#abilities #slam').count(),1)
  })
+ async function mockSharing(page,platform){
+  await page.evaluate(platform=>{
+   Object.defineProperties(navigator,{
+    userAgentData:{value:platform?{platform}:undefined},
+    platform:{value:platform||'Win32'},
+    canShare:{value:()=>true},
+    share:{value:async()=>{window.shareCalls++;throw new DOMException('Cancelled','AbortError')}},
+    clipboard:{value:{writeText:async text=>{window.copied=text}}}
+   })
+   window.shareCalls=0
+  },platform)
+ }
+ for(const result of [false,true]){
+  await t.test('Windows copies the '+(result?'result':'invitation')+' without opening the system picker',async t=>{
+   const score={day:saved.day,life:9,kills:70,stars:[true,true,true,false,true],practice:false,win:true}
+   const {page}=await open(t,result?{ddResults:{[saved.day]:score}}:{})
+   await mockSharing(page,result?'Windows':null)
+   if(!result)await page.click('#ready')
+   await page.click(result?'[data-action="share"]':'#shareGame')
+   const message=await page.textContent('#sharePreview')
+   await page.getByRole('button',{name:'Copy text'}).click()
+   assert.equal(await page.evaluate(()=>window.shareCalls),0)
+   assert.equal(await page.evaluate(()=>window.copied),message)
+   await page.getByRole('button',{name:'Close sharing'}).click()
+   assert.ok(await page.isHidden('#shareScreen'))
+   assert.ok(await page.isVisible(result?'[data-action="copy"]':'#shareGame'))
+  })
+ }
+ await t.test('cancelling native sharing on Android leaves the game picker usable',async t=>{
+  const {page}=await open(t)
+  await mockSharing(page,'Android')
+  await page.click('#ready')
+  await page.click('#shareGame')
+  await page.click('#shareMore')
+  assert.equal(await page.evaluate(()=>window.shareCalls),1)
+  await page.click('#copyLink')
+  assert.equal(await page.evaluate(()=>window.copied),'https://daily-defence.com')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.isHidden('#shareScreen'))
+ })
  await t.test('invitation links encode the visible message without posting',async t=>{
   const {page}=await open(t)
   await page.click('#ready')

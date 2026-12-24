@@ -32,7 +32,9 @@ const Sharing=(()=>{
   $('#email').href='mailto:?subject='+encodeURIComponent('Daily Defence · Can you defend the keep?')+'&body='+body
   $('#copyLink').onclick=e=>copyText(gameURL,e.currentTarget)
   const data={title:'Daily Defence',text,url:gameURL}
-  const native=navigator.share&&(!navigator.canShare||navigator.canShare(data))
+  // The Windows share sheet can get stuck outside the game's control.
+  const windows=/^Win/i.test(navigator.userAgentData?.platform||navigator.platform)
+  const native=!windows&&navigator.share&&(!navigator.canShare||navigator.canShare(data))
   $('#shareMore span').textContent=native?'More…':'Copy text'
   $('#shareMore').onclick=async e=>{
    if(!native)return copyText(message,e.currentTarget)
