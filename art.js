@@ -1,3 +1,7 @@
+const GameArt=(()=>{
+const {dist}=GameMap
+const {units,heroes,towers,spells}=GameConfig
+const {stats}=Simulation
 const canvas=(w,h=w)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 let c
 const ink='#242337', stone='#858899', light='#dedac8', gold='#ffca45', red='#ed4742', blue='#3884ed'
@@ -10,9 +14,6 @@ function oval(x,y,w,h,color){
   const r=Math.round(w*Math.sqrt(1-(j/(h+.25))**2))
   box(x-r,y+j,r*2+1,1,color)
  }
-}
-function seed(n){
- return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
 }
 function flag(x,y,color){
  box(x,y,2,14,ink);box(x,y,1,13,light)
@@ -687,7 +688,7 @@ function drawVolley(f,age,mobs){
 // Rebuild identical fractures and particle paths on each frame, including after a save.
 function drawFaults(f,terrain,still){
  const [x,y]=f.p,age=f.duration-f.left
- const random=seed(1+Math.round(x)*261+Math.round(y))
+ const random=GameMap.seed(1+Math.round(x)*261+Math.round(y))
  const strength=still?0:Math.max(0,1-age/.52)
  const dx=Math.round(4*strength*Math.sin(age*83))
  const dy=Math.round(3*strength*Math.cos(age*61))
@@ -726,7 +727,7 @@ function drawFaults(f,terrain,still){
 }
 function drawDebris(f){
  const age=f.duration-f.left
- const random=seed(921)
+ const random=GameMap.seed(921)
  const targets=f.targets||[]
  c.save()
  for(let i=0;i<42+targets.length*4;i++){
@@ -829,3 +830,71 @@ function drawAttack(f,mobs,scales){
   c.restore()
  }else if(f.r)ring(f.p,f.r*(1-f.left),['#ff9056','#fff6c6','#d89aff'][f.type])
 }
+
+function createRenderer(map){
+function ring(p,r,color){
+ c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fillStyle=color+'33';c.fill();c.strokeStyle=color;c.stroke()
+}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const spriteScale={tower:1,hero:1,enemy:.75}
+// Keep the world at 400 × 260 units, independent of CSS size and browser zoom.
+function resizeMap(){
+ const cssWidth=map.getBoundingClientRect().width
+ const width=Math.round(cssWidth*devicePixelRatio)
+ if(!width)return
+ const style=getComputedStyle(map)
+ const iconScale=(kind,id)=>parseFloat(style.getPropertyValue('--'+kind+'-size'))*400/cssWidth/artwork(id).width
+ spriteScale.tower=Math.min(1,iconScale('tower','archer'))
+ spriteScale.hero=Math.min(1,iconScale('hero','knight'))
+ spriteScale.enemy=Math.min(.75,iconScale('enemy','goblin'))
+ if(map.width===width)return
+ map.width=width
+ map.height=Math.round(width*260/400)
+}
+new ResizeObserver(resizeMap).observe(map)
+window.addEventListener('resize',resizeMap)
+function draw(g,terrain,selection,hover,aim){
+ c=map.getContext('2d')
+ c.setTransform(map.width/400,0,0,map.height/260,0,0)
+ c.imageSmoothingEnabled=false
+ c.drawImage(terrain,0,0,400,260)
+ for(const f of g.fx)if(f.kind==='slam')drawFaults(f,terrain,reducedMotion.matches)
+ const j=typeof selection==='number'?selection:hover
+ if(aim&&spells.includes(selection))ring(aim,stats(g,selection).reach,'#ffed99')
+ else if(g.pads[j]){
+  const t=g.buildings[j],id=j===g.spot?g.hero:t?.id||selection
+  if(units[id])ring(g.pads[j],stats(g,id,t?.level).reach,'#fff7c6')
+  ring(g.pads[j],12,'#ffe58b')
+ }
+ // Depth follows ground contact, never the animated head or health bar.
+ const actors=g.pads.map(([x,y],i)=>({depth:y,paint(){
+  terrain.drawPad(i)
+  const t=g.buildings[i]
+  if(t){
+   oval(x,y,7,5,'#88765b')
+   blit(artwork(t.id,t.level),x,y+4-16*spriteScale.tower,spriteScale.tower)
+   for(let k=0;k<t.level;k++)box(x-5+k*4,y+6,3,3,gold)
+  }else if(i===g.spot)drawHero(g,spriteScale.hero)
+ }}))
+ for(const m of g.mobs)actors.push({depth:m.p[1],paint(){
+  const [x,y]=m.p
+  const s=spriteScale.enemy*(m.id==='ogre'?1.3/.75:1),cy=y-4+Math.sin(m.progress*.52)
+  oval(x,y+2,Math.round(9*s),3,'#36292369')
+  blit(artwork(m.id),x,cy,s)
+  const w=15*s
+  box(x-w/2,cy-w,w,3*s,ink)
+  box(x-w/2+s,cy-w+s,Math.ceil(13*m.hp/m.max)*s,s,m.flash>0?'white':red)
+ }})
+ g.buildings.forEach((tower,j)=>{
+  for(const u of tower?.squad||[]){
+   if(dist(u.p,g.pads[j])>2)actors.push({depth:u.p[1],paint:()=>drawSoldier(u,g.time,spriteScale.hero)})
+  }
+ })
+ paintScene(terrain.trees,actors)
+ for(const f of g.fx)drawAttack(f,g.mobs,spriteScale)
+}
+
+ return draw
+}
+return {createRenderer,landscape,icon,gold,paintScene}
+})()

@@ -7,3 +7,15 @@
 !/ui.js
 !/crest.png
 !/share.png
+!/js/
+/js/*
+!/js/engine/
+/js/engine/*
+!/js/engine/config.js
+!/js/engine/maps.js
+!/js/engine/actions.js
+!/js/daily.js
+!/js/storage.js
+!/js/sharing.js
+!/js/input.js
+!/js/controller.js

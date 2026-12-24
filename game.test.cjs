@@ -1,10 +1,12 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
-const { runInNewContext } = require('node:vm')
-const code = ['art.js', 'game.js'].map(f => readFileSync(f, 'utf8')).join('\n')
-const {createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds, advanceEffects, shoot, paintScene} =
-  runInNewContext(code + '\n;({createGame, launch, step, cast, stats, dist, hit, units, tickBreak, breakSeconds, advanceEffects, shoot, paintScene})')
+const {Simulation,GameMap,GameConfig,Actions,loadArt}=require('./tests/engine.cjs')
+require('./tests/actions.cjs')
+require('./tests/daily.cjs')
+const {createGame,launch,step,cast,stats,hit,tickBreak,advanceEffects,shoot}=Simulation
+const {dist}=GameMap
+const {rules:{breakSeconds}}=GameConfig
 
 test('a year of repeatable maps with separate sites clear of the road', () => {
   for (let day = 20811; day < 21176; day++) {
@@ -52,23 +54,15 @@ function play(day, active) {
   while(g.stage === 'build') {
     for(const j of [1,2,6,0,3,7,4]){
       const id = [0,6,4].includes(j) ? 'spire' : 'archer'
-      const cost = units[id][2]
-      if(!g.buildings[j] && g.gold >= cost){
-        g.buildings[j] = {id, level:1}
-        g.gold -= cost
-      }
+      Actions.buildTower(g,j,id)
     }
     for(const j of [1,2,6,0,3,7,4]){
-      const t = g.buildings[j]
-      if(t && t.level<3 && g.gold>=50*t.level){
-        g.gold -= 50*t.level
-        t.level++
-      }
+      Actions.upgradeTower(g,j)
     }
-    launch(g)
+    assert.ok(Actions.startWave(g).success)
     while(g.stage === 'fight'){
       if(active && g.mobs.length >= 6){
-        for(const id of ['meteor','volley']) cast(g,id,g.mobs[3].p)
+        for(const id of Actions.equipped(g)) Actions.castSpell(g,id,g.mobs[3].p)
       }
       step(g,1/30)
       assert.ok(g.time < 350)
@@ -78,9 +72,11 @@ function play(day, active) {
 }
 
 test('short runs, with a measurable benefit from active spell use', t => {
+  const outcomes=require('node:crypto').createHash('sha256')
   let passiveLives
   for(const active of [false,true]){
     const runs = Array.from({length:20},(_,i)=>play(20800+i,active))
+    for(const g of runs)outcomes.update(JSON.stringify([g.stage,g.life,g.gold,g.kills,g.points,g.stars]))
     const wins = runs.filter(g=>g.stage==='won')
     const perfect = runs.filter(g=>g.life===10)
     t.diagnostic(JSON.stringify({active,wins:wins.length,perfect:perfect.length,averageLives:runs.reduce((n,g)=>n+g.life,0)/20}))
@@ -94,6 +90,8 @@ test('short runs, with a measurable benefit from active spell use', t => {
       assert.ok(lives>passiveLives)
     }else passiveLives = lives
   }
+  // Baseline from ea5c7ff. Review the affected days before accepting a balance change.
+  assert.equal(outcomes.digest('hex'),'7fdcd1029576e3c21ee9f045e6ace176e6a6b1a0679db23d7edc603be1dfe478')
 })
 
 test('arrows only inflict damage on impact, including after reload', () => {
@@ -233,6 +231,7 @@ test('Quake hits immediately, leaves impact locations and finishes before the wa
 })
 
 test('enemies cross behind and then in front of towers and trees', () => {
+  const paintScene=loadArt().paintScene
   const order=[]
   const item=(name,depth)=>({depth,paint:()=>order.push(name)})
   const trees=[item('pine',30),item('fir',50)]
@@ -249,5 +248,31 @@ test('enemies cross behind and then in front of towers and trees', () => {
     enemy.depth=depth
     paintScene(trees,[tower,enemy])
     assert.equal(order.join(' '),expected)
+  }
+})
+
+test('365 daily layouts, names, enemy queues and terrain seeds match the original game',()=>{
+  const hash=require('node:crypto').createHash('sha256')
+  for(let day=20811;day<21176;day++){
+    const {name,route,pads,waves,queues,random}=createGame(day)
+    hash.update(JSON.stringify([name,route,pads,waves,queues,random()]))
+  }
+  assert.equal(hash.digest('hex'),'bfc79b6e60235a5c2abf0f727325f4b0cc6d81c7d2250cb6fb283db8ca708b38')
+})
+
+test('a saved wave from ea5c7ff still clears with the same rewards',()=>{
+  const g=JSON.parse(readFileSync('tests/saved-wave.json','utf8'))
+  for(let i=0;i<6000&&g.stage==='fight';i++)step(g,1/60)
+  assert.deepEqual([g.stage,g.gold,g.life,g.kills,g.stars,g.remaining],['build',175,10,10,[true],15])
+})
+
+test('every game script is present and explicitly included in the Worker assets',()=>{
+  const html=readFileSync('index.html','utf8')
+  const paths=readFileSync('.assetsignore','utf8').split(/\r?\n/)
+  const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1])
+  assert.ok(scripts.includes('ui.js'))
+  for(const file of scripts){
+    assert.ok(paths.includes('!/'+file),file+' missing from .assetsignore')
+    assert.ok(readFileSync(file,'utf8').length>0)
   }
 })

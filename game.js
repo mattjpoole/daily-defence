@@ -1,70 +1,17 @@
-const types=['melee','ballistic','magic']
-// name, damage type, price, power, reach, seconds between attacks
-const units={
- fort:['Garrison',0,60,18,52,.65],archer:['Archer',1,50,9,82,.48],spire:['Arcane',2,75,31,68,1.15],
- knight:['Knight',0,0,18,56,.7],ranger:['Ranger',1,0,10,78,.54],mage:['Mage',2,0,26,68,1.2],
- meteor:['Meteor',2,0,85,55,22],volley:['Volley',1,0,54,85,17],slam:['Quake',0,0,100,45,19]
-}
-// name, health, speed, bounty, weakness, resistance
-const enemies={
- goblin:['Goblin',49,18,5,1,2],wolf:['Wolf',62,30,6,0,1],guard:['Guard',141,14,9,2,0],
- wisp:['Wisp',92,23,8,1,2],ogre:['Ogre',580,12,25,2,1]
-}
-const towers=['archer','fort','spire'],heroes=['knight','ranger','mage'],spells=['meteor','volley','slam']
-const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-function daily(day){
- const random=seed(day*7919),pick=a=>a[Math.floor(random()*a.length)],shift=()=>Math.floor(random()*19)-9
- const a=63+shift(),b=150+shift(),d=252+shift(),e=334+shift()
- const y=133+shift(),top=68+shift(),low=195+shift(),high=71+shift(),end=151+shift()
- let route=[[-10,y],[a,y],[a,top],[b,top],[b,low],[d,low],[d,high],[e,high],[e,end],[381,end]]
- let pads=[[a-32,y-42],[a+34,top+33],[b-33,low-33],[a+1,low+13],[b,top-29],[d+34,low-32],[d+39,high+31],[e+12,low+10]]
- // A central crossing creates a second route with an extra bend below the bridge.
- if(seed(day*1327)()<.48){
-  const mid=124+shift()
-  route.splice(4,6,[b,mid],[d,mid],[d,low],[e,low],[e,high],[381,high])
-  pads[2]=[b-34,mid+32]
-  pads[3]=[b+4,mid+37]
-  pads[5]=[d+34,low-34]
-  pads[6]=[d+34,mid-25]
-  pads[7]=[e+31,low-25]
- }
- if(random()<.5){
-  for(const p of [...route,...pads])p[1]=260-p[1]
- }
- const name=pick(['Pinewatch','Briarwood','Oakheart','Elderwood','Greenvale','Thornfield'])+' '+pick(['Pass','Crossing','Bend','Hollow','Trail','Reach'])
- const waves=[
- {goblin:10},{goblin:9,wolf:6},{goblin:6,wolf:6,guard:6},
- {wolf:9,guard:7,wisp:8},{guard:9,wisp:9,wolf:10,ogre:2}]
- if(random()<.5)waves[2]={wolf:7,wisp:7,guard:4}
- const queues=waves.map((wave,i)=>{
-  const q=[]
-  for(const [id,n] of Object.entries(wave)){
-   if(i&&id!=='ogre')wave[id]=n+pick([-1,0,1])
-   for(let j=0;j<wave[id];j++)q.splice(Math.floor(random()*(q.length+1)),0,id)
-  }
-  return q
- })
- return {route,pads,name,waves,queues,random}
-}
-function position(route,progress){
- for(let j=1;j<route.length;j++){
-  const [x,y]=route[j-1],[a,b]=route[j],len=dist(route[j-1],route[j])
-  if(progress<len)return [x+(a-x)*progress/len,y+(b-y)*progress/len]
-  progress-=len
- }
- return null
-}
+const Simulation=(()=>{
+const {rules,units,enemies}=GameConfig
+const {daily,position,dist}=GameMap
 function createGame(day){
- return {...daily(day),day,gold:150,life:10,wave:0,stage:'build',buildings:[],hero:'knight',spot:5,points:0,
+ return {...daily(day),day,gold:rules.startingGold,life:rules.lives,wave:0,stage:'build',buildings:[],hero:'knight',spot:5,points:0,
   ranks:{},cool:{},mobs:[],fx:[],kills:0,stars:[],time:0}
 }
 function stats(g,id,level=1){
  let [name,type,cost,power,reach,delay]=units[id]
  const [force,haste]=g.ranks[id]||[0,0]
  const count=id==='fort'?(level===3?3:2):1
- return {name,type,cost,count,power:Math.round(power*(1+.8*(level-1))*(1+.45*force)/count),reach:reach+6*(level-1),delay:delay*.74**haste}
+ return {name,type,cost,count,power:Math.round(power*(1+.8*(level-1))*(1+rules.powerBonus*force)/count),reach:reach+6*(level-1),delay:delay*(1-rules.hasteReduction)**haste}
 }
-const breakSeconds=15
+const {breakSeconds}=rules
 function betweenWaves(g){
  return g.stage==='build'&&g.wave>0
 }
@@ -80,7 +27,7 @@ function launch(g){
 }
 function damage(mob,s){
  const info=enemies[mob.id]
- return s.power*(s.type===info[4]?1.6:s.type===info[5] ? .6 : 1)
+ return s.power*(s.type===info[4]?rules.weakness:s.type===info[5] ? rules.resistance : 1)
 }
 function hit(g,mob,s){
  if(mob.hp<=0)return
@@ -179,7 +126,7 @@ function deploy(g,dt){
  // Store only spawn numbers in soldiers and projectiles so saves survive JSON round trips.
  for(const t of g.buildings)for(const u of t?.squad||[]){
   if(u.target!=null)claimed.add(u.target)
-  if(u.hold&&u.hold<3){
+  if(u.hold&&u.hold<rules.holdSeconds){
    const enemy=g.mobs.find(m=>m.key===u.target&&m.hp>0)
    if(enemy)duels.push([enemy.p,u.p])
   }
@@ -193,7 +140,7 @@ function deploy(g,dt){
    u.cool=Math.max(0,u.cool-dt)
    u.rest=Math.max(0,u.rest-dt)
    let m=g.mobs.find(m=>m.key===u.target&&m.hp>0)
-   if(!m||u.hold>=3||dist(base,m.p)>s.reach+12){
+   if(!m||u.hold>=rules.holdSeconds||dist(base,m.p)>s.reach+12){
     if(u.target!=null)u.rest=.45
     u.target=null
     u.hold=0
@@ -249,7 +196,7 @@ function step(g,dt){
   m.flash-=dt
   if(!held.has(m.key))m.progress+=dt*enemies[m.id][2]*(1+.04*g.wave)
   m.p=position(g.route,m.progress)
-  if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'?4:1))
+  if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'?rules.ogreDamage:1))
   return m.p
  })
  g.mobs.sort((a,b)=>b.progress-a.progress)
@@ -267,7 +214,10 @@ function step(g,dt){
   for(const t of g.buildings)if(t?.squad)delete t.squad
   g.fx=[]
   g.stars.push(g.life===g.before)
-  if(g.wave===4)g.stage='won'
-  else {g.wave++;g.stage='build';g.remaining=breakSeconds;g.points++;g.gold+=25;g.cool={};g.fx=[]}
+  if(g.wave===g.queues.length-1)g.stage='won'
+  else {g.wave++;g.stage='build';g.remaining=breakSeconds;g.points++;g.gold+=rules.waveGold;g.cool={};g.fx=[]}
  }
 }
+
+return {createGame,stats,betweenWaves,tickBreak,launch,cast,healthScale,step,hit,advanceEffects,shoot}
+})()

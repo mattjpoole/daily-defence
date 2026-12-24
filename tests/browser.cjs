@@ -1,0 +1,91 @@
+// Optional real-browser checks. The production test command needs only Node.
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const saved=require('./saved-wave.json')
+const url=pathToFileURL(path.join(__dirname,'../index.html')).href
+
+test('filesystem game',async t=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ t.after(()=>browser.close())
+ async function open(t,storage={}){
+  const page=await browser.newPage({viewport:{width:375,height:800}})
+  const errors=[]
+  t.after(async()=>{
+   await page.close()
+   assert.deepEqual(errors,[])
+  })
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  await page.clock.setFixedTime(new Date(saved.day*86400000))
+  await page.addInitScript(data=>{
+   for(const [key,value] of Object.entries(data))localStorage.setItem(key,JSON.stringify(value))
+  },storage)
+  await page.goto(url)
+  const action=name=>page.click('[data-action="'+name+'"]')
+  const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
+  return {page,action,state}
+ }
+ await t.test('squad, hero movement, spending, upgrades and refunds',async t=>{
+  const {page,action,state}=await open(t)
+  await action('pick mage')
+  await action('pick slam')
+  await page.click('#ready')
+  await action('ability mage')
+  await page.click('[data-site="3"]')
+  const squad=await state()
+  assert.deepEqual([squad.hero,squad.spells,squad.spot],['mage',['volley','slam'],3])
+  await page.click('#start')
+  assert.match(await page.textContent('#hint'),/Build a tower/)
+  await action('tower archer')
+  await page.click('[data-site="0"]')
+  await page.click('[data-site="0"]')
+  await action('upgrade')
+  await action('upgrade')
+  assert.match(await page.textContent('#hint'),/Not enough gold/)
+  assert.equal((await state()).gold,50)
+  await action('sell')
+  assert.equal((await state()).gold,125)
+  await page.reload()
+  assert.equal(await page.textContent('#gold'),'125')
+ })
+ await t.test('pre-refactor save opens paused with the original squad',async t=>{
+  const {page,action,state}=await open(t,{ddGame:saved})
+  await page.waitForSelector('#modal h2')
+  assert.equal(await page.textContent('#modal h2'),'Paused')
+  assert.equal(await page.textContent('#gold'),String(saved.gold))
+  assert.equal(await page.locator('#abilities #slam').count(),1)
+  await page.getByText('Resume wave',{exact:true}).click()
+  await action('ability slam')
+  await page.locator('#map').click({position:{x:10,y:10}})
+  const resumed=await state()
+  assert.ok(resumed.time>saved.time)
+  assert.ok(resumed.cool.slam>0&&resumed.cool.slam<=19)
+  await page.click('#pause')
+ })
+ await t.test('an inter-wave skill upgrade persists and appears in All skills',async t=>{
+  const next={...saved,stage:'build',wave:1,remaining:15,stars:[true],points:1,mobs:[],fx:[],cool:{}}
+  const {page,action,state}=await open(t,{ddGame:next})
+  await page.getByText('Resume countdown',{exact:true}).click()
+  await page.click('#skills')
+  await action('train mage')
+  await action('rank mage 1')
+  await action('skills')
+  assert.deepEqual(await page.locator('[data-action="train mage"] strong').allTextContents(),['0/2','1/2'])
+  assert.equal((await state()).points,0)
+ })
+ await t.test('daily result, sharing and practice keep the original record',async t=>{
+  const result={day:saved.day,life:8,kills:75,stars:[true,true,false,true,true],practice:false,win:true}
+  const history={[saved.day]:result}
+  const {page,action,state}=await open(t,{ddResults:history})
+  await action('share')
+  assert.match(await page.textContent('#sharePreview'),/🟩🟩🟨🟩🟩\n8\/10 lives · 75 kills/)
+  await page.keyboard.press('Escape')
+  await action('practice')
+  await page.click('#ready')
+  assert.equal((await state()).practice,true)
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddResults)),history)
+ })
+})
