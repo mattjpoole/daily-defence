@@ -1,0 +1,7 @@
+# Only publish the browser game. Keep new repository files private by default.
+*
+!/index.html
+!/style.css
+!/art.js
+!/game.js
+!/ui.js

@@ -28,3 +28,7 @@ The game uses the device clock and browser local storage. Saves and records are 
 - `index.html` and `style.css` define the responsive page.
 
 Run `node --test game.test.cjs` with a current Node.js installation to check map geometry, damage, rewards, skills and sample runs with and without spell use.
+
+## Deployment
+
+Cloudflare Workers Builds deploys `main` with `npx wrangler deploy`. The static asset directory in `wrangler.jsonc` is the project root. Only the five files listed in `.assetsignore` are published. When the game needs a new browser asset, add an explicit exception there and check it loads on the deployed site.
