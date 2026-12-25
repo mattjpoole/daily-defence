@@ -1,16 +1,23 @@
-// Load the same classic scripts as index.html without a DOM or canvas.
-const { readFileSync } = require('node:fs')
-const { createContext,runInContext } = require('node:vm')
-const { resolve } = require('node:path')
-const sources=['js/engine/config.js','js/engine/maps.js','game.js','js/engine/actions.js']
-function load(files,expression){
-  const context=createContext({})
-  for(const file of files){
-    runInContext(readFileSync(file,'utf8'),context,{filename:resolve(file)})
-  }
-  return runInContext(expression,context)
+// Run the browser scripts in a VM. Simulators load the requested files synchronously.
+const {readFileSync}=require('node:fs')
+const {createContext,runInContext}=require('node:vm')
+function engine(schedule,fixtures={}){
+ const modules=[]
+ const context=createContext({schedule})
+ const run=(code,filename)=>runInContext(code,context,{filename})
+ const script=file=>run(readFileSync(file,'utf8'),file)
+ context.read=file=>{
+  modules.push(file)
+  if(fixtures[file])fixtures[file](context,run)
+  else script(file)
+ }
+ script('js/releases.js')
+ run('const Releases=createReleases({read},schedule)')
+ for(const file of ['js/engine/maps.js','game.js','js/daily.js','js/storage.js','js/diagnostics.js'])script(file)
+ const api=run('({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog,Releases,createReleases,manifest,applicationVersion})')
+ api.modules=modules
+ api.loadArt=()=>{if(!api.art){script('art.js');api.art=run('GameArt')}return api.art}
+ return api
 }
-
-module.exports=load([...sources,'js/daily.js','js/storage.js','js/diagnostics.js'],
-  '({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog})')
-module.exports.loadArt=()=>load([...sources,'art.js'],'GameArt')
+module.exports=engine()
+module.exports.engine=engine

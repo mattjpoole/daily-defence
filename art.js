@@ -1,6 +1,6 @@
 const GameArt=(()=>{
 const {dist}=GameMap
-const {units,heroes,towers,spells}=GameConfig
+const towers=['archer','fort','spire'],heroes=['knight','ranger','mage']
 const {stats}=Simulation
 const canvas=(w,h=w)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 let c
@@ -854,6 +854,7 @@ function resizeMap(){
 new ResizeObserver(resizeMap).observe(map)
 window.addEventListener('resize',resizeMap)
 function draw(g,terrain,selection,hover,aim){
+ const {units,spells}=GameConfig.forGame(g)
  c=map.getContext('2d')
  c.setTransform(map.width/400,0,0,map.height/260,0,0)
  c.imageSmoothingEnabled=false

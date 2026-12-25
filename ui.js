@@ -1,7 +1,6 @@
-(()=>{
+(async()=>{
 const {icon,gold,createRenderer,landscape}=GameArt
-const {rules,types,units,enemies,towers,heroes,spells,skillPaths}=GameConfig
-const {breakSeconds}=rules
+let rules,types,units,enemies,towers,heroes,spells,skillPaths,breakSeconds
 const {dist}=GameMap
 const {stats,betweenWaves,healthScale}=Simulation
 const $=s=>document.querySelector(s)
@@ -20,6 +19,7 @@ $('.brand span').innerHTML=pixel('Daily',99,gold)+' '+pixel('Defence',140,'#fff6
 document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=icon(el.dataset.art))
 const dialog=$('dialog'),map=$('#map'),dayNow=()=>Daily.dayAt(Date.now())
 const draw=createRenderer(map)
+$('#version').prepend('v'+applicationVersion+' · ')
 const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const {historyLog,saved}=GameStorage.load()
 const {gameURL,copyText,openShare,shareScreen}=Sharing
@@ -38,12 +38,32 @@ function save(resultSaved=true){
   storageOK=false;$('#mode').textContent='Storage unavailable • session only'
  }
 }
-function init(resume=false){
+let loading=false
+async function init(resume=false){
+ if(loading)return false
+ loading=true
  const day=dayNow()
- const {game,previous}=Daily.start(day,historyLog,saved,resume)
+ const plan=Daily.plan(day,historyLog,saved,resume)
+ if(squadScreen.open)squadScreen.close()
+ $('main').inert=$('header').inert=true
+ try{
+  await Releases.prepare(plan)
+ }catch(error){
+  const title=error instanceof Releases.UnsupportedVersionError?'Game update needed':'Challenge unavailable'
+  dialog.innerHTML='<h2>'+title+'</h2><p>Your saved progress is safe. Reload to try again.</p><button>Reload</button>'
+  dialog.querySelector('button').onclick=()=>location.reload()
+  dialog.oncancel=e=>e.preventDefault()
+  dialog.showModal()
+  return false
+ }
+ $('main').inert=$('header').inert=false
+ loading=false
+ const {game,previous}=Daily.create(plan)
  g=game
+ ;({rules,types,units,enemies,towers,heroes,spells,skillPaths}=GameConfig.forGame(g))
+ breakSeconds=rules.breakSeconds
  selection=hover=aim=null
- log('game-initialised',{resumeRequested:resume,restored:!!(resume&&saved?.day===day&&(!historyLog[day]||saved.practice)),
+ log('game-initialised',{resumeRequested:resume,restored:!!plan.checkpoint,
   showingPreviousResult:!!previous,version:$('#version').textContent})
  terrain=landscape(g.route,g.pads,g.random)
  $('#title').textContent=g.name
@@ -54,6 +74,7 @@ function init(resume=false){
  else if(g.stage==='fight'||betweenWaves(g))pause()
  else if(Simulation.finished(g))results(Daily.result(g))
  else if(!g.squadReady)squad()
+ return true
 }
 const streak=()=>Daily.streak(historyLog,dayNow())
 function numbers(){
@@ -96,7 +117,12 @@ function render(){
  $('#skills span').textContent=g.points
  $('#skills').hidden=g.stage==='build'&&!g.wave
  $('#editSquad').hidden=!$('#skills').hidden
- $('#abilities').innerHTML=[g.hero,...Actions.equipped(g)].map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
+ const heroName=units[g.hero][0]
+ $('#sites').querySelectorAll('button').forEach((site,j)=>{
+  site.setAttribute('aria-label','Site '+(j+1)+(j===g.spot?' · Move '+heroName:''))
+ })
+ $('#abilities').innerHTML='<div class="heroStatus" title="Tap your hero on the map to move">'+icon(g.hero)+'<small>'+heroName+'<span>Selected</span></small></div>'+
+  Actions.equipped(g).map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
  numbers()
  shop()
  const locked=Simulation.finished(g)
@@ -109,17 +135,17 @@ function shop(){
  const close=button('cancel','✕','link')
  const label=title=>'<div class="labels"><b>'+title+'</b>'+(selection!==null?close:'')+'</div>'
  if(t){
-  const s=stats(g,t.id,t.level),cost=Actions.upgradeCost(t)
+  const s=stats(g,t.id,t.level),cost=Actions.upgradeCost(g,t)
   $('#shop').innerHTML=label(s.name+' • Lv '+t.level)+'<div class="details">'+typeText(s.type)+' • '+(s.count>1?s.count+' soldiers × ':'')+s.power+' damage every '+s.delay.toFixed(2)+'s<br>Range '+s.reach+'</div>'+
   (cost!==undefined?button('upgrade',icon(t.id,t.level+1)+'<div>Upgrade<small>Level '+(t.level+1)+'</small></div>'+price(cost),'card'):'<b>Max level</b>')+
-  button('sell','Sell for '+Actions.refund(t)+' gold','card')
+  button('sell','Sell for '+Actions.refund(g,t)+' gold','card')
  }else{
   $('#shop').innerHTML=label('Towers')+towers.map(id=>{
    const s=stats(g,id)
    return button('tower '+id,icon(id)+'<div>'+s.name+'<small>'+typeText(s.type)+'</small></div>'+price(s.cost),'card '+(selection===id?'active':''))
   }).join('')
   $('#shop').querySelectorAll('.card').forEach((b,i)=>{
-   const s=stats(g,towers[i]);b.title=(s.count>1?'2 soldiers (3 at Lv 3) • Each deals ':'')+s.power+' damage every '+s.delay+'s • Range '+s.reach
+   const s=stats(g,towers[i]);b.title=(s.count>1?''+s.count+' soldiers ('+rules.soldiers.at(-1)+' at Lv '+rules.soldiers.length+') • Each deals ':'')+s.power+' damage every '+s.delay+'s • Range '+s.reach
   })
  }
  const hint=selection===null?'':t?'Select an upgrade or sell':j!==null?'Choose a tower to build':selection===g.hero?'Choose an empty site for your hero':towers.includes(selection)?'Choose a + site to build':'Tap the road to cast '+units[selection][0]
@@ -166,8 +192,8 @@ $('#help').onclick=()=>show('How to play',`
 <p>Protect the blue keep through five waves. Each enemy that slips past costs one life. Ogres cost ${rules.ogreDamage===4?"four":rules.ogreDamage}.</p>
 <p><b>1. Build</b><br>Choose a tower and tap a + site. Tap a built tower to upgrade or sell. Kills earn gold, and each cleared wave adds ${rules.waveGold} gold.</p>
 <p>Take your time before wave one. After that, you have ${breakSeconds} seconds between waves, even at 2× speed. Menus stay on the clock. Pause to take a break or send the wave early when ready.</p>
-<p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+${Math.round((rules.weakness-1)*100)}% damage) and resistance (−${Math.round((1-rules.resistance)*100)}%). Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to ${rules.holdSeconds} seconds. Level 3 adds a third soldier.</p>
-<p><b>3. Use your squad</b><br>Use Edit squad before wave one to change your picks. Tap your hero to move them to a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle.</p>
+<p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+${Math.round((rules.weakness-1)*100)}% damage) and resistance (−${Math.round((1-rules.resistance)*100)}%). Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to ${rules.holdSeconds} seconds. At level ${rules.soldiers.length}, a Garrison deploys ${rules.soldiers.at(-1)} soldiers.</p>
+<p><b>3. Use your squad</b><br>Use Edit squad before wave one to change your picks. To move your hero, tap them on the map, then tap a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle.</p>
 <p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all ${rules.lives} lives for a perfect defence.</p>`+button('close','Got it','primary'))
 $('#stats').onclick=()=>{
  const {played,wins,perfect}=Daily.totals(historyLog)
@@ -175,7 +201,7 @@ $('#stats').onclick=()=>{
 }
 function skills(){
  const team=[g.hero,...Actions.equipped(g)]
- show('Skills · '+g.points+' available','<p>Earn a point after each wave. Each hero and spell has two paths with two ranks each.</p>'+
+ show('Skills · '+g.points+' available','<p>Earn a point after each wave. Each hero and spell has two paths with '+rules.maxRank+' ranks each.</p>'+
  team.map(id=>{
   const s=stats(g,id),r=g.ranks[id]||[0,0]
   const ranks=skillPaths.map((name,k)=>
@@ -205,6 +231,7 @@ function squad(){
   return '<button data-action="pick '+id+'">'+icon(id)+'<span>'+s.name+'</span>'+typeText(s.type)+'<small>'+detail+'</small></button>'
  }).join('')
  $('#heroChoices').innerHTML=group(heroes)
+ $('#spellChoices').previousElementSibling.textContent=rules.spellSlots===2?'Choose two spells':'Choose '+rules.spellSlots+' spell'+(rules.spellSlots===1?'':'s')
  $('#spellChoices').innerHTML=group(spells)
  updatePicks()
  squadScreen.showModal()
@@ -246,7 +273,7 @@ function menu(action,id,k,source){
  case 'close':dialog.close();break
  case 'enemy':{
   const [name,hp,v,reward,weak,resist]=enemies[id]
-  show(name,'<p>Weak against '+typeText(weak)+'<br>Resists '+typeText(resist)+'</p><p>'+Math.round(hp*healthScale(g.wave))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
+  show(name,'<p>Weak against '+typeText(weak)+'<br>Resists '+typeText(resist)+'</p><p>'+Math.round(hp*healthScale(g))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
   break}
  case 'tower':
   if(typeof selection==='number'&&!t)build(selection,id)
@@ -254,12 +281,11 @@ function menu(action,id,k,source){
   break
  case 'sell':applyAction(track('sell-tower',{site:selection},()=>Actions.sellTower(g,selection)));break
  case 'upgrade':applyAction(track('upgrade-tower',{site:selection},()=>Actions.upgradeTower(g,selection)),selection);break
- case 'ability':
-  if(id!==g.hero){
-   const ready=Actions.canCast(g,id)
-   if(!ready.success)return message(ready.reason)
-  }
+ case 'ability':{
+  const ready=Actions.canCast(g,id)
+  if(!ready.success)return message(ready.reason)
   select(selection===id?null:id);break
+ }
  case 'skills':skills();break
  case 'train':train(id);break
  case 'rank':
@@ -269,9 +295,9 @@ function menu(action,id,k,source){
  case 'pick':
   if(heroes.includes(id))pickedHero=id
   else if(pickedSpells.includes(id))pickedSpells=pickedSpells.filter(s=>s!==id)
-  else pickedSpells=[...pickedSpells.slice(-1),id]
+  else pickedSpells=[...pickedSpells,id].slice(-rules.spellSlots)
   updatePicks();break
- case 'practice':dialog.close();init();save();break
+ case 'practice':dialog.close();init().then(ready=>{if(ready)save()});break
  case 'today':results(historyLog[g.day]);break
  case 'copy-log':{
   const context={version:$('#version').textContent,userAgent:navigator.userAgent,
@@ -284,7 +310,7 @@ $('#skills').onclick=skills
 bindInput(map,$('#field'),{
  site,menu,
  fieldInput(p,source){log('field-input',{position:p.map(n=>Math.round(n*100)/100),...source})},
- escape(){if(!dialog.open&&!shareScreen.open)select(null)},
+ escape(){if(g&&!loading&&!dialog.open&&!shareScreen.open)select(null)},
  point(p){aim=p;hover=p?g.pads.findIndex(site=>dist(p,site)<16):null},
  cast(p){
   if(!spells.includes(selection))return false
@@ -305,6 +331,7 @@ function syncResults(){
   message('Daily result recorded in another tab. This run is now practice.')
  }else $('#streak').innerHTML=icon('flame')+streak()
 }
+if(!await init(true))return
 window.addEventListener('storage',e=>{if(e.key==='ddResults')syncResults()})
 window.addEventListener('pageshow',syncResults)
 window.addEventListener('error',e=>log('browser-error',{message:String(e.message||'Unknown error').slice(0,1000),line:e.lineno,column:e.colno}))
@@ -312,9 +339,8 @@ document.addEventListener('visibilitychange',()=>log('visibility',{hidden:docume
 window.addEventListener('pagehide',()=>log('page-hidden'))
 map.addEventListener('contextlost',()=>log('canvas-context-lost'))
 map.addEventListener('contextrestored',()=>log('canvas-context-restored'))
-init(true)
 runGame({
- game:()=>g,speed:()=>speed,paused:()=>paused||shareScreen.open,
+ game:()=>g,speed:()=>speed,paused:()=>loading||paused||shareScreen.open,
  menuOpen:()=>dialog.open,closeMenu:()=>dialog.close(),
  draw:()=>draw(g,terrain,selection,Simulation.finished(g)?null:hover,aim),
  clock,pause,save,render,updateBreak,numbers,

@@ -20,6 +20,16 @@ Every player gets the same date-seeded road, sites and enemy order. Take as long
 
 The game uses the device clock and browser local storage. Saves and records are local to the browser and origin. Some browsers restrict storage for local files. There is no server-side score verification or account sync.
 
+### Application and challenge versions
+
+The application uses a manually assigned semantic version in `js/releases.js`, starting at `0.1.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+
+A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
+
+The browser requests the selected pair in parallel and reuses loaded scripts for the life of the tab. The Node simulator reads each file synchronously on first use. In the simulator, `Simulation.createGame(day)` follows the schedule and `Simulation.createGame(day, 1, 1)` explicitly selects the original pair.
+
+To publish a challenge change, keep the original files and add a self-contained `js/generators/vN.js` or `js/rulesets/vN.js` file. Register version N inside the file and append its version and first UTC day to the matching schedule. Include the new file in `.assetsignore`. Release it before the cutoff and test both sides of the change. Each ruleset includes its own balance, starting state, combat mechanics and player actions. Preserve the original generator's random draw order, including the stream passed to scenery.
+
 ### Reporting a gameplay defect
 
 Open **Pause**, **Statistics** or the results screen and choose **Copy gameplay log**. Paste the JSON into a bug report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
@@ -30,9 +40,10 @@ The page loads classic scripts in dependency order so it still works over `file:
 
 | Responsibility | Files |
 | --- | --- |
-| Balance values, unit definitions and seeded maps | `js/engine/config.js`, `js/engine/maps.js` |
-| Combat, movement, wave progression and timing | `game.js` |
-| Player actions, costs and validation | `js/engine/actions.js` |
+| Application version, schedules and browser loading | `js/releases.js`, `js/loader.js` |
+| Shared map helpers and seeded challenges | `js/engine/maps.js`, `js/generators/v1.js` |
+| Game creation and dispatch to the selected ruleset | `game.js` |
+| Balance, combat, player actions and wave timing | `js/rulesets/v1.js` |
 | Daily records, practice, streaks and UTC rollover | `js/daily.js` |
 | Local saves and results under `ddGame` and `ddResults` | `js/storage.js` |
 | Local gameplay diagnostic journal under `ddGameplayLog` | `js/diagnostics.js` |
@@ -63,6 +74,28 @@ Run `node tests/balance.cjs 7` for today and the next six UTC days. The optional
 | mixed | Combine all tower types with Mage, Power upgrades and spells aimed at clusters |
 
 The report flags days when every strategy loses or every strategy keeps all ten lives. Use these as prompts for manual playtesting. The scores do not estimate human win rates.
+
+### What makes the mixed strategy effective?
+
+Run `node tests/mixed.cjs 2026-12-25 30` for the 30 UTC challenges ending 23 January 2027. The optional third argument is a file path for raw JSON results. This longer experiment uses up to six worker threads and runs separately from the deployment checks.
+
+For each map, the simulator plays all 128 combinations of seven choices and eight additional comparisons. Tower purchase order, hero site, spawn order and simulation speed stay fixed.
+
+| Choice | Mixed | Alternative |
+| --- | --- | --- |
+| Hero | Mage | Knight |
+| First tower | Garrison | Archer on the same site |
+| Quake | Cast when ready | Withhold |
+| Meteor | Cast when ready | Withhold |
+| Skills | Two Power ranks for the hero, then two for the first spell | Leave points unspent |
+| Tower upgrades | Buy when affordable | Leave at level one |
+| Targeting | Aim at the densest group | Aim at the third enemy on the road using the same three-enemy cluster trigger |
+
+The first table changes one choice at a time from the full mixed strategy, then shows the extra variants. Lower `furthestPercent` means more road left to spare. It averages each run's furthest enemy position as a percentage of road length, counting any leak as 100%.
+
+The second table pairs runs on the same day that differ in exactly one choice. Positive values favour the mixed choice. Win and perfect rate differences are in percentage points. Each pair has equal weight, including cases where aiming makes no difference because both spells are withheld.
+
+Withholding a spell keeps its slot and assigned skill points. Replacing it with Volley transfers any assigned ranks to Volley. A cheaper first tower can change later purchases, so the comparison measures the impact on the whole run. These results describe the simulated decisions, including how quickly they react.
 
 ## Deployment
 

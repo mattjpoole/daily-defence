@@ -10,7 +10,7 @@ test('forecast counts match every spawn and both ogres arrive in wave five',()=>
   for(const [index,q] of g.queues.entries()){
    const counts={}
    for(const id of q){
-    assert.ok(GameConfig.enemies[id])
+    assert.ok(GameConfig.forGame(g).enemies[id])
     counts[id]=(counts[id]||0)+1
    }
    assert.deepEqual(counts,{...g.waves[index]},'day '+day+' wave '+(index+1))

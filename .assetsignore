@@ -11,9 +11,15 @@
 /js/*
 !/js/engine/
 /js/engine/*
-!/js/engine/config.js
+!/js/releases.js
+!/js/loader.js
 !/js/engine/maps.js
-!/js/engine/actions.js
+!/js/generators/
+/js/generators/*
+!/js/generators/v1.js
+!/js/rulesets/
+/js/rulesets/*
+!/js/rulesets/v1.js
 !/js/daily.js
 !/js/storage.js
 !/js/diagnostics.js

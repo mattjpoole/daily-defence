@@ -1,21 +1,23 @@
 // Reuse the same player actions as the browser. Each strategy gets one run per map.
 const assert=require('node:assert/strict')
-const {Simulation,Actions,Daily,GameMap}=require('./engine.cjs')
+const {Simulation,Actions,Daily,GameMap,GameConfig}=require('./engine.cjs')
 const sites=[1,2,6,0,3,7,4]
 const strategies={
  basic:{upgrades:false},
  towers:{upgrades:true},
  spells:{upgrades:true,cast:'group'},
  archers:{upgrades:true,tower:'archer',hero:'ranger',cast:'group',train:true},
- mixed:{upgrades:true,hero:'mage',spells:['slam','meteor'],cast:'cluster',train:true}
+ mixed:{upgrades:true,hero:'mage',spells:['slam','meteor'],cast:'cluster',train:true,fort:true}
 }
 
-function cast(g,mode){
+function cast(g,strategy){
+ const mode=strategy.cast
  if(mode==='group'&&g.mobs.length>=6){
   for(const id of g.spells)Actions.castSpell(g,id,g.mobs[3].p)
  }
- if(mode!=='cluster'||g.mobs.length<3)return
+ if(!['cluster','fixed'].includes(mode)||g.mobs.length<3)return
  for(const id of g.spells){
+  if(strategy.skip?.includes(id))continue
   if(!Actions.canCast(g,id).success)continue
   const radius=Simulation.stats(g,id).reach
   let target,count=0
@@ -24,32 +26,42 @@ function cast(g,mode){
    const hits=g.mobs.filter(other=>other.hp>0&&GameMap.dist(other.p,m.p)<=radius).length
    if(hits>count){count=hits;target=m.p}
   }
-  if(count>=3)Actions.castSpell(g,id,target)
+  // Hold the firing trigger constant when comparing aim alone.
+  if(count>=3)Actions.castSpell(g,id,mode==='fixed'?g.mobs[2].p:target)
  }
 }
 
-function play(day,name){
- const strategy=strategies[name]
+function play(day,name,overrides={},metrics=null){
+ assert.ok(Object.hasOwn(strategies,name),'Unknown strategy '+name)
+ const strategy={...strategies[name],...overrides}
  const g=Simulation.createGame(day)
+ let furthest=0
  assert.ok(Actions.selectSquad(g,strategy.hero||'knight',strategy.spells||['meteor','volley']).success)
  while(g.stage==='build'){
   for(const j of sites){
-   const mixed=name==='mixed'&&j===1?'fort':[0,6,4].includes(j)?'spire':'archer'
+   const mixed=strategy.fort&&j===1?'fort':[0,6,4].includes(j)?'spire':'archer'
    Actions.buildTower(g,j,strategy.tower||mixed)
   }
   if(strategy.upgrades)for(const j of sites)Actions.upgradeTower(g,j)
-  if(strategy.train&&g.points){
-   const id=g.wave<=2?g.hero:g.spells[0]
-   assert.ok(Actions.upgradeSkill(g,id,0).success)
+  // Leave skipped points unspent so the remaining upgrades happen on the same waves.
+  const recipient=g.wave<=2?'hero':'spell'
+  if(g.points&&(strategy.train===true||strategy.train==='haste'||strategy.train===recipient)){
+   const id=recipient==='hero'?g.hero:g.spells[0]
+   assert.ok(Actions.upgradeSkill(g,id,strategy.train==='haste'?1:0).success)
   }
   assert.ok(Actions.startWave(g).success)
   while(g.stage==='fight'){
-   cast(g,strategy.cast)
+   cast(g,strategy)
    Simulation.step(g,1/30)
+   if(metrics&&g.mobs.length)furthest=Math.max(furthest,g.mobs[0].progress)
    assert.ok(g.time<350,name+' exceeded the run limit on day '+day)
   }
  }
  assert.ok(['won','lost'].includes(g.stage))
+ if(metrics){
+  const length=g.route.slice(1).reduce((sum,p,i)=>sum+GameMap.dist(g.route[i],p),0)
+  metrics.peak=g.life<GameConfig.forGame(g).rules.lives?100:100*furthest/length
+ }
  return g
 }
 
@@ -61,7 +73,8 @@ if(require.main===module){
  for(let day=first;day<first+days;day++){
   const row={date:new Date(day*86400000).toISOString().slice(0,10),map:GameMap.daily(day).name}
   const scores=Object.keys(strategies).map(name=>row[name]=play(day,name).life)
-  row.review=scores.every(n=>n===0)?'all lost':scores.every(n=>n===10)?'all perfect':''
+  const lives=GameConfig.get(GameConfig.versionForDay(day)).rules.lives
+  row.review=scores.every(n=>n===0)?'all lost':scores.every(n=>n===lives)?'all perfect':''
   rows.push(row)
  }
  console.log('Lives remaining (0 = defeat). One deterministic run per strategy.')

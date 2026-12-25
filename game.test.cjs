@@ -3,8 +3,12 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const {Simulation,GameMap,GameConfig,loadArt}=require('./tests/engine.cjs')
 const {play}=require('./tests/balance.cjs')
+const {options,factors}=require('./tests/mixed.cjs')
 require('./tests/actions.cjs')
 require('./tests/daily.cjs')
+require('./tests/generator.cjs')
+require('./tests/rulesets.cjs')
+require('./tests/releases.cjs')
 require('./tests/combat.cjs')
 require('./tests/progression.cjs')
 require('./tests/version.cjs')
@@ -12,7 +16,7 @@ require('./tests/controller.cjs')
 require('./tests/diagnostics.cjs')
 const {createGame,launch,step,cast,stats,hit,tickBreak,advanceEffects,shoot}=Simulation
 const {dist}=GameMap
-const {rules:{breakSeconds}}=GameConfig
+const {rules:{breakSeconds}}=GameConfig.get(1)
 
 test('a year of repeatable maps with separate sites clear of the road', () => {
   for (let day = 20811; day < 21176; day++) {
@@ -66,6 +70,20 @@ for(const name of ['basic','archers','mixed']){
     if(name==='mixed')assert.ok(g.buildings.some(t=>t.id==='fort'))
   })
 }
+
+test('mixed experiment reproduces the original player and observes progress without changing play',()=>{
+  const metrics={}
+  const day=Date.UTC(2026,11,25)/86400000
+  const run=play(day,'mixed',options((1<<factors.length)-1),metrics)
+  assert.equal(JSON.stringify(run),JSON.stringify(play(day,'mixed')))
+  assert.ok(metrics.peak>0&&metrics.peak<100)
+})
+
+test('the mixed comparison grid covers every combination exactly once',()=>{
+  const variants=Array.from({length:128},(_,mask)=>JSON.stringify(options(mask)))
+  assert.equal(new Set(variants).size,128)
+  assert.deepEqual(options(0),{hero:'knight',fort:false,train:false,upgrades:false,cast:'fixed',skip:['slam','meteor']})
+})
 
 test('short runs, with a measurable benefit from active spell use', t => {
   const outcomes=require('node:crypto').createHash('sha256')
@@ -250,7 +268,7 @@ test('enemies cross behind and then in front of towers and trees', () => {
 test('365 daily layouts, names, enemy queues and terrain seeds match the original game',()=>{
   const hash=require('node:crypto').createHash('sha256')
   for(let day=20811;day<21176;day++){
-    const {name,route,pads,waves,queues,random}=createGame(day)
+    const {name,route,pads,waves,queues,random}=createGame(day,1)
     hash.update(JSON.stringify([name,route,pads,waves,queues,random()]))
   }
   assert.equal(hash.digest('hex'),'bfc79b6e60235a5c2abf0f727325f4b0cc6d81c7d2250cb6fb283db8ca708b38')
@@ -267,6 +285,12 @@ test('every game script is present and explicitly included in the Worker assets'
   const paths=readFileSync('.assetsignore','utf8').split(/\r?\n/)
   const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1])
   assert.ok(scripts.includes('ui.js'))
+  const {manifest,Releases}=require('./tests/engine.cjs')
+  for(const [kind,entries] of Object.entries(manifest))for(const {version} of entries){
+    const path=Releases[kind].file(version)
+    assert.ok(!scripts.includes(path),'Versioned scripts must load on demand')
+    scripts.push(path)
+  }
   for(const file of scripts){
     assert.ok(paths.includes('!/'+file),file+' missing from .assetsignore')
     assert.ok(readFileSync(file,'utf8').length>0)

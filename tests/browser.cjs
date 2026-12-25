@@ -4,6 +4,8 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
+const {readFileSync}=require('node:fs')
+const {applicationVersion}=require('./engine.cjs')
 const saved=require('./saved-wave.json')
 const url=pathToFileURL(path.join(__dirname,'../index.html')).href
 
@@ -30,12 +32,18 @@ test('filesystem game',async t=>{
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
   return {page,action,state}
  }
+ for(const field of ['generatorVersion','rulesetVersion'])await t.test('an unsupported '+field+' leaves the save intact',async t=>{
+  const ddGame={...saved,[field]:999}
+  const {page,state}=await open(t,{ddGame})
+  await page.getByText('Game update needed').waitFor()
+  assert.deepEqual(await state(),ddGame)
+ })
  for(const width of [320,768,1366]){
   await t.test('footer fits both local and deployed versions at '+width+'px',async t=>{
    const {page}=await open(t,{},width)
    await page.click('#ready')
-   assert.equal(await page.textContent('#version'),'Local build')
-   await page.locator('#version').evaluate(el=>el.textContent='v2026.12.24.184512 · abcdef0')
+   assert.equal(await page.textContent('#version'),'v'+applicationVersion+' · Local build')
+   await page.locator('#version').evaluate(el=>el.textContent=el.textContent.replace('Local build','v2026.12.24.184512 · abcdef0'))
    const boxes=await page.locator('footer span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
    for(const [i,a] of boxes.entries()){
     assert.ok(a.width>0&&a.height>0&&a.left>=0&&a.right<=width)
@@ -45,6 +53,38 @@ test('filesystem game',async t=>{
    }
   })
  }
+ await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  const modules=[]
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.clock.setFixedTime(new Date(saved.day*86400000))
+  // Serve a test-only schedule in memory, using the production loader and browser.
+  await page.route('https://daily.test/**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(/^js\/(generators|rulesets)\//.test(file))modules.push(file)
+   if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',body:
+    readFileSync(file,'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets.push({version:2,from:'+(saved.day+1)+'})'})
+   if(file.endsWith('/v2.js')){
+    const code=readFileSync(file.replace('/v2.js','/v1.js'),'utf8')
+    const adapter=file.includes('generators')?
+     'generators:{register:(_,generate)=>Releases.generators.register(2,generate)}':
+     'rulesets:{register:(_,config)=>Releases.rulesets.register(2,{...config,rules:{...config.rules,startingGold:222}})}'
+    return route.fulfill({contentType:'text/javascript',body:'((Releases)=>{'+code+'})({'+adapter+'})'})
+   }
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   return route.fulfill({path:file})
+  })
+  await page.goto('https://daily.test/')
+  await page.locator('#ready').waitFor({timeout:5000})
+  assert.deepEqual([...modules].sort(),['js/generators/v2.js','js/rulesets/v1.js'])
+  await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
+  await page.waitForFunction(()=>document.querySelector('#gold').textContent==='222',null,{timeout:5000})
+  await page.click('#ready',{timeout:5000})
+  assert.deepEqual(modules.slice(2),['js/rulesets/v2.js'])
+  assert.deepEqual(errors,[])
+ })
  await t.test('squad selection requires exactly two spells',async t=>{
   const {page,action}=await open(t)
   await action('pick meteor')
@@ -133,7 +173,9 @@ test('filesystem game',async t=>{
   await action('pick mage')
   await action('pick slam')
   await page.click('#ready')
-  await action('ability mage')
+  assert.equal(await page.locator('#abilities button').count(),2)
+  assert.match(await page.locator('.heroStatus').textContent(),/Mage\s*Selected/)
+  await page.getByRole('button',{name:/Move Mage/}).click()
   await page.click('[data-site="3"]')
   const squad=await state()
   assert.deepEqual([squad.hero,squad.spells,squad.spot],['mage',['volley','slam'],3])
@@ -161,6 +203,8 @@ test('filesystem game',async t=>{
   await action('ability slam')
   await page.locator('#map').click({position:{x:10,y:10}})
   const resumed=await state()
+  assert.equal(resumed.generatorVersion,1)
+  assert.equal(resumed.rulesetVersion,1)
   assert.ok(resumed.time>saved.time)
   assert.ok(resumed.cool.slam>0&&resumed.cool.slam<=19)
   await page.click('#pause')
