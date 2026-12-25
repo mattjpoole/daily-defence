@@ -25,7 +25,6 @@ function runGame(app){
     numbers()
     if(g.stage!=='fight'){
      app.waveEnded()
-     save()
     }else if(now-checkpoint>1000){save();checkpoint=now}
    }
   }

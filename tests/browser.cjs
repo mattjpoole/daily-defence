@@ -11,10 +11,12 @@ test('filesystem game',async t=>{
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
  async function open(t,storage={},width=375){
-  const page=await browser.newPage({viewport:{width,height:800}})
+  const context=await browser.newContext({viewport:{width,height:800}})
+  const page=await context.newPage()
+  context.setDefaultTimeout(5000)
   const errors=[]
   t.after(async()=>{
-   await page.close()
+   await context.close()
    assert.deepEqual(errors,[])
   })
   page.on('pageerror',e=>errors.push(e.message))
@@ -173,6 +175,41 @@ test('filesystem game',async t=>{
   await action('skills')
   assert.deepEqual(await page.locator('[data-action="train mage"] strong').allTextContents(),['0/2','1/2'])
   assert.equal((await state()).points,0)
+ })
+ for(const first of ['won','lost']){
+  await t.test(first+' in one tab makes the other run practice',async t=>{
+   const game={...saved,wave:4,life:4,before:4,stars:[true,false,true,true],
+    next:saved.queues[4].length,mobs:[],fx:[],cool:{}}
+   const {page}=await open(t,{ddGame:game})
+   const other=await page.context().newPage()
+   await other.clock.setFixedTime(new Date(saved.day*86400000))
+   await other.goto(url)
+   for(const tab of [page,other])assert.match(await tab.textContent('#mode'),/Daily run/)
+   await page.evaluate(stage=>GameStorage.finish({...GameStorage.load().saved,stage},{}),first)
+   await other.waitForFunction(()=>document.querySelector('#mode').textContent.includes('Practice'))
+   await other.getByText('Resume wave',{exact:true}).click()
+   await other.waitForSelector('[data-action="practice"]')
+   assert.match(await other.textContent('#modal'),/Practice ·/)
+   const history=await other.evaluate(()=>JSON.parse(localStorage.ddResults))
+   assert.equal(history[saved.day].win,first==='won')
+   assert.equal(Object.keys(history).length,1)
+  })
+ }
+ await t.test('competing finishes commit only one ranked result',async t=>{
+  const {page}=await open(t)
+  const other=await page.context().newPage()
+  await other.goto(url)
+  const runs=await Promise.all([page,other].map((tab,i)=>tab.evaluate(async game=>{
+   const history={}
+   await GameStorage.finish(game,history)
+   GameStorage.save(game,{})
+   return {game,history}
+  },{...saved,stage:i?'lost':'won',practice:false})))
+  assert.equal(runs.filter(r=>!r.game.practice).length,1)
+  assert.deepEqual(runs[0].history,runs[1].history)
+  const history=await page.evaluate(()=>JSON.parse(localStorage.ddResults))
+  assert.deepEqual(history,runs[0].history)
+  assert.equal(history[saved.day].win,!runs[0].game.practice)
  })
  for(const stage of ['won','lost']){
   await t.test(stage+' locks the board after closing results and practice unlocks it',async t=>{

@@ -32,8 +32,8 @@ const copyLogButton=()=>button('copy-log','Copy gameplay log','secondary')
 const price=n=>'<span class="price">'+icon('coin')+n+'</span>'
 const button=(act,label,cls='',disabled=false)=>'<button data-action="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const typeText=i=>'<span class="'+types[i]+'">'+types[i][0].toUpperCase()+types[i].slice(1)+'</span>'
-function save(){
- if(!GameStorage.save(g,historyLog)){
+function save(resultSaved=true){
+ if(!GameStorage.save(g)||!resultSaved){
   if(storageOK)log('save-failed')
   storageOK=false;$('#mode').textContent='Storage unavailable • session only'
  }
@@ -296,6 +296,17 @@ function clock(){
  if(!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,dayNow()))init()
  $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }
+function syncResults(){
+ Object.assign(historyLog,GameStorage.history())
+ if(historyLog[g.day]&&!g.practice&&!Simulation.finished(g)){
+  g.practice=true
+  if(squadScreen.open)$('#squadMap').textContent='Practice  /  '+g.name
+  render()
+  message('Daily result recorded in another tab. This run is now practice.')
+ }else $('#streak').innerHTML=icon('flame')+streak()
+}
+window.addEventListener('storage',e=>{if(e.key==='ddResults')syncResults()})
+window.addEventListener('pageshow',syncResults)
 window.addEventListener('error',e=>log('browser-error',{message:String(e.message||'Unknown error').slice(0,1000),line:e.lineno,column:e.colno}))
 document.addEventListener('visibilitychange',()=>log('visibility',{hidden:document.hidden}))
 window.addEventListener('pagehide',()=>log('page-hidden'))
@@ -308,12 +319,18 @@ runGame({
  draw:()=>draw(g,terrain,selection,Simulation.finished(g)?null:hover,aim),
  clock,pause,save,render,updateBreak,numbers,
  waveStarted(){log('wave-started',{trigger:'countdown'})},
- waveEnded(){
+ async waveEnded(){
   log('wave-ended',{completedWave:g.stage==='build'?g.wave:g.wave+1})
   select(null)
-  if(g.stage==='build')message('Wave cleared! +'+rules.waveGold+' gold • +1 skill point')
+  if(g.stage==='build'){
+   save()
+   message('Wave cleared! +'+rules.waveGold+' gold • +1 skill point')
+  }
   else{
-   Daily.record(historyLog,g)
+   const finished=g
+   const recorded=await GameStorage.finish(finished,historyLog)
+   if(g!==finished)return
+   save(recorded)
    render()
    results(Daily.result(g))
   }

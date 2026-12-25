@@ -42,7 +42,27 @@ test('streaks include consecutive wins up to today or yesterday',()=>{
  assert.deepEqual([played,wins,perfect],[3,3,1])
 })
 
-test('unavailable storage allows session-only play',()=>{
+test('stale checkpoints and later finishes preserve the first result and earlier days',async()=>{
+ const localStorage={ddResults:JSON.stringify({[saved.day-1]:{win:true}})}
+ const source=require('node:fs').readFileSync('js/storage.js','utf8')
+ const storage=require('node:vm').runInNewContext(source+'\nGameStorage',{Daily,localStorage})
+ const stale=storage.load().historyLog
+ const first={...saved,stage:'won',practice:false}
+ assert.ok(await storage.finish(first,{}))
+ const original=localStorage.ddResults
+ assert.ok(storage.save(saved,stale))
+ assert.equal(localStorage.ddResults,original)
+ const second={...saved,stage:'lost',practice:false}
+ assert.ok(await storage.finish(second,stale))
+ assert.equal(second.practice,true)
+ assert.equal(localStorage.ddResults,original)
+ assert.equal(Daily.streak(storage.load().historyLog,saved.day),2)
+})
+
+test('unavailable storage allows session-only play',async()=>{
  assert.equal(GameStorage.load().saved,null)
  assert.equal(GameStorage.save(saved,{}),false)
+ const history={}
+ assert.equal(await GameStorage.finish({...saved,practice:false,stage:'won'},history),false)
+ assert.equal(history[saved.day].win,true)
 })
