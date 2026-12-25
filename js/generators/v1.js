@@ -1,5 +1,5 @@
 (()=>{
- const {seed}=GameMap
+ const {seed}=GameMap.v1
  // V1 shares its random stream with scenery. Preserve the order of every draw.
  function generateV1(day){
   const random=seed(day*7919),pick=a=>a[Math.floor(random()*a.length)],shift=()=>Math.floor(random()*19)-9
@@ -33,7 +33,11 @@
    }
    return q
   })
-  return {route,pads,name,waves,queues,random}
+  const river={x:201,bends:[[5,24],[3,11]]}
+  const terrain={river,bridges:[{y:route[4][1]}]}
+  const entrances=[{position:route[0],flag:[10,route[0][1]]}]
+  return {name,width:400,height:260,routes:[route],entrances,keep:route.at(-1),
+   pads,heroStart:5,terrain,waves,queues,modifiers:[],random}
  }
  Releases.generators.register(1,generateV1)
 })()

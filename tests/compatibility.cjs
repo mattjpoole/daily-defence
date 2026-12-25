@@ -1,0 +1,92 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {engine,manifest}=require('./engine.cjs')
+const {createHash}=require('node:crypto')
+const {play}=require('./balance.cjs')
+
+test('v1 preserves the scenery stream, path interpolation and distance arithmetic',()=>{
+ const {GameMap}=engine()
+ const hash=createHash('sha256')
+ for(let day=20811;day<20843;day++){
+  const {route,random}=GameMap.daily(day,1)
+  const samples=Array.from({length:64},()=>random())
+  for(let d=0;d<1000;d+=3.125)samples.push(GameMap.v1.position(route,d))
+  for(const p of route)samples.push(GameMap.v1.dist(p,[22.5,111.125]))
+  hash.update(JSON.stringify(samples))
+ }
+ assert.equal(hash.digest('hex'),'62c38cae62a07b0a6c31b043e3a6b47e619b610b87d789ff5a99a4405afd2de0')
+})
+
+test('v2 matches 16 fixed-step runs recorded before separating visual effects',()=>{
+ const hash=createHash('sha256')
+ for(const name of ['towers','archers','mixed','spells'])for(let day=20811;day<20815;day++){
+  const g=play(day,name,{},null,{generatorVersion:1,rulesetVersion:2})
+  hash.update(JSON.stringify([g.stage,g.wave,g.time,g.life,g.gold,g.kills,g.points,g.stars,g.cool,g.mobs]))
+ }
+ assert.equal(hash.digest('hex'),'31e95ebcd3d70f19f1ba2d35253f0d91fc1890f5120b644e4cd45214a4f6603a')
+})
+
+function validate(api,day,generatorVersion,rulesetVersion){
+ const {Simulation,GameConfig,GameMap}=api
+ const g=Simulation.createGame(day,generatorVersion,rulesetVersion)
+ const config=GameConfig.forGame(g)
+ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+ const inside=p=>point(p)&&p[0]>=0&&p[0]<=g.width&&p[1]>=0&&p[1]<=g.height
+ assert.ok(g.width>0&&g.height>0&&inside(g.keep))
+ assert.ok(g.pads.every(inside))
+ assert.ok(Number.isInteger(g.heroStart)&&g.pads[g.heroStart])
+ assert.equal(g.spot,g.heroStart)
+ assert.equal(g.modifiers.length,0,'current rulesets support no modifiers')
+ assert.equal(g.routes.length,1,'current rulesets support one route')
+ assert.equal(g.entrances.length,g.routes.length)
+ for(const [i,route] of g.routes.entries()){
+  assert.ok(route.length>=2&&route.every(point))
+  assert.deepEqual(route[0],g.entrances[i].position)
+  assert.deepEqual(route.at(-1),g.keep)
+  assert.ok(route.slice(1).every(inside))
+  let length=0
+  for(let j=1;j<route.length;j++){
+   const a=route[j-1],b=route[j],distance=GameMap.dist(a,b)
+   assert.ok(distance>0&&(a[0]===b[0]||a[1]===b[1]))
+   assert.deepEqual(GameMap.position(route,length),a)
+   length+=distance
+  }
+  assert.equal(GameMap.position(route,length),null)
+ }
+ assert.ok(g.waves.length>0)
+ assert.equal(g.waves.length,g.queues.length)
+ for(const [i,queue] of g.queues.entries()){
+  assert.ok(queue.length>0)
+  const counts={}
+  for(const id of queue){
+   assert.ok(Object.hasOwn(config.enemies,id),'unsupported enemy '+id)
+   counts[id]=(counts[id]||0)+1
+  }
+  assert.deepEqual(counts,{...g.waves[i]})
+ }
+}
+
+function checkSchedule(schedule){
+ const api=engine(schedule)
+ const cutoffs=new Set(Object.values(schedule).flat().map(entry=>entry.from).filter(Number.isSafeInteger))
+ const days=new Set([20811])
+ for(const day of cutoffs){days.add(day-1);days.add(day)}
+ const pairs=new Set()
+ for(const day of days){
+  const expected=entries=>entries.filter(e=>e.from!==null&&e.from<=day).at(-1).version
+  const gen=expected(schedule.generators),rules=expected(schedule.rulesets)
+  const plan=api.Daily.plan(day,{},null,false)
+  assert.deepEqual([plan.generatorVersion,plan.rulesetVersion],[gen,rules])
+  const game=api.Simulation.createGame(day)
+  assert.deepEqual([game.generatorVersion,game.rulesetVersion],[gen,rules])
+  validate(api,day,gen,rules)
+  const pair=gen+'/'+rules
+  if(pairs.has(pair))continue
+  pairs.add(pair)
+  for(let seed=20811;seed<20843;seed++)validate(api,seed,gen,rules)
+ }
+}
+test('scheduled pairs support both sides of each generator and ruleset cutoff',()=>checkSchedule(manifest))
+test('a trial v2 cutoff selects the real rules without changing the deployed schedule',()=>{
+ checkSchedule({generators:[manifest.generators[0]],rulesets:[manifest.rulesets[0],{version:2,from:20820}]})
+})

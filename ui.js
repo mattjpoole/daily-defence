@@ -22,6 +22,7 @@ const draw=createRenderer(map)
 $('#version').prepend('v'+applicationVersion+' · ')
 const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const {historyLog,saved}=GameStorage.load()
+const {playtest}=GameStorage
 const {gameURL,copyText,openShare,shareScreen}=Sharing
 let g,terrain,selection,hover,paused=false,speed=1,aim=null,storageOK=true
 const journal=GameplayLog.create()
@@ -38,14 +39,21 @@ function save(resultSaved=true){
   storageOK=false;$('#mode').textContent='Storage unavailable • session only'
  }
 }
-let loading=false
+let loading=false,finishing=false
 async function init(resume=false){
  if(loading)return false
  loading=true
- const day=dayNow()
- const plan=Daily.plan(day,historyLog,saved,resume)
  if(squadScreen.open)squadScreen.close()
  $('main').inert=$('header').inert=true
+ if(g&&Daily.shouldReset(g,dayNow())&&await releaseChanged()){
+  location.reload()
+  return false
+ }
+ const day=dayNow()
+ // Playtests use today's map even if the daily result pins another ruleset.
+ const plan=playtest?{day,generatorVersion:1,rulesetVersion:2,practice:true,
+  checkpoint:resume&&saved?.day===day&&saved.rulesetVersion===2?saved:null}
+  :Daily.plan(day,historyLog,saved,resume)
  try{
   await Releases.prepare(plan)
  }catch(error){
@@ -65,10 +73,10 @@ async function init(resume=false){
  selection=hover=aim=null
  log('game-initialised',{resumeRequested:resume,restored:!!plan.checkpoint,
   showingPreviousResult:!!previous,version:$('#version').textContent})
- terrain=landscape(g.route,g.pads,g.random)
+ terrain=landscape(g)
  $('#title').textContent=g.name
- $('#date').textContent='Daily challenge  /  '+dateText(day)
- $('#sites').innerHTML=g.pads.map(([x,y],j)=>'<button aria-label="Site '+(j+1)+'" data-site="'+j+'" style="left:'+x/4+'%;top:'+y/2.6+'%"></button>').join('')
+ $('#date').textContent=(playtest?'Ruleset v'+g.rulesetVersion+' playtest':'Daily challenge')+'  /  '+dateText(day)
+ $('#sites').innerHTML=g.pads.map(([x,y],j)=>'<button aria-label="Site '+(j+1)+'" data-site="'+j+'" style="left:'+100*x/g.width+'%;top:'+100*y/g.height+'%"></button>').join('')
  render()
  if(previous)results(previous)
  else if(g.stage==='fight'||betweenWaves(g))pause()
@@ -219,12 +227,19 @@ function train(id){
   'card skill',!g.points||r[k]>=rules.maxRank)).join('')+button('skills','All skills','primary'))
 }
 const squadScreen=$('#squadScreen')
+if(location.protocol==='file:'&&!playtest){
+ const link=document.createElement('a')
+ link.id='playtestLink'
+ link.href='index.html?playtest=2'
+ link.textContent='Start ruleset v2 playtest'
+ $('#squadTitle').after(link)
+}
 let pickedHero,pickedSpells
 function squad(){
  if(g.stage!=='build'||g.wave)return
  pickedHero=g.hero
  pickedSpells=[...(Actions.equipped(g))]
- $('#squadMap').textContent=(g.practice?'Practice':'Daily challenge')+'  /  '+g.name
+ $('#squadMap').textContent=(playtest?'Ruleset v'+g.rulesetVersion+' playtest':g.practice?'Practice':'Daily challenge')+'  /  '+g.name
  const group=ids=>ids.map(id=>{
   const s=stats(g,id)
   const detail=s.power+' damage<span>'+(heroes.includes(id)?s.reach+' range':s.delay+'s cooldown')+'</span>'
@@ -308,7 +323,7 @@ function menu(action,id,k,source){
 }
 $('#skills').onclick=skills
 bindInput(map,$('#field'),{
- site,menu,
+ site,menu,world:()=>g,
  fieldInput(p,source){log('field-input',{position:p.map(n=>Math.round(n*100)/100),...source})},
  escape(){if(g&&!loading&&!dialog.open&&!shareScreen.open)select(null)},
  point(p){aim=p;hover=p?g.pads.findIndex(site=>dist(p,site)<16):null},
@@ -319,7 +334,7 @@ bindInput(map,$('#field'),{
  }
 })
 function clock(){
- if(!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,dayNow()))init()
+ if(!finishing&&!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,dayNow()))init()
  $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }
 function syncResults(){
@@ -354,7 +369,9 @@ runGame({
   }
   else{
    const finished=g
+   finishing=true
    const recorded=await GameStorage.finish(finished,historyLog)
+   finishing=false
    if(g!==finished)return
    save(recorded)
    render()

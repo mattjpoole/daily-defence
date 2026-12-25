@@ -9,8 +9,9 @@ const Simulation={
  createGame(day,generatorVersion,rulesetVersion=GameConfig.versionForDay(day)){
   const map=GameMap.daily(day,generatorVersion)
   const {initial}=GameConfig.get(rulesetVersion).combat
-  return {...map,day,rulesetVersion,...initial()}
+  return {...map,day,rulesetVersion,...initial(map)}
  },
- ...dispatch('combat',['stats','finished','betweenWaves','tickBreak','launch','cast','healthScale','step','hit','advanceEffects','shoot'])
+ syncInput:g=>GameConfig.forGame(g).combat.syncInput,
+ ...dispatch('combat',['stats','finished','betweenWaves','tickBreak','launch','cast','healthScale','step','frame','hit','advanceEffects','shoot'])
 }
 const Actions=dispatch('actions',['equipped','upgradeCost','refund','selectSquad','moveHero','buildTower','upgradeTower','sellTower','upgradeSkill','startWave','canCast','castSpell'])

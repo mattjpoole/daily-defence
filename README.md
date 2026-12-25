@@ -22,13 +22,19 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, starting at `0.1.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application uses a manually assigned semantic version in `js/releases.js`, currently `0.2.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
 The browser requests the selected pair in parallel and reuses loaded scripts for the life of the tab. The Node simulator reads each file synchronously on first use. In the simulator, `Simulation.createGame(day)` follows the schedule and `Simulation.createGame(day, 1, 1)` explicitly selects the original pair.
 
-To publish a challenge change, keep the original files and add a self-contained `js/generators/vN.js` or `js/rulesets/vN.js` file. Register version N inside the file and append its version and first UTC day to the matching schedule. Include the new file in `.assetsignore`. Release it before the cutoff and test both sides of the change. Each ruleset includes its own balance, starting state, combat mechanics and player actions. Preserve the original generator's random draw order, including the stream passed to scenery.
+Open `index.html` from disk and choose **Start ruleset v2 playtest** below **Choose your squad**, or open [playtest-v2.html](playtest-v2.html) directly. The squad screen confirms **Ruleset v2 playtest**. This unranked run uses today's v1 map and a separate `ddPlaytestV2` checkpoint, leaving daily saves and results untouched. Open `index.html` normally to return to daily play.
+
+New challenges use generator v1 and ruleset v2 from 25 December 2026 UTC (day 20812). Earlier days use ruleset v1. Saves and results from before the switch keep their original versions, including those created earlier on release day. The simulator can select v2 explicitly with `Simulation.createGame(day, 1, 2)`.
+
+When an idle hosted tab enters a new UTC day, it checks the application version and schedule in a temporary Web Worker. A change reloads the page before starting the new day. Active waves and between-wave breaks stay on their original day. Local files skip the check. Offline tabs and failed checks use the loaded schedule and can continue with available modules. A tab running an application older than 0.2.0 needs a refresh to acquire this behaviour.
+
+To publish a challenge change, keep the original files and add a self-contained `js/generators/vN.js` or `js/rulesets/vN.js` file. Register version N inside the file and append its version and first UTC day to the matching schedule. Include the new file in `.assetsignore`. During early development, use the UTC day of the push and test both sides of the change. Each ruleset includes its own balance, starting state, combat mechanics and player actions. Preserve the original generator's random draw order, including the stream passed to scenery.
 
 ### Reporting a gameplay defect
 
@@ -43,7 +49,7 @@ The page loads classic scripts in dependency order so it still works over `file:
 | Application version, schedules and browser loading | `js/releases.js`, `js/loader.js` |
 | Shared map helpers and seeded challenges | `js/engine/maps.js`, `js/generators/v1.js` |
 | Game creation and dispatch to the selected ruleset | `game.js` |
-| Balance, combat, player actions and wave timing | `js/rulesets/v1.js` |
+| Balance, combat, player actions and wave timing | `js/rulesets/v1.js`, `js/rulesets/v2.js` |
 | Daily records, practice, streaks and UTC rollover | `js/daily.js` |
 | Local saves and results under `ddGame` and `ddResults` | `js/storage.js` |
 | Local gameplay diagnostic journal under `ddGameplayLog` | `js/diagnostics.js` |
@@ -52,6 +58,29 @@ The page loads classic scripts in dependency order so it still works over `file:
 | Browser events, menus and sharing | `js/input.js`, `ui.js`, `js/sharing.js` |
 
 Use `Actions` for both browser input and simulated players. A command such as `Actions.upgradeTower(game, site)` checks the rules before modifying the game. A rejected command returns `{success:false, reason}` and leaves the game untouched. The caller handles messages, rendering and saving. The simulation runs without a browser, clock or storage.
+
+### Challenge data
+
+`GameMap.daily(day, generatorVersion)` returns a named challenge. Coordinates are `[x,y]` pairs in world units from the top left. The renderer scales them to the canvas and pointer input reverses that transform.
+
+| Fields | Meaning |
+| --- | --- |
+| `width`, `height`, `routes`, `entrances`, `keep` | Each route starts at its entrance's `position` and ends at the keep. Entrance flags have separate anchors. Current rules support one axis-aligned route. `route` aliases the first road for historical saves and benchmarks. |
+| `pads`, `heroStart` | Tower sites and the initial zero-based hero site. The mutable hero position is `spot`. |
+| `terrain`, `random` | Optional river with centre and bend parameters, bridge crossings by world y coordinate, and the generator's remaining scenery stream. |
+| `waves`, `queues`, `modifiers` | Enemy counts for each preview, the matching ordered enemy IDs and an empty modifier list for both current rulesets. |
+
+Generator v1 and both combat rulesets pin their historical geometry helpers through `GameMap.v1`. Keep their arithmetic and random draw order stable when adding another generator. The compatibility tests exercise both sides of each scheduled cutoff and a trial v2 cutoff.
+
+### Combat timing
+
+Ruleset v1 retains its variable simulator steps and capped browser frames with a partial final step. In v2, `Simulation.step(game, seconds)` accumulates combat time and runs whole 1/60-second ticks. Checkpoints retain the fractional tick. A wave ending discards excess combat time and starts a fresh 15-second wall-clock break.
+
+The browser advances combat to the click timestamp before applying a command or changing speed. To replay timed inputs, advance the simulator to each command's combat time, apply the same action, then continue. Strategies that decide what to do on every update can still make different choices at different polling rates.
+
+V2 stores pending hits in `attacks` and the remaining combat recovery time in `recovery`. These survive JSON checkpoints independently of the animation list. Tests can set `game.fx = null` to run v2 without visual effects. V1 retains its original effect-driven impacts and wave completion.
+
+Run `node tests/timing.cjs` to compare 30, 60 and 120 Hz over 30 days starting 25 December 2026. The towers strategy acts only between waves. V1 won 16, 20 and 19 days respectively. V2 won 20 at every rate and matched v1's 60 Hz remaining lives on all 30 days.
 
 ### Regression checks
 

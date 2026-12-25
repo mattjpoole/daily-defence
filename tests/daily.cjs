@@ -9,6 +9,8 @@ test('midnight UTC refreshes idle or finished games and lets active waves finish
  assert.equal(Daily.dayAt(midnight-1),day)
  assert.equal(Daily.dayAt(midnight),day+1)
  assert.equal(Daily.shouldReset(saved,day+1),false)
+ assert.equal(Daily.shouldReset({...saved,time:0,wave:0,stage:'fight'},day+1),false)
+ assert.equal(Daily.shouldReset({...saved,wave:1,stage:'build',remaining:15},day+1),false)
  assert.ok(Daily.shouldReset({...saved,stage:'lost'},day+1))
  const {game}=Daily.start(day+1,{},saved,true)
  assert.equal(game.time,0)

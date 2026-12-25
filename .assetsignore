@@ -20,6 +20,7 @@
 !/js/rulesets/
 /js/rulesets/*
 !/js/rulesets/v1.js
+!/js/rulesets/v2.js
 !/js/daily.js
 !/js/storage.js
 !/js/diagnostics.js

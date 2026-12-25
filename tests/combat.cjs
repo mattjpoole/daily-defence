@@ -3,6 +3,50 @@ const assert=require('node:assert/strict')
 const {Actions,Simulation}=require('./engine.cjs')
 const {createGame,hit,stats,shoot,advanceEffects,step}=Simulation
 
+test('v2 resolves saved projectiles and clears waves independently of animation duration',()=>{
+ function replay(mode){
+  let g=createGame(20811,1,2)
+  Simulation.launch(g)
+  g.next=g.queues[0].length
+  const p=g.route[0]
+  const m={id:'guard',key:1,hp:100,max:100,p,progress:0,flash:0}
+  g.mobs=[m]
+  if(mode==='off')g.fx=null
+  for(const id of ['knight','archer'])shoot(g,id,p,m,stats(g,id),1)
+  for(const id of ['meteor','volley'])Simulation.cast(g,id,p)
+  assert.equal(g.attacks.length,4)
+  if(mode==='long')for(const f of g.fx)f.duration=f.left=300
+  if(mode==='short')advanceEffects(g,100)
+  assert.equal(m.hp,100)
+  step(g,.1)
+  g=JSON.parse(JSON.stringify(g))
+  const snapshots=[]
+  for(let i=0;i<100&&g.stage==='fight';i++){
+   step(g,1/60)
+   const {fx,...state}=g
+   snapshots.push(JSON.stringify(state))
+  }
+  assert.deepEqual([g.stage,g.kills,g.life,g.points,g.remaining],['build',1,10,1,15])
+  assert.equal(g.attacks.length,0)
+  return snapshots
+ }
+ const expected=replay('normal')
+ for(const mode of ['off','long','short'])assert.deepEqual(replay(mode),expected)
+})
+
+test('v2 Quake recovery and wave rewards ignore removed or lingering artwork',()=>{
+ const g=createGame(20811,1,2)
+ Simulation.launch(g)
+ g.next=g.queues[0].length
+ Simulation.cast(g,'slam',[50,50])
+ g.fx=[]
+ step(g,1)
+ assert.equal(g.stage,'fight')
+ g.fx.push({kind:'hero',duration:90,left:90})
+ step(g,.2)
+ assert.deepEqual([g.stage,g.gold,g.points],['build',175,1])
+})
+
 // Damage from a ten-point hit, in melee / ballistic / magic order.
 const matchups={
  goblin:[10,16,6],wolf:[16,6,10],guard:[6,10,16],wisp:[10,16,6],ogre:[10,6,16]

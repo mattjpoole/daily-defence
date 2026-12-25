@@ -130,6 +130,7 @@ dialog textarea{height:110px}
 #squadScreen{width:min(620px,95vw);text-align:center;padding:24px 28px}
 #squadScreen::backdrop{background:#080c19cb;backdrop-filter:blur(3px)}
 #squadMap{color:var(--gold)}
+#playtestLink{display:inline-block;color:var(--gold);font-size:14px;padding:6px;text-underline-offset:3px}
 #squadTitle{font-size:29px;margin-top:3px}
 #squadScreen h3{text-align:left;font-size:15px;margin:15px 0 8px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}

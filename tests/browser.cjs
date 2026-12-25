@@ -12,7 +12,7 @@ const url=pathToFileURL(path.join(__dirname,'../index.html')).href
 test('filesystem game',async t=>{
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
- async function open(t,storage={},width=375){
+ async function open(t,storage={},width=375,startURL=url){
   const context=await browser.newContext({viewport:{width,height:800}})
   const page=await context.newPage()
   context.setDefaultTimeout(5000)
@@ -27,11 +27,36 @@ test('filesystem game',async t=>{
   await page.addInitScript(data=>{
    for(const [key,value] of Object.entries(data))localStorage.setItem(key,JSON.stringify(value))
   },storage)
-  await page.goto(url)
+  await page.goto(startURL)
   const action=name=>page.click('[data-action="'+name+'"]')
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
   return {page,action,state}
  }
+ await t.test('the local squad screen links directly to the v2 playtest',async t=>{
+  const {page}=await open(t)
+  await page.getByRole('link',{name:'Start ruleset v2 playtest'}).click()
+  await page.locator('#squadMap').filter({hasText:'Ruleset v2 playtest'}).waitFor()
+  assert.equal(await page.locator('#playtestLink').count(),0)
+  await page.click('#ready')
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ddPlaytestV2).rulesetVersion),2)
+ })
+ await t.test('local v2 playtest bypasses pinned v1 results and keeps a separate checkpoint',async t=>{
+  const ddResults={[saved.day]:{rulesetVersion:1,win:true,life:9,stars:[true,true,true,true,false]}}
+  const {page,state}=await open(t,{ddGame:saved,ddResults},375,new URL('playtest-v2.html',url).href)
+  await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Briarwood Hollow/}).waitFor()
+  await page.click('#ready')
+  await page.click('[data-action="tower archer"]')
+  await page.click('[data-site="0"]')
+  await page.click('#start')
+  await page.waitForFunction(()=>JSON.parse(localStorage.ddPlaytestV2).time>0)
+  const game=await page.evaluate(()=>JSON.parse(localStorage.ddPlaytestV2))
+  assert.deepEqual([game.day,game.generatorVersion,game.rulesetVersion,game.practice],[saved.day,1,2,true])
+  assert.deepEqual(await state(),saved)
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddResults)),ddResults)
+  await page.reload()
+  await page.getByText('Resume wave',{exact:true}).waitFor()
+  assert.match(await page.textContent('#date'),/Ruleset v2 playtest/)
+ })
  for(const field of ['generatorVersion','rulesetVersion'])await t.test('an unsupported '+field+' leaves the save intact',async t=>{
   const ddGame={...saved,[field]:999}
   const {page,state}=await open(t,{ddGame})
@@ -53,6 +78,19 @@ test('filesystem game',async t=>{
    }
   })
  }
+ await t.test('terrain supports a short road, an inland flag and no water',async t=>{
+  const {page}=await open(t)
+  await page.click('#ready')
+  const result=await page.evaluate(()=>{
+   const map=GameMap.daily(20811,1)
+   const original=GameArt.landscape(map)
+   const dry=GameArt.landscape({...map,random:GameMap.seed(7),width:320,height:210,pads:[],
+    routes:[[[100,0],[100,130],[280,130]]],entrances:[{position:[100,0],flag:[100,50]}],
+    keep:[280,130],terrain:{river:null,bridges:[]}})
+   return [original.trees.length,map.random(),dry.width,dry.height]
+  })
+  assert.deepEqual(result,[240,0.985215243184939,432,284])
+ })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
   const page=await browser.newPage()
   t.after(()=>page.close())
@@ -65,7 +103,7 @@ test('filesystem game',async t=>{
    const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
    if(/^js\/(generators|rulesets)\//.test(file))modules.push(file)
    if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',body:
-    readFileSync(file,'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets.push({version:2,from:'+(saved.day+1)+'})'})
+    readFileSync(file,'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets[1].from='+(saved.day+1)})
    if(file.endsWith('/v2.js')){
     const code=readFileSync(file.replace('/v2.js','/v1.js'),'utf8')
     const adapter=file.includes('generators')?
@@ -78,11 +116,63 @@ test('filesystem game',async t=>{
   })
   await page.goto('https://daily.test/')
   await page.locator('#ready').waitFor({timeout:5000})
+  assert.equal(await page.locator('#playtestLink').count(),0)
   assert.deepEqual([...modules].sort(),['js/generators/v2.js','js/rulesets/v1.js'])
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
   await page.waitForFunction(()=>document.querySelector('#gold').textContent==='222',null,{timeout:5000})
   await page.click('#ready',{timeout:5000})
   assert.deepEqual(modules.slice(2),['js/rulesets/v2.js'])
+  assert.deepEqual(errors,[])
+ })
+ await t.test('filesystem rollover loads only the new local ruleset at the v2 cutoff',async t=>{
+  const {page,state}=await open(t)
+  await page.click('#ready')
+  const requests=[]
+  page.on('request',r=>requests.push(r.url()))
+  await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
+  await page.click('#ready')
+  assert.equal((await state()).day,saved.day+1)
+  assert.equal((await state()).rulesetVersion,2)
+  assert.deepEqual(requests.filter(url=>!url.startsWith('data:')),[new URL('js/rulesets/v2.js',url).href])
+ })
+ for(const scenario of ['changed','offline','active'])await t.test('hosted UTC rollover with '+scenario+' tab',async t=>{
+  const page=await browser.newPage()
+  t.after(()=>page.close())
+  page.setDefaultTimeout(7000)
+  const requests=[],errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  let deployed=false
+  await page.clock.setFixedTime(new Date(saved.day*86400000))
+  await page.route('https://daily.test/**',route=>{
+   const url=new URL(route.request().url()),file=url.pathname.slice(1)||'index.html'
+   requests.push(file+url.search)
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   if(file==='js/releases.js'&&!deployed)return route.fulfill({contentType:'text/javascript',
+    body:readFileSync(file,'utf8')+'\nmanifest.rulesets.pop()'})
+   return route.fulfill({path:file})
+  })
+  await page.goto('https://daily.test/')
+  await page.click('#ready')
+  if(scenario==='active'){
+   await page.click('[data-action="tower archer"]')
+   await page.click('[data-site="0"]')
+   await page.click('#start')
+  }
+  deployed=true
+  if(scenario==='offline')await page.context().setOffline(true)
+  await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
+  if(scenario==='active'){
+   await page.waitForFunction(()=>JSON.parse(localStorage.ddGame).time>1)
+   assert.equal((await page.evaluate(()=>JSON.parse(localStorage.ddGame))).day,saved.day)
+   assert.ok(!requests.some(file=>file.includes('?check=')))
+  }else{
+   await page.waitForSelector('#ready:visible')
+   await page.click('#ready')
+   const game=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
+   assert.equal(game.day,saved.day+1)
+   assert.equal(game.rulesetVersion,scenario==='changed'?2:1)
+  }
+  assert.equal(requests.filter(file=>file==='index.html').length,scenario==='changed'?2:1)
   assert.deepEqual(errors,[])
  })
  await t.test('squad selection requires exactly two spells',async t=>{
@@ -193,8 +283,9 @@ test('filesystem game',async t=>{
   await page.reload()
   assert.equal(await page.textContent('#gold'),'125')
  })
- await t.test('pre-refactor save opens paused with the original squad',async t=>{
-  const {page,action,state}=await open(t,{ddGame:saved})
+ for(const version of [1,2])await t.test('v'+version+' save opens paused with the original squad',async t=>{
+  const ddGame=version===1?saved:{...saved,rulesetVersion:2,tickFraction:.5}
+  const {page,action,state}=await open(t,{ddGame})
   await page.waitForSelector('#modal h2')
   assert.equal(await page.textContent('#modal h2'),'Paused')
   assert.equal(await page.textContent('#gold'),String(saved.gold))
@@ -204,7 +295,13 @@ test('filesystem game',async t=>{
   await page.locator('#map').click({position:{x:10,y:10}})
   const resumed=await state()
   assert.equal(resumed.generatorVersion,1)
-  assert.equal(resumed.rulesetVersion,1)
+  assert.equal(resumed.rulesetVersion,version)
+  const loaded=await page.evaluate(()=>Array.from(document.scripts,s=>s.src).filter(src=>src.includes('/rulesets/')).map(src=>src.split('/').pop()))
+  assert.deepEqual(loaded,['v'+version+'.js'])
+  if(version===2){
+   const ticks=(resumed.time-saved.time)*60
+   assert.ok(Math.abs(ticks-Math.round(ticks))<1e-8)
+  }
   assert.ok(resumed.time>saved.time)
   assert.ok(resumed.cool.slam>0&&resumed.cool.slam<=19)
   await page.click('#pause')

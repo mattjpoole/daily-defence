@@ -1,8 +1,14 @@
 // Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.1.0'
+const applicationVersion='0.2.0'
 const manifest={
  generators:[{version:1,from:-Infinity}],
- rulesets:[{version:1,from:-Infinity}]
+ rulesets:[{version:1,from:-Infinity},{version:2,from:20812}] // 25 December 2026 UTC
+}
+
+// A hosted tab can check a fresh copy in isolation without running new code
+// against the current game or loading any generator or ruleset.
+if(typeof DedicatedWorkerGlobalScope!=='undefined'){
+ self.onmessage=()=>self.postMessage({applicationVersion,manifest})
 }
 
 function createReleases({load,read},schedule=manifest){
@@ -20,12 +26,13 @@ function createReleases({load,read},schedule=manifest){
   for(const [i,{version,from}] of entries.entries()){
    if(!Number.isSafeInteger(version)||version<1)throw new Error('Invalid '+kind+' version')
    if(files.has(version))throw new Error('Duplicate '+kind+' version')
-   if(i&&(!Number.isSafeInteger(from)||from<=entries[i-1].from))throw new Error(kind+' dates must increase')
+   const candidate=from===null&&i===entries.length-1
+   if(i&&!candidate&&(!Number.isSafeInteger(from)||from<=entries[i-1].from))throw new Error(kind+' dates must increase')
    files.set(version,'js/'+kind+'s/v'+version+'.js')
   }
   function versionForDay(day){
    if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
-   return entries.findLast(entry=>entry.from<=day).version
+   return entries.findLast(entry=>entry.from!==null&&entry.from<=day).version
   }
   function file(version){
    if(!files.has(version))throw new UnsupportedVersionError('Unsupported '+kind+' version: '+version)

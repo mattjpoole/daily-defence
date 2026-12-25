@@ -6,7 +6,9 @@ const GameMap=(()=>{
  const {get,versionForDay,UnsupportedVersionError}=Releases.generators
  function daily(day,generatorVersion=versionForDay(day)){
   if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
-  return {...get(generatorVersion)(day),generatorVersion}
+  const challenge=get(generatorVersion)(day)
+  // V1 saves, rules and strategy benchmarks use the primary road as "route".
+  return {...challenge,route:challenge.routes[0],generatorVersion}
  }
  function position(route,progress){
   for(let j=1;j<route.length;j++){
@@ -16,5 +18,7 @@ const GameMap=(()=>{
   }
   return null
  }
- return {dist,seed,daily,position,versionForDay,UnsupportedVersionError}
+ // Historical releases pin these implementations together, including rounding.
+ const v1=Object.freeze({dist,seed,position})
+ return {v1,...v1,daily,versionForDay,UnsupportedVersionError}
 })()

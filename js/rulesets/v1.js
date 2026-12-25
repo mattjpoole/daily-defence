@@ -1,5 +1,5 @@
 (()=>{
- const {position,dist}=GameMap
+ const {position,dist}=GameMap.v1
  const types=['melee','ballistic','magic']
  // name, damage type, price, power, reach, seconds between attacks
  const units={
@@ -246,7 +246,12 @@ function step(g,dt){
  }
 }
 
-return {initial,stats,finished,betweenWaves,tickBreak,launch,cast,healthScale,step,hit,advanceEffects,shoot}
+// Historical browser frames included a final partial step. Simulators used step directly.
+function frame(g,elapsed,speed){
+ let dt=Math.min(.15,elapsed)*speed
+ while(dt>0&&g.stage==='fight'){step(g,Math.min(dt,1/60));dt-=1/60}
+}
+return {initial,stats,finished,betweenWaves,tickBreak,launch,cast,healthScale,step,frame,hit,advanceEffects,shoot}
 }
 
 // Human players and simulations use the same commands. Rejections leave state untouched.

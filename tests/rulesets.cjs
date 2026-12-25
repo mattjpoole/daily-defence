@@ -10,7 +10,7 @@ const tuning={
  rules:{...original.rules,lives:7,startingGold:200,upgradeCosts:[20,80],spawnSeconds:2,
   weakness:2,waveGold:40,breakSeconds:8,healthGrowth:.5},
  units:{...original.units,archer:['Archer',1,40,15,82,.48]}}
-const schedule={...manifest,rulesets:[...manifest.rulesets,changed]}
+const schedule={...manifest,rulesets:[manifest.rulesets[0],changed]}
 const {Simulation,Actions,Daily}=engine(schedule,{
  'js/rulesets/v2.js':(context,run)=>{
   // Reuse the original combat and commands with test-only balance values.

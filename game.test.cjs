@@ -9,6 +9,7 @@ require('./tests/daily.cjs')
 require('./tests/generator.cjs')
 require('./tests/rulesets.cjs')
 require('./tests/releases.cjs')
+require('./tests/compatibility.cjs')
 require('./tests/combat.cjs')
 require('./tests/progression.cjs')
 require('./tests/version.cjs')
@@ -85,11 +86,27 @@ test('the mixed comparison grid covers every combination exactly once',()=>{
   assert.deepEqual(options(0),{hero:'knight',fort:false,train:false,upgrades:false,cast:'fixed',skip:['slam','meteor']})
 })
 
+test('v2 towers match the 60 Hz outcome on a day when v1 flipped victory',()=>{
+ const day=Date.UTC(2026,11,25)/86400000
+ const run=(rulesetVersion,hz)=>play(day,'towers',{},null,{generatorVersion:1,rulesetVersion,hz})
+ const {rulesetVersion:original,...baseline}=run(1,60)
+ assert.equal(original,1)
+ assert.equal(baseline.stage,'lost')
+ assert.equal(run(1,30).life,2)
+ for(const hz of [30,60,120]){
+  const {rulesetVersion,tickFraction,attacks,recovery,...game}=run(2,hz)
+  assert.equal(rulesetVersion,2)
+  assert.equal(tickFraction,0)
+  assert.ok(Array.isArray(attacks)&&recovery>=0)
+  assert.deepEqual(JSON.parse(JSON.stringify(game)),JSON.parse(JSON.stringify(baseline)))
+ }
+})
+
 test('short runs, with a measurable benefit from active spell use', t => {
   const outcomes=require('node:crypto').createHash('sha256')
   let passiveLives
   for(const active of [false,true]){
-    const runs = Array.from({length:20},(_,i)=>play(20800+i,active?'spells':'towers'))
+    const runs = Array.from({length:20},(_,i)=>play(20800+i,active?'spells':'towers',{},null,{generatorVersion:1,rulesetVersion:1}))
     for(const g of runs)outcomes.update(JSON.stringify([g.stage,g.life,g.gold,g.kills,g.points,g.stars]))
     const wins = runs.filter(g=>g.stage==='won')
     const perfect = runs.filter(g=>g.life===10)

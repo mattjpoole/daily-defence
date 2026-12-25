@@ -13,7 +13,12 @@ const Daily=(()=>{
  }
  function create({day,generatorVersion,rulesetVersion,practice,checkpoint,previous}){
   const game=Simulation.createGame(day,generatorVersion,rulesetVersion)
-  if(checkpoint)Object.assign(game,checkpoint,{generatorVersion,rulesetVersion})
+  if(checkpoint){
+   Object.assign(game,checkpoint,{generatorVersion,rulesetVersion})
+   // JSON cannot preserve shared references. Older checkpoints only have route.
+   if(!checkpoint.routes&&checkpoint.route)game.routes[0]=checkpoint.route
+   game.route=game.routes[0]
+  }
   game.practice=practice
   return {game,previous}
  }
@@ -36,7 +41,7 @@ const Daily=(()=>{
   return {played:all.length,wins:all.filter(r=>r.win).length,perfect:all.filter(r=>r.life===(r.maxLife??10)).length}
  }
  function shouldReset(g,day){
-  return day!==g.day&&(g.time===0||['won','lost'].includes(g.stage))
+  return day!==g.day&&((g.stage==='build'&&g.wave===0)||['won','lost'].includes(g.stage))
  }
  return {dayAt,plan,create,start,result,record,streak,totals,shouldReset}
 })()

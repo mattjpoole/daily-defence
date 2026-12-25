@@ -31,10 +31,10 @@ function cast(g,strategy){
  }
 }
 
-function play(day,name,overrides={},metrics=null){
+function play(day,name,overrides={},metrics=null,{generatorVersion,rulesetVersion,hz=30}={}){
  assert.ok(Object.hasOwn(strategies,name),'Unknown strategy '+name)
  const strategy={...strategies[name],...overrides}
- const g=Simulation.createGame(day)
+ const g=Simulation.createGame(day,generatorVersion,rulesetVersion)
  let furthest=0
  assert.ok(Actions.selectSquad(g,strategy.hero||'knight',strategy.spells||['meteor','volley']).success)
  while(g.stage==='build'){
@@ -52,7 +52,7 @@ function play(day,name,overrides={},metrics=null){
   assert.ok(Actions.startWave(g).success)
   while(g.stage==='fight'){
    cast(g,strategy)
-   Simulation.step(g,1/30)
+   Simulation.step(g,1/hz)
    if(metrics&&g.mobs.length)furthest=Math.max(furthest,g.mobs[0].progress)
    assert.ok(g.time<350,name+' exceeded the run limit on day '+day)
   }

@@ -8,3 +8,21 @@ const Releases=createReleases({
   document.head.append(script)
  })
 })
+
+// Recheck only when entering another UTC day. Offline tabs use their local schedule.
+async function releaseChanged(){
+ if(!['http:','https:'].includes(location.protocol)||!navigator.onLine)return false
+ let worker
+ try{
+  worker=new Worker('js/releases.js?check='+Date.now())
+  const fresh=await new Promise(resolve=>{
+   const timeout=setTimeout(()=>resolve(null),4000)
+   worker.onmessage=e=>{clearTimeout(timeout);resolve(e.data)}
+   worker.onerror=e=>{e.preventDefault();clearTimeout(timeout);resolve(null)}
+   worker.postMessage('check')
+  })
+  return !!fresh&&(fresh.applicationVersion!==applicationVersion||
+   JSON.stringify(fresh.manifest)!==JSON.stringify(manifest))
+ }catch{return false}
+ finally{worker?.terminate()}
+}

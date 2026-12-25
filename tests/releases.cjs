@@ -12,6 +12,24 @@ test('the application has a semantic version independent of the build',()=>{
  assert.match(applicationVersion,/^\d+\.\d+\.\d+$/)
 })
 
+test('25 December 2026 switches new games to v2 and preserves same-day v1 saves and results',()=>{
+ const {Daily}=engine()
+ const day=Date.UTC(2026,11,25)/86400000
+ assert.equal(Daily.plan(day-1,{},null,false).rulesetVersion,1)
+ const fresh=Daily.plan(day,{},null,false)
+ assert.deepEqual([fresh.generatorVersion,fresh.rulesetVersion],[1,2])
+ assert.equal(Daily.plan(day,{}, {...saved,day,rulesetVersion:1},true).rulesetVersion,1)
+ assert.equal(Daily.plan(day,{[day]:{rulesetVersion:1}},null,false).rulesetVersion,1)
+})
+
+test('an undated candidate loads only by explicit version',()=>{
+ const {Simulation,modules,GameConfig}=engine({generators:[first],rulesets:[first,{version:2,from:null}]})
+ assert.equal(GameConfig.versionForDay(Number.MAX_SAFE_INTEGER),1)
+ assert.deepEqual(modules,[])
+ Simulation.createGame(saved.day,1,2)
+ assert.deepEqual(modules,['js/generators/v1.js','js/rulesets/v2.js'])
+})
+
 test('planning a run and reading historical statistics load no implementations',()=>{
  const {Daily,modules}=engine(schedule)
  const day=saved.day

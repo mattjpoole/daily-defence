@@ -1,14 +1,39 @@
-// Countdown uses wall time. Only combat is accelerated and split into small steps.
+// Countdown uses wall time. The selected ruleset advances combat.
 function runGame(app){
- const {betweenWaves,tickBreak,step}=Simulation
+ const {betweenWaves,tickBreak}=Simulation
  const {pause,save,render,updateBreak,numbers,draw}=app
- let last=0,checkpoint=0
+ let last=0,combatTime=0,checkpoint=0
+ function combat(g,now){
+  // A frame timestamp can predate a click already handled in this frame.
+  if(now<=combatTime)return
+  const elapsed=(now-combatTime)/1000
+  combatTime=now
+  if(app.paused()||app.menuOpen()||g.stage!=='fight')return
+  Simulation.frame(g,elapsed,app.speed())
+  numbers()
+  if(g.stage!=='fight')app.waveEnded()
+  else if(now-checkpoint>1000){save();checkpoint=now}
+ }
+ // Settle elapsed time at the old speed before the click changes game state.
+ window.addEventListener('click',event=>{
+  const g=app.game()
+  if(!Simulation.syncInput(g))return
+  const fighting=g.stage==='fight'
+  combat(g,event.timeStamp)
+  if(fighting&&g.stage!=='fight'){
+   // The old board's command has expired. Start the break at this instant.
+   last=combatTime
+   event.stopImmediatePropagation()
+  }
+ },true)
  function frame(now){
   const g=app.game()
-  const elapsed=(now-last)/1000
-  last=now
-  if(!app.paused()){
-   if(!document.hidden&&betweenWaves(g)){
+  const elapsed=Math.max(0,now-last)/1000
+  last=Math.max(last,now)
+  if(g.stage==='fight')combat(g,now)
+  else{
+   combatTime=Math.max(combatTime,now)
+   if(!app.paused()&&!document.hidden&&betweenWaves(g)){
     tickBreak(g,elapsed)
     if(g.stage==='fight'){
      app.waveStarted?.()
@@ -19,13 +44,6 @@ function runGame(app){
      updateBreak()
      if(now-checkpoint>1000){save();checkpoint=now}
     }
-   }else if(!app.menuOpen()&&g.stage==='fight'){
-    let dt=Math.min(.15,elapsed)*app.speed()
-    while(dt>0&&g.stage==='fight'){step(g,Math.min(dt,1/60));dt-=1/60}
-    numbers()
-    if(g.stage!=='fight'){
-     app.waveEnded()
-    }else if(now-checkpoint>1000){save();checkpoint=now}
    }
   }
   draw()

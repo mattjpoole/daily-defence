@@ -4,6 +4,20 @@ const {GameMap,Simulation,Daily,GameplayLog}=require('./engine.cjs')
 const saved=require('./saved-wave.json')
 const {day}=saved
 
+test('challenge geometry and the starting hero survive a JSON checkpoint',()=>{
+ const g=Simulation.createGame(day,1,2)
+ assert.deepEqual([g.width,g.height,g.spot],[400,260,g.heroStart])
+ assert.equal(g.route,g.routes[0])
+ assert.equal(g.entrances[0].position,g.route[0])
+ assert.equal(g.keep,g.route.at(-1))
+ assert.equal(g.modifiers.length,0)
+ g.spot=0
+ const resumed=Daily.start(day,{},JSON.parse(JSON.stringify(g)),true).game
+ assert.equal(resumed.route,resumed.routes[0])
+ assert.equal(resumed.spot,0)
+ assert.equal(resumed.heroStart,5)
+})
+
 test('the original daily challenge is reproducible by day and version',()=>{
  const original=Simulation.createGame(day)
  assert.equal(GameMap.versionForDay(day),1)

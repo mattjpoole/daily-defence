@@ -1,5 +1,5 @@
 // Translate browser events into board positions and menu actions.
-function bindInput(map,field,{site,menu,escape,point,cast,fieldInput}){
+function bindInput(map,field,{site,menu,world,escape,point,cast,fieldInput}){
  document.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
@@ -12,7 +12,8 @@ function bindInput(map,field,{site,menu,escape,point,cast,fieldInput}){
  document.onkeydown=e=>{if(e.key==='Escape')escape()}
  function coords(e){
   const r=map.getBoundingClientRect()
-  return [(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*260/r.height]
+  const {width,height}=world()
+  return [(e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height]
  }
  field.onpointermove=e=>point(coords(e))
  field.onpointerleave=()=>point(null)

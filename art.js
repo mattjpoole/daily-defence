@@ -265,7 +265,7 @@ function heroSprite(id,time,attack){
 }
 function drawHero(g,scale){
  const base=g.pads[g.spot]
- const attack=g.fx.findLast(f=>f.kind==='hero'&&dist(base,f.p)<1)
+ const attack=g.fx?.findLast(f=>f.kind==='hero'&&dist(base,f.p)<1)
  const [x,y]=base
  let dx=0,dy=0
  if(attack?.type===0){
@@ -452,11 +452,11 @@ function icon(name,level=1){
 }
 // Centre on a physical pixel so moving sprites keep the same sampling grid.
 function blit(el,x,y,scale=1){
- const density=c.canvas.width/400
+ const {a:density,d:vertical}=c.getTransform()
  const size=Math.round(el.width*scale*density)
  c.save()
  c.resetTransform()
- c.drawImage(el,Math.round(x*density-size/2),Math.round(y*c.canvas.height/260-size/2),size,size)
+ c.drawImage(el,Math.round(x*density-size/2),Math.round(y*vertical-size/2),size,size)
  c.restore()
 }
 let animationBuffer
@@ -501,12 +501,12 @@ function paintScene(trees,actors){
  }
  while(i<trees.length)trees[i++].paint()
 }
-function landscape(worldRoute,worldPads,random){
+function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random}){
  // One terrain pixel is about the same size as a tower pixel on desktop.
- // Only the painted map uses this finer grid. Combat keeps its 400 × 260 coordinates.
- const scale=1.35,w=400*scale,h=260*scale
- const grid=points=>points.map(p=>p.map(n=>Math.round(n*scale)))
- const route=grid(worldRoute),pads=grid(worldPads)
+ const scale=1.35,w=Math.round(width*scale),h=Math.round(height*scale)
+ const grid=p=>p.map(n=>Math.round(n*scale))
+ const roads=routes.map(route=>route.map(grid)),pads=sites.map(grid)
+ const flags=entrances.map(entry=>grid(entry.flag))
  const el=canvas(w,h);c=el.getContext('2d')
  const rand=n=>Math.floor(random()*n)
  box(0,0,w,h,'#82bd4c')
@@ -516,14 +516,17 @@ function landscape(worldRoute,worldPads,random){
   box(x,y,2,1,j%2?'#659e3e':'#a4d45c')
   if(j%5===0)box(x+2,y-2,1,3,'#639e38')
  }
- const river=y=>Math.round(scale*(201+5*Math.sin(y/scale/24)+3*Math.cos(y/scale/11)))
- for(let y=0;y<h;y++){
+ const river=y=>{
+  const {x,bends:[[a,b],[d,e]]}=terrain.river
+  return Math.round(scale*(x+a*Math.sin(y/scale/b)+d*Math.cos(y/scale/e)))
+ }
+ if(terrain.river)for(let y=0;y<h;y++){
   let x=river(y)
   ;['#56883a','#b59153','#256b93','#289fcd','#44c4da'].forEach((color,j)=>box(x-20+j*2,y,41-j*4,1,color))
   box(x-15+rand(24),y,rand(6)+2,1,y%5?'#62d8df':'#cbf9ee')
  }
  function road(r,dy,color){
-  route.forEach(([x,y],j)=>{
+  for(const route of roads)route.forEach(([x,y],j)=>{
    oval(x,y+dy,r,r,color)
    if(j){
     const [a,b]=route[j-1]
@@ -535,13 +538,13 @@ function landscape(worldRoute,worldPads,random){
  road(17,1,'#639638');road(15,1,'#ae743e');road(14,0,'#d99954');road(12,0,'#f1c277')
  function distance(x,y){
   let d=Infinity
-  for(let j=1;j<route.length;j++){
+  for(const route of roads)for(let j=1;j<route.length;j++){
    let [a,b]=route[j-1],[u,v]=route[j]
    d=Math.min(d,Math.hypot(Math.max(0,Math.min(a,u)-x,x-Math.max(a,u)),Math.max(0,Math.min(b,v)-y,y-Math.max(b,v))))
   }
   return d
  }
- const [cx,cy]=route.at(-1)
+ const [cx,cy]=grid(keep)
  const objects=[]
  for(let j=0;j<6500;j++){
   let x=rand(w),y=rand(h),d=distance(x,y)
@@ -550,9 +553,9 @@ function landscape(worldRoute,worldPads,random){
    if(d>11||j%3)box(x,y,size,depth,d>11?'#e4ac62':j%2?'#facf85':'#e6b269')
    continue
   }
-  if(x<36&&Math.abs(y-route[0][1]+24)<20)continue
+  if(flags.some(([a,b])=>Math.abs(x-a)<22&&Math.abs(y-b+24)<20))continue
   if(Math.abs(x-cx)<30&&Math.abs(y-cy+20)<32)continue
-  if(Math.abs(x-river(y))<21||d<22||pads.some(([a,b])=>Math.hypot(a-x,b-y)<22))continue
+  if((terrain.river&&Math.abs(x-river(y))<21)||d<22||pads.some(([a,b])=>Math.hypot(a-x,b-y)<22))continue
   if(y<34||y>h-29||x<31||x>w-29||j<115){
    if(distance(x,y-10)<26||pads.some(([a,b])=>Math.hypot(a-x,b-y+10)<23))continue
    if(!objects.some(([a,b])=>Math.abs(x-a)<12&&Math.abs(y-b)<10))objects.push([x,y])
@@ -569,17 +572,22 @@ function landscape(worldRoute,worldPads,random){
   const image=pines.get(size)
   return {depth:y/scale,paint:()=>c.drawImage(image,(x-14)/scale,(y-29)/scale,29/scale,34/scale)}
  })
- let by=route[4][1],bx=river(by)
- box(bx-26,by-14,53,32,'#563423')
- for(let j=-25;j<26;j+=5){
-  box(bx+j,by-13,4,29,'#bb7237');box(bx+j,by-12,3,26,'#e59c4d')
-  box(bx+j+1,by-10+rand(12),1,3+rand(6),'#cf833b')
+ function bridge(bx,by){
+  box(bx-26,by-14,53,32,'#563423')
+  for(let j=-25;j<26;j+=5){
+   box(bx+j,by-13,4,29,'#bb7237');box(bx+j,by-12,3,26,'#e59c4d')
+   box(bx+j+1,by-10+rand(12),1,3+rand(6),'#cf833b')
+  }
+  for(let dy of [-14,13]){
+   box(bx-27,by+dy,55,3,'#753e20');box(bx-27,by+dy,55,1,'#facc75')
+   for(let j=-25;j<=25;j+=25){box(bx+j-2,by+dy-3,5,7,'#593721');box(bx+j-1,by+dy-3,3,3,'#ffd57a')}
+  }
  }
- for(let dy of [-14,13]){
-  box(bx-27,by+dy,55,3,'#753e20');box(bx-27,by+dy,55,1,'#facc75')
-  for(let j=-25;j<=25;j+=25){box(bx+j-2,by+dy-3,5,7,'#593721');box(bx+j-1,by+dy-3,3,3,'#ffd57a')}
+ for(const {y} of terrain.bridges){
+  const row=Math.round(y*scale)
+  bridge(river(row),row)
  }
- flag(14,route[0][1]-31,red)
+ for(const [x,y] of flags)flag(x,y-31,red)
  oval(cx,cy+8,22,8,'#567537')
  c.save();c.translate(cx,cy);turret(0,-4,'keep');flag(-2,-39,blue);turret(-8,5,'keep');turret(7,5,'keep');oval(0,1,5,6,ink);box(-5,0,11,7,ink);c.restore()
  const pad=scenery(29,26,()=>{
@@ -686,7 +694,7 @@ function drawVolley(f,age,mobs){
  for(const [tx,ty] of targets)arrow(tx,ty-4,age)
 }
 // Rebuild identical fractures and particle paths on each frame, including after a save.
-function drawFaults(f,terrain,still){
+function drawFaults(f,terrain,still,{width,height}){
  const [x,y]=f.p,age=f.duration-f.left
  const random=GameMap.seed(1+Math.round(x)*261+Math.round(y))
  const strength=still?0:Math.max(0,1-age/.52)
@@ -696,7 +704,7 @@ function drawFaults(f,terrain,still){
  if(dx||dy){
   c.save()
   c.beginPath();c.arc(x,y,f.r+3,0,Math.PI*2);c.clip()
-  c.drawImage(terrain,dx,dy,400,260)
+  c.drawImage(terrain,dx,dy,width,height)
   c.restore()
  }
  c.translate(x+dx,y+dy)
@@ -837,29 +845,37 @@ function ring(p,r,color){
 }
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const spriteScale={tower:1,hero:1,enemy:.75}
-// Keep the world at 400 × 260 units, independent of CSS size and browser zoom.
+let worldWidth,worldHeight
 function resizeMap(){
+ if(!worldWidth)return
  const cssWidth=map.getBoundingClientRect().width
  const width=Math.round(cssWidth*devicePixelRatio)
  if(!width)return
  const style=getComputedStyle(map)
- const iconScale=(kind,id)=>parseFloat(style.getPropertyValue('--'+kind+'-size'))*400/cssWidth/artwork(id).width
+ const iconScale=(kind,id)=>parseFloat(style.getPropertyValue('--'+kind+'-size'))*worldWidth/cssWidth/artwork(id).width
  spriteScale.tower=Math.min(1,iconScale('tower','archer'))
  spriteScale.hero=Math.min(1,iconScale('hero','knight'))
  spriteScale.enemy=Math.min(.75,iconScale('enemy','goblin'))
- if(map.width===width)return
+ const height=Math.round(width*worldHeight/worldWidth)
+ if(map.width===width&&map.height===height)return
  map.width=width
- map.height=Math.round(width*260/400)
+ map.height=height
 }
 new ResizeObserver(resizeMap).observe(map)
 window.addEventListener('resize',resizeMap)
 function draw(g,terrain,selection,hover,aim){
+ if(worldWidth!==g.width||worldHeight!==g.height){
+  worldWidth=g.width
+  worldHeight=g.height
+  map.style.aspectRatio=worldWidth+'/'+worldHeight
+  resizeMap()
+ }
  const {units,spells}=GameConfig.forGame(g)
  c=map.getContext('2d')
- c.setTransform(map.width/400,0,0,map.height/260,0,0)
+ c.setTransform(map.width/worldWidth,0,0,map.height/worldHeight,0,0)
  c.imageSmoothingEnabled=false
- c.drawImage(terrain,0,0,400,260)
- for(const f of g.fx)if(f.kind==='slam')drawFaults(f,terrain,reducedMotion.matches)
+ c.drawImage(terrain,0,0,worldWidth,worldHeight)
+ for(const f of g.fx??[])if(f.kind==='slam')drawFaults(f,terrain,reducedMotion.matches,g)
  const j=typeof selection==='number'?selection:hover
  if(aim&&spells.includes(selection))ring(aim,stats(g,selection).reach,'#ffed99')
  else if(g.pads[j]){
@@ -892,7 +908,7 @@ function draw(g,terrain,selection,hover,aim){
   }
  })
  paintScene(terrain.trees,actors)
- for(const f of g.fx)drawAttack(f,g.mobs,spriteScale)
+ for(const f of g.fx??[])drawAttack(f,g.mobs,spriteScale)
 }
 
  return draw
