@@ -11,6 +11,7 @@ function runGame(app){
    if(!document.hidden&&betweenWaves(g)){
     tickBreak(g,elapsed)
     if(g.stage==='fight'){
+     app.waveStarted?.()
      app.closeMenu()
      render()
      save()

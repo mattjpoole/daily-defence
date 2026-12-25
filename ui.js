@@ -24,18 +24,28 @@ const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric'
 const {historyLog,saved}=GameStorage.load()
 const {gameURL,copyText,openShare,shareScreen}=Sharing
 let g,terrain,selection,hover,paused=false,speed=1,aim=null,storageOK=true
+const journal=GameplayLog.create()
+const currentState=()=>GameplayLog.snapshot(g,selection)
+const log=(event,details)=>journal.record(event,currentState(),details)
+const track=(name,details,execute)=>journal.action(g,selection,name,details,execute)
+const copyLogButton=()=>button('copy-log','Copy gameplay log','secondary')
 const price=n=>'<span class="price">'+icon('coin')+n+'</span>'
 const button=(act,label,cls='',disabled=false)=>'<button data-action="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const typeText=i=>'<span class="'+types[i]+'">'+types[i][0].toUpperCase()+types[i].slice(1)+'</span>'
 function save(){
- if(!GameStorage.save(g,historyLog)){storageOK=false;$('#mode').textContent='Storage unavailable • session only'}
+ if(!GameStorage.save(g,historyLog)){
+  if(storageOK)log('save-failed')
+  storageOK=false;$('#mode').textContent='Storage unavailable • session only'
+ }
 }
 function init(resume=false){
  const day=dayNow()
  const {game,previous}=Daily.start(day,historyLog,saved,resume)
  g=game
- terrain=landscape(g.route,g.pads,g.random)
  selection=hover=aim=null
+ log('game-initialised',{resumeRequested:resume,restored:!!(resume&&saved?.day===day&&(!historyLog[day]||saved.practice)),
+  showingPreviousResult:!!previous,version:$('#version').textContent})
+ terrain=landscape(g.route,g.pads,g.random)
  $('#title').textContent=g.name
  $('#date').textContent='Daily challenge  /  '+dateText(day)
  $('#sites').innerHTML=g.pads.map(([x,y],j)=>'<button aria-label="Site '+(j+1)+'" data-site="'+j+'" style="left:'+x/4+'%;top:'+y/2.6+'%"></button>').join('')
@@ -116,16 +126,22 @@ function shop(){
  message(hint)
 }
 function message(text){$('#hint').hidden=!text;$('#hint').textContent=text}
-function select(s){selection=s;render()}
+function select(s){
+ const previous=selection
+ selection=s
+ if(previous!==s)log('selection',{previous})
+ render()
+}
 function applyAction(outcome,next=null){
  if(!outcome.success)return message(outcome.reason)
  select(next)
  save()
 }
-function build(j,id){applyAction(Actions.buildTower(g,j,id))}
-function site(j){
+function build(j,id){applyAction(track('build-tower',{site:j,id},()=>Actions.buildTower(g,j,id)))}
+function site(j,source){
+ log('site-input',{site:j,...source})
  if(spells.includes(selection))return
- if(selection===g.hero&&!g.buildings[j])return applyAction(Actions.moveHero(g,j))
+ if(selection===g.hero&&!g.buildings[j])return applyAction(track('move-hero',{site:j},()=>Actions.moveHero(g,j)))
  if(j===g.spot)return select(g.hero)
  if(towers.includes(selection)&&!g.buildings[j])return build(j,selection)
  select(selection===j?null:j)
@@ -136,14 +152,15 @@ function show(title,html){
 }
 function pause(){
  paused=true
- show('Paused','<p>Your defence is on hold.</p>'+button('close',betweenWaves(g)?'Resume countdown':'Resume wave','primary'))
+ log('paused')
+ show('Paused','<p>Your defence is on hold.</p>'+button('close',betweenWaves(g)?'Resume countdown':'Resume wave','primary')+copyLogButton())
 }
-dialog.onclose=()=>paused=false
+dialog.onclose=()=>{if(paused)log('resumed');paused=false}
 $('#pause').onclick=pause
-$('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
+$('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×';log('speed-changed',{speed})}
 $('#start').onclick=()=>{
  if(g.stage!=='build')return results(Daily.result(g))
- applyAction(Actions.startWave(g))
+ applyAction(track('start-wave',{trigger:'manual'},()=>Actions.startWave(g)))
 }
 $('#help').onclick=()=>show('How to play',`
 <p>Protect the blue keep through five waves. Each enemy that slips past costs one life. Ogres cost ${rules.ogreDamage===4?"four":rules.ogreDamage}.</p>
@@ -154,7 +171,7 @@ $('#help').onclick=()=>show('How to play',`
 <p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all ${rules.lives} lives for a perfect defence.</p>`+button('close','Got it','primary'))
 $('#stats').onclick=()=>{
  const {played,wins,perfect}=Daily.totals(historyLog)
- show('Daily record','<p>'+played+' played · '+wins+' wins · '+perfect+' perfect</p><p>'+streak()+' day win streak</p><small>Saved in this browser. Practice runs are excluded.</small>'+(historyLog[g.day]?button('today','Daily result','primary'):''))
+ show('Daily record','<p>'+played+' played · '+wins+' wins · '+perfect+' perfect</p><p>'+streak()+' day win streak</p><small>Saved in this browser. Practice runs are excluded.</small>'+(historyLog[g.day]?button('today','Daily result','primary'):'')+copyLogButton())
 }
 function skills(){
  const team=[g.hero,...Actions.equipped(g)]
@@ -204,7 +221,7 @@ function updatePicks(){
 }
 squadScreen.oncancel=e=>{if(!g.squadReady)e.preventDefault()}
 $('#ready').onclick=()=>{
- const outcome=Actions.selectSquad(g,pickedHero,pickedSpells)
+ const outcome=track('select-squad',{hero:pickedHero,spells:[...pickedSpells]},()=>Actions.selectSquad(g,pickedHero,pickedSpells))
  if(!outcome.success)return
  squadScreen.close()
  applyAction(outcome)
@@ -213,7 +230,7 @@ function results(r){
  const blocks=Array.from({length:g.queues.length},(_,j)=>j<r.stars.length?r.stars[j]?'🟩':'🟨':j===r.stars.length?'🟥':'⬛').join('')
  const score='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/'+rules.lives+' lives · '+r.kills+' kills'
  show(r.life===rules.lives?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/'+g.queues.length+' waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+
-  button('share','Share your result','primary')+button('copy','Copy result','secondary')+button('practice','Play again in practice','secondary'))
+  button('share','Share your result','primary')+button('copy','Copy result','secondary')+button('practice','Play again in practice','secondary')+copyLogButton())
  const shareButton=$('[data-action="share"]')
  const shareIcon=$('#shareGame svg').cloneNode(true)
  shareIcon.setAttribute('fill','currentColor')
@@ -221,7 +238,8 @@ function results(r){
  shareButton.onclick=()=>openShare(score,r.life===rules.lives)
  $('[data-action="copy"]').onclick=e=>copyText(score+'\n\n'+gameURL,e.currentTarget)
 }
-function menu(action,id,k){
+function menu(action,id,k,source){
+ log('menu-input',{action,id,k,...source})
  const t=g.buildings[selection]
  switch(action){
  case 'cancel':select(null);break
@@ -234,8 +252,8 @@ function menu(action,id,k){
   if(typeof selection==='number'&&!t)build(selection,id)
   else select(selection===id?null:id)
   break
- case 'sell':applyAction(Actions.sellTower(g,selection));break
- case 'upgrade':applyAction(Actions.upgradeTower(g,selection),selection);break
+ case 'sell':applyAction(track('sell-tower',{site:selection},()=>Actions.sellTower(g,selection)));break
+ case 'upgrade':applyAction(track('upgrade-tower',{site:selection},()=>Actions.upgradeTower(g,selection)),selection);break
  case 'ability':
   if(id!==g.hero){
    const ready=Actions.canCast(g,id)
@@ -245,7 +263,7 @@ function menu(action,id,k){
  case 'skills':skills();break
  case 'train':train(id);break
  case 'rank':
-  if(Actions.upgradeSkill(g,id,+k).success){save();render();train(id)}
+  if(track('upgrade-skill',{id,path:+k},()=>Actions.upgradeSkill(g,id,+k)).success){save();render();train(id)}
   break
  case 'squad':squad();break
  case 'pick':
@@ -255,16 +273,22 @@ function menu(action,id,k){
   updatePicks();break
  case 'practice':dialog.close();init();save();break
  case 'today':results(historyLog[g.day]);break
+ case 'copy-log':{
+  const context={version:$('#version').textContent,userAgent:navigator.userAgent,
+   viewport:[window.innerWidth,window.innerHeight],devicePixelRatio:window.devicePixelRatio}
+  copyText(journal.report(context,currentState()),$('#modal [data-action="copy-log"]'))
+  break}
  }
 }
 $('#skills').onclick=skills
 bindInput(map,$('#field'),{
  site,menu,
+ fieldInput(p,source){log('field-input',{position:p.map(n=>Math.round(n*100)/100),...source})},
  escape(){if(!dialog.open&&!shareScreen.open)select(null)},
  point(p){aim=p;hover=p?g.pads.findIndex(site=>dist(p,site)<16):null},
  cast(p){
   if(!spells.includes(selection))return false
-  applyAction(Actions.castSpell(g,selection,p))
+  applyAction(track('cast-spell',{id:selection,position:p.map(n=>Math.round(n*100)/100)},()=>Actions.castSpell(g,selection,p)))
   return true
  }
 })
@@ -272,13 +296,20 @@ function clock(){
  if(!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,dayNow()))init()
  $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }
+window.addEventListener('error',e=>log('browser-error',{message:String(e.message||'Unknown error').slice(0,1000),line:e.lineno,column:e.colno}))
+document.addEventListener('visibilitychange',()=>log('visibility',{hidden:document.hidden}))
+window.addEventListener('pagehide',()=>log('page-hidden'))
+map.addEventListener('contextlost',()=>log('canvas-context-lost'))
+map.addEventListener('contextrestored',()=>log('canvas-context-restored'))
 init(true)
 runGame({
  game:()=>g,speed:()=>speed,paused:()=>paused||shareScreen.open,
  menuOpen:()=>dialog.open,closeMenu:()=>dialog.close(),
  draw:()=>draw(g,terrain,selection,Simulation.finished(g)?null:hover,aim),
  clock,pause,save,render,updateBreak,numbers,
+ waveStarted(){log('wave-started',{trigger:'countdown'})},
  waveEnded(){
+  log('wave-ended',{completedWave:g.stage==='build'?g.wave:g.wave+1})
   select(null)
   if(g.stage==='build')message('Wave cleared! +'+rules.waveGold+' gold • +1 skill point')
   else{

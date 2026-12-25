@@ -16,6 +16,7 @@
 !/js/engine/actions.js
 !/js/daily.js
 !/js/storage.js
+!/js/diagnostics.js
 !/js/sharing.js
 !/js/input.js
 !/js/controller.js

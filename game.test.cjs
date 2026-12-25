@@ -9,6 +9,7 @@ require('./tests/combat.cjs')
 require('./tests/progression.cjs')
 require('./tests/version.cjs')
 require('./tests/controller.cjs')
+require('./tests/diagnostics.cjs')
 const {createGame,launch,step,cast,stats,hit,tickBreak,advanceEffects,shoot}=Simulation
 const {dist}=GameMap
 const {rules:{breakSeconds}}=GameConfig

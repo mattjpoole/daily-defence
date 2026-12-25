@@ -20,6 +20,10 @@ Every player gets the same date-seeded road, sites and enemy order. Take as long
 
 The game uses the device clock and browser local storage. Saves and records are local to the browser and origin. Some browsers restrict storage for local files. There is no server-side score verification or account sync.
 
+### Reporting a gameplay defect
+
+Open **Pause**, **Statistics** or the results screen and choose **Copy gameplay log**. Paste the JSON into a bug report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
+
 ## Development
 
 The page loads classic scripts in dependency order so it still works over `file://`. Each script exposes a small API and keeps its helpers private.
@@ -31,6 +35,7 @@ The page loads classic scripts in dependency order so it still works over `file:
 | Player actions, costs and validation | `js/engine/actions.js` |
 | Daily records, practice, streaks and UTC rollover | `js/daily.js` |
 | Local saves and results under `ddGame` and `ddResults` | `js/storage.js` |
+| Local gameplay diagnostic journal under `ddGameplayLog` | `js/diagnostics.js` |
 | Frame scheduling, pause handling and checkpoints | `js/controller.js` |
 | Canvas, sprites, icons and effects | `art.js` |
 | Browser events, menus and sharing | `js/input.js`, `ui.js`, `js/sharing.js` |

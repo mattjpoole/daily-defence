@@ -11,6 +11,6 @@ function load(files,expression){
   return runInContext(expression,context)
 }
 
-module.exports=load([...sources,'js/daily.js','js/storage.js'],
-  '({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage})')
+module.exports=load([...sources,'js/daily.js','js/storage.js','js/diagnostics.js'],
+  '({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog})')
 module.exports.loadArt=()=>load([...sources,'art.js'],'GameArt')
