@@ -20,6 +20,15 @@ function flag(x,y,color){
  for(let j=0;j<7;j++)box(x+2,y+j,7+Math.abs(3-j),1,j===6?'#922f46':color)
  box(x-1,y-2,4,3,gold)
 }
+function drawTowerLevel(x,y,level){
+ box(x-10,y+5,20,7,ink)
+ for(let k=0;k<3;k++){
+  const left=x-8+k*6
+  box(left,y+6,4,5,k<level?gold:'#b8b6bd')
+  if(k<level)box(left,y+6,4,1,'#fff5b5')
+  else box(left+1,y+7,2,3,ink)
+ }
+}
 function turret(x,y,type,level=1){
  if(type!=='keep'&&level!==2){
   c.save()
@@ -890,7 +899,7 @@ function draw(g,terrain,selection,hover,aim){
   if(t){
    oval(x,y,7,5,'#88765b')
    blit(artwork(t.id,t.level),x,y+4-16*spriteScale.tower,spriteScale.tower)
-   for(let k=0;k<t.level;k++)box(x-5+k*4,y+6,3,3,gold)
+   drawTowerLevel(x,y,t.level)
   }else if(i===g.spot)drawHero(g,spriteScale.hero)
  }}))
  for(const m of g.mobs)actors.push({depth:m.p[1],paint(){
