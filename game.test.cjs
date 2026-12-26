@@ -298,7 +298,7 @@ test('a saved wave from ea5c7ff still clears with the same rewards',()=>{
 })
 
 test('every game script is present and explicitly included in the Worker assets',()=>{
-  const html=readFileSync('index.html','utf8')
+  const html=require('./scripts/version.cjs').productionHtml(readFileSync('index.html','utf8'))
   const paths=readFileSync('.assetsignore','utf8').split(/\r?\n/)
   const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1])
   assert.ok(scripts.includes('ui.js'))

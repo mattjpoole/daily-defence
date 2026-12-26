@@ -4,12 +4,17 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
-const {readFileSync}=require('node:fs')
+const {readFileSync,mkdtempSync,rmSync}=require('node:fs')
+const {build}=require('../scripts/version.cjs')
 const {applicationVersion}=require('./engine.cjs')
 const saved=require('./saved-wave.json')
 const url=pathToFileURL(path.join(__dirname,'../index.html')).href
 
 test('filesystem game',async t=>{
+ const published=mkdtempSync(path.join(require('node:os').tmpdir(),'daily-defence-browser-'))
+ t.after(()=>rmSync(published,{recursive:true,force:true}))
+ build(published,{})
+ const asset=file=>path.join(published,file)
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
  async function open(t,storage={},width=375,startURL=url){
@@ -32,6 +37,65 @@ test('filesystem game',async t=>{
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
   return {page,action,state}
  }
+ await t.test('squad, header and statistics distinguish current and best streaks',async t=>{
+  const perfect={win:true,life:10}
+  const ddResults={[saved.day-3]:perfect,[saved.day-2]:{win:true,life:7},[saved.day-1]:perfect}
+  const {page}=await open(t,{ddResults},320)
+  await page.waitForSelector('#ready')
+  const numbers=selector=>page.locator(selector+' .streaks strong').allTextContents()
+  assert.deepEqual(await numbers('#squadScreen'),['3','1'])
+  await page.click('#ready')
+  assert.equal(await page.textContent('#winStreak'),'3')
+  assert.equal(await page.textContent('#perfectStreak'),'1')
+  await page.click('#stats')
+  assert.deepEqual(await numbers('#modal'),['3','1'])
+  assert.deepEqual(await page.locator('#modal .streaks small').allTextContents(),['Best 3','Best 1'])
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ })
+ await t.test('a leaky win shows both changes and a replay preserves the daily streaks',async t=>{
+  const ddResults={[saved.day-1]:{win:true,life:10}}
+  const ddGame={...saved,wave:4,life:8,before:8,stars:[true,false,true,true],
+   next:saved.queues[4].length,mobs:[],fx:[],cool:{}}
+  const {page,action}=await open(t,{ddGame,ddResults})
+  await page.getByText('Resume wave',{exact:true}).click()
+  await page.waitForSelector('[data-action="practice"]')
+  assert.deepEqual(await page.locator('#modal .streaks strong').allTextContents(),['1 → 2','1 → 0'])
+  assert.deepEqual(await page.locator('#modal .streaks small').allTextContents(),['Best 2','Best 1'])
+  await action('practice')
+  await page.waitForSelector('#ready')
+  assert.equal(await page.textContent('#winStreak'),'2')
+  assert.equal(await page.textContent('#perfectStreak'),'0')
+  assert.match(await page.textContent('#squadStreaks'),/unchanged/)
+ })
+ await t.test('local seed picker links UTC dates and versions and pins a separate save through midnight',async t=>{
+  const {page}=await open(t)
+  await page.click('#squadScreen a[href="playtest.html"]')
+  const seed=page.locator('[name="seed"]')
+  await seed.fill('20812')
+  assert.equal(await page.inputValue('#dateInput'),'2026-12-25')
+  await page.click('#next')
+  assert.equal(await seed.inputValue(),'20813')
+  await page.fill('#dateInput','2026-12-27')
+  assert.equal(await seed.inputValue(),'20814')
+  await page.selectOption('[name="playtest"]','1')
+  await page.click('button.primary')
+  await page.locator('#squadMap').filter({hasText:/Ruleset v1 playtest.*Seed 20814/}).waitFor()
+  await page.click('#ready')
+  await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
+  await page.waitForTimeout(1150)
+  assert.equal(await page.textContent('#clock'),'Fixed seed 20814')
+  assert.ok(await page.isHidden('#squadScreen'))
+  await page.reload()
+  await page.waitForSelector('#start')
+  assert.deepEqual(await page.evaluate(()=>{
+   const game=JSON.parse(localStorage['ddPlaytest-1-1-20814'])
+   return [game.day,game.rulesetVersion,game.practice,!!localStorage.ddGame,!!localStorage.ddResults]
+  }),[20814,1,true,false,false])
+  await page.click('footer+a')
+  await seed.fill('20814')
+  await page.click('button.primary')
+  await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Seed 20814/}).waitFor()
+ })
  await t.test('the local squad screen links directly to the v2 playtest',async t=>{
   const {page}=await open(t)
   await page.getByRole('link',{name:'Start ruleset v2 playtest'}).click()
@@ -45,6 +109,10 @@ test('filesystem game',async t=>{
   const {page,state}=await open(t,{ddGame:saved,ddResults},375,new URL('playtest-v2.html',url).href)
   await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Briarwood Hollow/}).waitFor()
   await page.click('#ready')
+  await page.click('#stats')
+  assert.match(await page.textContent('#modal'),/1 played · 1 wins/)
+  assert.ok(await page.isHidden('[data-action="today"]'))
+  await page.keyboard.press('Escape')
   await page.click('[data-action="tower archer"]')
   await page.click('[data-site="0"]')
   await page.click('#start')
@@ -103,20 +171,22 @@ test('filesystem game',async t=>{
    const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
    if(/^js\/(generators|rulesets)\//.test(file))modules.push(file)
    if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',body:
-    readFileSync(file,'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets[1].from='+(saved.day+1)})
+    readFileSync(asset(file),'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets[1].from='+(saved.day+1)})
    if(file.endsWith('/v2.js')){
-    const code=readFileSync(file.replace('/v2.js','/v1.js'),'utf8')
+    const code=readFileSync(asset(file.replace('/v2.js','/v1.js')),'utf8')
     const adapter=file.includes('generators')?
      'generators:{register:(_,generate)=>Releases.generators.register(2,generate)}':
      'rulesets:{register:(_,config)=>Releases.rulesets.register(2,{...config,rules:{...config.rules,startingGold:222}})}'
     return route.fulfill({contentType:'text/javascript',body:'((Releases)=>{'+code+'})({'+adapter+'})'})
    }
    if(file==='favicon.ico')return route.fulfill({status:204})
-   return route.fulfill({path:file})
+   return route.fulfill({path:asset(file)})
   })
-  await page.goto('https://daily.test/')
+  await page.goto('https://daily.test/?playtest=2&seed=20814')
   await page.locator('#ready').waitFor({timeout:5000})
   assert.equal(await page.locator('#playtestLink').count(),0)
+  assert.equal(await page.locator('.devLink').count(),0)
+  assert.match(await page.textContent('#squadMap'),/Daily challenge/)
   assert.deepEqual([...modules].sort(),['js/generators/v2.js','js/rulesets/v1.js'])
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
   await page.waitForFunction(()=>document.querySelector('#gold').textContent==='222',null,{timeout:5000})
@@ -148,8 +218,8 @@ test('filesystem game',async t=>{
    requests.push(file+url.search)
    if(file==='favicon.ico')return route.fulfill({status:204})
    if(file==='js/releases.js'&&!deployed)return route.fulfill({contentType:'text/javascript',
-    body:readFileSync(file,'utf8')+'\nmanifest.rulesets.pop()'})
-   return route.fulfill({path:file})
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.pop()'})
+   return route.fulfill({path:asset(file)})
   })
   await page.goto('https://daily.test/')
   await page.click('#ready')
@@ -173,6 +243,7 @@ test('filesystem game',async t=>{
    assert.equal(game.rulesetVersion,scenario==='changed'?2:1)
   }
   assert.equal(requests.filter(file=>file==='index.html').length,scenario==='changed'?2:1)
+  assert.ok(requests.every(file=>!/^dev\/|playtest/i.test(file)))
   assert.deepEqual(errors,[])
  })
  await t.test('squad selection requires exactly two spells',async t=>{

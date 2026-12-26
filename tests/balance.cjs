@@ -80,4 +80,4 @@ if(require.main===module){
  console.log('Lives remaining (0 = defeat). One deterministic run per strategy.')
  console.table(rows)
 }
-module.exports={play}
+module.exports={play,cast}

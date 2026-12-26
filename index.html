@@ -27,7 +27,10 @@
 <body>
 <header><nav>
 <div class="brand"><i data-art="crest"></i><span data-pixel="Daily Defence"></span></div>
-<div class="tools"><span id="streak"></span>
+<div class="tools"><span id="streak" role="group">
+ <span title="Win streak"><i data-art="flame"></i><span class="streakLabel">Wins</span><span id="winStreak"></span></span>
+ <span title="Perfect defence streak"><i data-art="crest"></i><span class="streakLabel">Perfect</span><span id="perfectStreak"></span></span>
+</span>
 <button id="shareGame" aria-label="Share Daily Defence" title="Share Daily Defence" aria-haspopup="dialog">
 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="var(--gold)"><path stroke="currentColor" stroke-width="2.5" d="M18 5 5 12l13 7" fill="none"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="5" r="4"/><circle cx="18" cy="19" r="4"/></svg>
 </button>
@@ -95,6 +98,7 @@
 <dialog id="squadScreen" aria-labelledby="squadTitle">
 <div id="squadMap" class="tag"></div>
 <h2 id="squadTitle">Choose your squad</h2>
+<div id="squadStreaks"></div>
 <h3>Choose one hero</h3>
 <div id="heroChoices" class="choices"></div>
 <h3>Choose two spells</h3>
@@ -114,4 +118,5 @@
 <script src="js/input.js"></script>
 <script src="js/controller.js"></script>
 <script src="ui.js"></script>
+<script src="dev/local.js"></script>
 </body></html>

@@ -1,5 +1,5 @@
 // Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.2.0'
+const applicationVersion='0.2.1'
 const manifest={
  generators:[{version:1,from:-Infinity}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812}] // 25 December 2026 UTC

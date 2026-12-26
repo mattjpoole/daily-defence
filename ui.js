@@ -1,4 +1,10 @@
-(async()=>{
+async function startGame({
+ storage=GameStorage,planRun=Daily.plan,
+ challengeLabel=()=>'Daily challenge',
+ squadLabel=g=>g.practice?'Practice':challengeLabel(g),
+ currentDay=()=>Daily.dayAt(Date.now()),
+ clockText=()=>'Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
+}={}){
 const {icon,gold,createRenderer,landscape}=GameArt
 let rules,types,units,enemies,towers,heroes,spells,skillPaths,breakSeconds
 const {dist}=GameMap
@@ -21,8 +27,7 @@ const dialog=$('dialog'),map=$('#map'),dayNow=()=>Daily.dayAt(Date.now())
 const draw=createRenderer(map)
 $('#version').prepend('v'+applicationVersion+' · ')
 const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
-const {historyLog,saved}=GameStorage.load()
-const {playtest}=GameStorage
+const {historyLog,saved}=storage.load()
 const {gameURL,copyText,openShare,shareScreen}=Sharing
 let g,terrain,selection,hover,paused=false,speed=1,aim=null,storageOK=true
 const journal=GameplayLog.create()
@@ -34,7 +39,7 @@ const price=n=>'<span class="price">'+icon('coin')+n+'</span>'
 const button=(act,label,cls='',disabled=false)=>'<button data-action="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const typeText=i=>'<span class="'+types[i]+'">'+types[i][0].toUpperCase()+types[i].slice(1)+'</span>'
 function save(resultSaved=true){
- if(!GameStorage.save(g)||!resultSaved){
+ if(!storage.save(g)||!resultSaved){
   if(storageOK)log('save-failed')
   storageOK=false;$('#mode').textContent='Storage unavailable • session only'
  }
@@ -45,15 +50,12 @@ async function init(resume=false){
  loading=true
  if(squadScreen.open)squadScreen.close()
  $('main').inert=$('header').inert=true
- if(g&&Daily.shouldReset(g,dayNow())&&await releaseChanged()){
+ if(g&&Daily.shouldReset(g,currentDay())&&await releaseChanged()){
   location.reload()
   return false
  }
- const day=dayNow()
- // Playtests use today's map even if the daily result pins another ruleset.
- const plan=playtest?{day,generatorVersion:1,rulesetVersion:2,practice:true,
-  checkpoint:resume&&saved?.day===day&&saved.rulesetVersion===2?saved:null}
-  :Daily.plan(day,historyLog,saved,resume)
+ const day=currentDay()
+ const plan=planRun(day,historyLog,saved,resume)
  try{
   await Releases.prepare(plan)
  }catch(error){
@@ -75,7 +77,7 @@ async function init(resume=false){
   showingPreviousResult:!!previous,version:$('#version').textContent})
  terrain=landscape(g)
  $('#title').textContent=g.name
- $('#date').textContent=(playtest?'Ruleset v'+g.rulesetVersion+' playtest':'Daily challenge')+'  /  '+dateText(day)
+ $('#date').textContent=challengeLabel(g)+'  /  '+dateText(day)
  $('#sites').innerHTML=g.pads.map(([x,y],j)=>'<button aria-label="Site '+(j+1)+'" data-site="'+j+'" style="left:'+100*x/g.width+'%;top:'+100*y/g.height+'%"></button>').join('')
  render()
  if(previous)results(previous)
@@ -84,7 +86,18 @@ async function init(resume=false){
  else if(!g.squadReady)squad()
  return true
 }
-const streak=()=>Daily.streak(historyLog,dayNow())
+function streakPanel(records,result=false){
+ const card=(label,art,s)=>'<div>'+icon(art)+'<div>'+label+'<strong>'+
+  (result?s.previous+' → ':'')+s.current+'</strong><small>Best '+s.best+'</small></div></div>'
+ return '<div class="streaks">'+card('Win streak','flame',records.wins)+card('Perfect streak','crest',records.perfect)+'</div>'
+}
+function updateStreaks(){
+ const records=Daily.streaks(historyLog,dayNow())
+ $('#winStreak').textContent=records.wins.current
+ $('#perfectStreak').textContent=records.perfect.current
+ $('#streak').setAttribute('aria-label','Win streak '+records.wins.current+', perfect defence streak '+records.perfect.current)
+ $('#squadStreaks').innerHTML=g.practice?'<small>Practice · Streaks unchanged</small>':streakPanel(records)
+}
 function numbers(){
  $('#life').textContent=g.life
  $('#gold').textContent=g.gold
@@ -110,8 +123,7 @@ function updateBreak(){
  }else document.body.classList.remove('urgent')
 }
 function render(){
- $('#streak').innerHTML=icon('flame')+streak()
- $('#streak').title='Daily win streak'
+ updateStreaks()
  if(storageOK)$('#mode').textContent=g.practice?'Practice • unranked':'Daily run • first result counts'
  const fight=g.stage==='fight'
  $('#incoming').innerHTML='<span>'+(fight?'Wave '+(g.wave+1):'Up next')+'</span>'+Object.entries(g.waves[g.wave]).map(([id,n])=>button('enemy '+id,icon(id)+'×'+n,'unit')).join('')
@@ -205,7 +217,9 @@ $('#help').onclick=()=>show('How to play',`
 <p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all ${rules.lives} lives for a perfect defence.</p>`+button('close','Got it','primary'))
 $('#stats').onclick=()=>{
  const {played,wins,perfect}=Daily.totals(historyLog)
- show('Daily record','<p>'+played+' played · '+wins+' wins · '+perfect+' perfect</p><p>'+streak()+' day win streak</p><small>Saved in this browser. Practice runs are excluded.</small>'+(historyLog[g.day]?button('today','Daily result','primary'):'')+copyLogButton())
+ show('Daily record','<p>'+played+' played · '+wins+' wins · '+perfect+' perfect</p>'+streakPanel(Daily.streaks(historyLog,dayNow()))+
+  '<small>Win on consecutive UTC days to build your win streak. Keep every life to extend your perfect streak. Only the first daily result counts.</small>'+
+  (historyLog[g.day]?button('today','Daily result','primary'):'')+copyLogButton())
 }
 function skills(){
  const team=[g.hero,...Actions.equipped(g)]
@@ -227,19 +241,12 @@ function train(id){
   'card skill',!g.points||r[k]>=rules.maxRank)).join('')+button('skills','All skills','primary'))
 }
 const squadScreen=$('#squadScreen')
-if(location.protocol==='file:'&&!playtest){
- const link=document.createElement('a')
- link.id='playtestLink'
- link.href='index.html?playtest=2'
- link.textContent='Start ruleset v2 playtest'
- $('#squadTitle').after(link)
-}
 let pickedHero,pickedSpells
 function squad(){
  if(g.stage!=='build'||g.wave)return
  pickedHero=g.hero
  pickedSpells=[...(Actions.equipped(g))]
- $('#squadMap').textContent=(playtest?'Ruleset v'+g.rulesetVersion+' playtest':g.practice?'Practice':'Daily challenge')+'  /  '+g.name
+ $('#squadMap').textContent=squadLabel(g)+'  /  '+g.name
  const group=ids=>ids.map(id=>{
   const s=stats(g,id)
   const detail=s.power+' damage<span>'+(heroes.includes(id)?s.reach+' range':s.delay+'s cooldown')+'</span>'
@@ -272,6 +279,7 @@ function results(r){
  const blocks=Array.from({length:g.queues.length},(_,j)=>j<r.stars.length?r.stars[j]?'🟩':'🟨':j===r.stars.length?'🟥':'⬛').join('')
  const score='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/'+rules.lives+' lives · '+r.kills+' kills'
  show(r.life===rules.lives?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/'+g.queues.length+' waves cleared · '+r.life+' lives · '+r.kills+' kills</p>'+
+  (r.practice?'<small>Practice leaves both streaks unchanged.</small>':streakPanel(Daily.streaks(historyLog,r.day),true))+
   button('share','Share your result','primary')+button('copy','Copy result','secondary')+button('practice','Play again in practice','secondary')+copyLogButton())
  const shareButton=$('[data-action="share"]')
  const shareIcon=$('#shareGame svg').cloneNode(true)
@@ -334,17 +342,17 @@ bindInput(map,$('#field'),{
  }
 })
 function clock(){
- if(!finishing&&!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,dayNow()))init()
- $('#clock').textContent='Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
+ if(!finishing&&!dialog.open&&!shareScreen.open&&Daily.shouldReset(g,currentDay()))init()
+ $('#clock').textContent=clockText()
 }
 function syncResults(){
- Object.assign(historyLog,GameStorage.history())
+ Object.assign(historyLog,storage.history())
  if(historyLog[g.day]&&!g.practice&&!Simulation.finished(g)){
   g.practice=true
   if(squadScreen.open)$('#squadMap').textContent='Practice  /  '+g.name
   render()
   message('Daily result recorded in another tab. This run is now practice.')
- }else $('#streak').innerHTML=icon('flame')+streak()
+ }else updateStreaks()
 }
 if(!await init(true))return
 window.addEventListener('storage',e=>{if(e.key==='ddResults')syncResults()})
@@ -370,7 +378,7 @@ runGame({
   else{
    const finished=g
    finishing=true
-   const recorded=await GameStorage.finish(finished,historyLog)
+   const recorded=await storage.finish(finished,historyLog)
    finishing=false
    if(g!==finished)return
    save(recorded)
@@ -379,4 +387,4 @@ runGame({
   }
  }
 })
-})()
+}

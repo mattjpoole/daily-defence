@@ -13,7 +13,21 @@ button:hover:enabled,button.active{border-color:var(--gold);background:#333a4b}
 button:active:enabled{transform:translateY(1px)}
 button:disabled{opacity:.52;cursor:default}
 .tools button,.controls button{width:40px;height:40px;font-size:20px}
-#streak{color:var(--gold);font-weight:700;margin-right:12px;gap:6px}
+#streak{color:var(--gold);font-weight:700;margin-right:12px;gap:15px;font-variant-numeric:tabular-nums}
+#streak>span,.streaks>div{display:flex;align-items:center;gap:6px}
+#streak>span+span,.streaks>div+div strong{color:#92ebd4}
+.streakLabel{color:var(--dim);font-size:13px}
+.streaks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.streaks>div{border:1px solid var(--line);border-radius:9px;background:#131a2a;padding:9px 6px;justify-content:center;text-align:left;font-size:13px;font-weight:600}
+.streaks strong{color:var(--gold);line-height:1.2;font-variant-numeric:tabular-nums}
+.streaks small{font-size:12px}
+@media(max-width:610px){
+ #streak{flex-direction:column;align-items:flex-start;gap:1px}
+ #streak>span{gap:3px}
+ .streakLabel{display:none}
+ .streaks>div{font-size:12px;padding:6px 3px;gap:4px}
+ .streaks i{width:20px}
+}
 .summary{margin:32px 0 22px;align-items:end}
 .date,b,footer,#incoming>span,.counts>div,.tag{font:bold 12px "Segoe UI",sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
 .date{color:var(--gold);gap:8px}.date i{width:21px}
@@ -130,7 +144,6 @@ dialog textarea{height:110px}
 #squadScreen{width:min(620px,95vw);text-align:center;padding:24px 28px}
 #squadScreen::backdrop{background:#080c19cb;backdrop-filter:blur(3px)}
 #squadMap{color:var(--gold)}
-#playtestLink{display:inline-block;color:var(--gold);font-size:14px;padding:6px;text-underline-offset:3px}
 #squadTitle{font-size:29px;margin-top:3px}
 #squadScreen h3{text-align:left;font-size:15px;margin:15px 0 8px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}

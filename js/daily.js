@@ -29,19 +29,36 @@ const Daily=(()=>{
  function record(history,g){
   if(!g.practice&&['won','lost'].includes(g.stage)&&!history[g.day])history[g.day]=result(g)
  }
- function streak(history,day){
-  let i=day,n=0
-  if(!history[i]?.win)i--
-  while(history[i--]?.win)n++
-  return n
+ const perfect=r=>r.win&&r.life===(r.maxLife??10)
+ function streaks(history,day){
+  const wins={current:0,best:0,previous:0},flawless={current:0,best:0,previous:0}
+  const days=Object.keys(history).map(Number).filter(d=>Number.isSafeInteger(d)&&d<=day&&!history[d]?.practice).sort((a,b)=>a-b)
+  let last
+  for(const d of days){
+   const r=history[d]
+   if(last!==d-1)wins.current=flawless.current=0
+   if(d===day){
+    wins.previous=wins.current
+    flawless.previous=flawless.current
+   }
+   wins.current=r.win?wins.current+1:0
+   flawless.current=perfect(r)?flawless.current+1:0
+   wins.best=Math.max(wins.best,wins.current)
+   flawless.best=Math.max(flawless.best,flawless.current)
+   last=d
+  }
+  // Leave yesterday's streaks intact while today's challenge is still open.
+  if(last<day-1)wins.current=flawless.current=0
+  return {wins,perfect:flawless}
  }
+ const streak=(history,day)=>streaks(history,day).wins.current
  function totals(history){
   // All results predating maxLife used ten lives. Reading stats needs no historical code.
-  const all=Object.values(history)
-  return {played:all.length,wins:all.filter(r=>r.win).length,perfect:all.filter(r=>r.life===(r.maxLife??10)).length}
+  const all=Object.values(history).filter(r=>!r.practice)
+  return {played:all.length,wins:all.filter(r=>r.win).length,perfect:all.filter(perfect).length}
  }
  function shouldReset(g,day){
   return day!==g.day&&((g.stage==='build'&&g.wave===0)||['won','lost'].includes(g.stage))
  }
- return {dayAt,plan,create,start,result,record,streak,totals,shouldReset}
+ return {dayAt,plan,create,start,result,record,streak,streaks,totals,shouldReset}
 })()

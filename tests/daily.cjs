@@ -44,6 +44,30 @@ test('streaks include consecutive wins up to today or yesterday',()=>{
  assert.deepEqual([played,wins,perfect],[3,3,1])
 })
 
+test('ranked days track independent win and perfect streaks including legacy lives',()=>{
+ const perfect={win:true,life:10},leak={win:true,life:8}
+ const history={11:{win:true,life:7,maxLife:7},10:perfect,12:leak,13:perfect,14:{win:false,life:0},16:perfect}
+ function check(day,expected){
+  const {wins,perfect}=Daily.streaks(JSON.parse(JSON.stringify(history)),day)
+  assert.deepEqual([wins.current,wins.best,perfect.current,perfect.best],expected)
+ }
+ check(9,[0,0,0,0])
+ check(11,[2,2,2,2])
+ check(12,[3,3,0,2])
+ assert.equal(Daily.streaks(history,12).perfect.previous,2)
+ check(13,[4,4,1,2])
+ check(14,[0,4,0,2])
+ check(17,[1,4,1,2])
+ check(18,[0,4,0,2])
+ history[18]=perfect
+ check(18,[1,4,1,2])
+ history[19]={...perfect,practice:true}
+ check(19,[1,4,1,2])
+ assert.equal(Daily.totals(history).played,7)
+ Daily.record(history,{...perfect,day:14,stage:'won',practice:true})
+ check(14,[0,4,0,2])
+})
+
 test('stale checkpoints and later finishes preserve the first result and earlier days',async()=>{
  const localStorage={ddResults:JSON.stringify({[saved.day-1]:{win:true}})}
  const source=require('node:fs').readFileSync('js/storage.js','utf8')

@@ -16,19 +16,23 @@ Survive with at least one life to win. A perfect defence keeps all ten. Green sq
 
 ## Daily format
 
-Every player gets the same date-seeded road, sites and enemy order. Take as long as you like to plan wave one. Each later wave starts automatically after 15 seconds, including while choosing skills or reading enemy details. The timer stays at normal speed even during 2× play. Send a wave early when ready, or pause to freeze the countdown. All combat upgrades reset each day. Only the first result counts toward the win streak. Practice replays leave that result intact.
+Every player gets the same date-seeded road, sites and enemy order. Take as long as you like to plan wave one. Each later wave starts automatically after 15 seconds, including while choosing skills or reading enemy details. The timer stays at normal speed even during 2× play. Send a wave early when ready, or pause to freeze the countdown. All combat upgrades reset each day.
+
+Only the first result each UTC day counts. A victory extends the **win streak**. Keeping every life also extends the **perfect streak**. A win with leaks resets only the perfect streak. A defeat or missed UTC day resets both. Yesterday's streaks stay visible while today's run is unfinished. Statistics shows current and best streaks from the daily results saved in this browser. Practice and playtests leave those records intact.
 
 The game uses the device clock and browser local storage. Saves and records are local to the browser and origin. Some browsers restrict storage for local files. There is no server-side score verification or account sync.
 
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, currently `0.2.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application uses a manually assigned semantic version in `js/releases.js`, currently `0.2.1`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
 The browser requests the selected pair in parallel and reuses loaded scripts for the life of the tab. The Node simulator reads each file synchronously on first use. In the simulator, `Simulation.createGame(day)` follows the schedule and `Simulation.createGame(day, 1, 1)` explicitly selects the original pair.
 
-Open `index.html` from disk and choose **Start ruleset v2 playtest** below **Choose your squad**, or open [playtest-v2.html](playtest-v2.html) directly. The squad screen confirms **Ruleset v2 playtest**. This unranked run uses today's v1 map and a separate `ddPlaytestV2` checkpoint, leaving daily saves and results untouched. Open `index.html` normally to return to daily play.
+Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local squad screen or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to the latest listed versions, including any undated candidates. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
+
+[playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
 
 New challenges use generator v1 and ruleset v2 from 25 December 2026 UTC (day 20812). Earlier days use ruleset v1. Saves and results from before the switch keep their original versions, including those created earlier on release day. The simulator can select v2 explicitly with `Simulation.createGame(day, 1, 2)`.
 
@@ -104,6 +108,18 @@ Run `node tests/balance.cjs 7` for today and the next six UTC days. The optional
 
 The report flags days when every strategy loses or every strategy keeps all ten lives. Use these as prompts for manual playtesting. The scores do not estimate human win rates.
 
+### Comparing tower placement
+
+Run `node tests/placement.cjs 365 mage` for 365 maps beginning 25 December 2026. Use `knight` or `ranger` to change the hero. An optional third argument saves the daily results as JSON. This experiment pins generator v1 and ruleset v2 and runs separately from deployment checks.
+
+For the Garrison and Archer opening, run `node tests/placement.cjs 365 mage results.json fort-first` to put the Garrison nearer the entrance. Replace `fort-first` with `archer` to reverse their positions. Both buy the Garrison first. The original `spire` control starts with the Garrison and Arcane tower and places the Archer at site 4, preserving the final mix of tower types.
+
+Run `node tests/placement.cjs 30 mage squads.json factors` to compare all three heroes, all three spell pairs, hero sites 3 and 6, and three opening pairs on each map. This mode tests all heroes regardless of the hero argument. Towers always occupy the same four left-side sites. Changing the opening also changes which tower occupies the third purchase site, preserving the intended final mix of one Garrison, one Archer and two Arcane towers.
+
+The hero stays at site 3 (one-based) on the left and takes two Power ranks, then two Haste ranks. All builds buy the same tower types at shared sites. They fill their allowed sites in order, then buy level two everywhere before level three. The simulator checks purchases and spells 30 times per combat second, including during waves.
+
+Compare four left-side towers, seven towers across the map, and seven towers capped at level two. Each runs with spells withheld and with the mixed strategy's cluster targeting for Quake and Meteor. The report counts wins, perfect defences and completed build orders (`maxed`), and averages lives, towers and upgrades. These comparisons measure specific purchase orders with fast reactions. Other placements and spell timing can change the outcome.
+
 ### What makes the mixed strategy effective?
 
 Run `node tests/mixed.cjs 2026-12-25 30` for the 30 UTC challenges ending 23 January 2027. The optional third argument is a file path for raw JSON results. This longer experiment uses up to six worker threads and runs separately from the deployment checks.
@@ -130,8 +146,10 @@ Withholding a spell keeps its slot and assigned skill points. Replacing it with 
 
 Cloudflare Workers Builds runs `node --test game.test.cjs` before deploying from `main`. A nonzero exit stops the build before `npx wrangler deploy`. Both commands are configured in the Worker's production build settings. Running Wrangler directly bypasses this check.
 
-Wrangler's [custom build command](https://developers.cloudflare.com/workers/wrangler/custom-builds/) runs `node scripts/version.cjs`. In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), `WORKERS_CI=1` enables stamping the checkout's HTML with the UTC build time and the first seven characters of `WORKERS_CI_COMMIT_SHA`. For example, `v2026.12.24.184512 · abcdef0` was built at 18:45:12 UTC. Compare the suffix with `git rev-parse --short=7 HEAD`. Rebuilding a commit updates the timestamp and keeps the same suffix. No version commit is created. Files opened directly and builds outside Workers Builds display **Local build**.
+Wrangler's [custom build command](https://developers.cloudflare.com/workers/wrangler/custom-builds/) runs `node scripts/version.cjs`. In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), `WORKERS_CI=1` stamps the generated `dist/index.html` with the UTC build time and the first seven characters of `WORKERS_CI_COMMIT_SHA`. For example, `v2026.12.24.184512 · abcdef0` was built at 18:45:12 UTC. Compare the suffix with `git rev-parse --short=7 HEAD`. Rebuilding a commit updates the timestamp and keeps the same suffix. No version commit is created. Files opened directly and builds outside Workers Builds display **Local build**.
 
-The static asset directory in `wrangler.jsonc` is the project root. Only the files listed in `.assetsignore` are published, including the browser icon (`crest.png`) and link preview (`share.png`). When the game needs a new browser asset, add an explicit exception there and check it loads on the deployed site.
+Wrangler serves only `dist/`. Run `node scripts/version.cjs` locally to inspect the same production assets without deploying. The build copies literal file exceptions from `.assetsignore`, including the browser icon (`crest.png`) and link preview (`share.png`), and replaces the local entry script with a direct call to `startGame()`. Add an explicit file exception for each new public asset. The build copies the allowlist into the output as a second check.
+
+Keep `dev/`, `playtest.html` and `playtest-v2.html` in Git. They are local tools and must stay out of the asset list. The repository's `index.html` runs directly from disk with these tools. The generated site contains no picker, version overrides or playtest storage code. Git ignores `dist/`.
 
 The wildcard build watch path includes `js/`, `tests/` and `scripts/` unless excluded. Build watch paths are configured separately from the published asset list. Keep tests, fixtures and build scripts out of the published assets.

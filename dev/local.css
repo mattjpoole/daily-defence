@@ -1,0 +1,2 @@
+.devLink{display:inline-block;color:var(--gold);font-size:14px;padding:6px;text-underline-offset:3px}
+.playtest [data-action="today"]{display:none}

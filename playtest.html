@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a playtest seed · Daily Defence</title>
+<link rel="icon" href="crest.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dev/local.css">
+<style>
+ body{min-height:100svh;display:grid;place-items:center;padding:18px}
+ form{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,5vw,30px)}
+ img{float:right;width:48px;image-rendering:pixelated}
+ h1{font-size:27px}
+ label{display:block;min-width:0;font-weight:600;margin-top:18px}
+ input,select{display:block;width:100%;min-width:0;background:#101421;color:white;font:inherit;border:1px solid #495574;border-radius:8px;padding:10px;margin-top:7px}
+ .versions,.days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .days{grid-template-columns:1fr 2fr 1fr;margin-top:10px}
+ .days button{height:36px;font-size:14px}
+ .primary{width:100%;margin:22px 0 14px}
+ small{display:block;color:var(--dim);line-height:1.5}
+ .devLink{display:block;text-align:center;margin-top:10px}
+</style>
+<form action="index.html" method="get">
+ <img src="crest.png" alt="">
+ <div class="tag gold">Daily Defence · Local</div>
+ <h1>Playtest a seed</h1>
+ <label>Seed<input name="seed" type="number" required min="-719162" max="2932896" step="1"></label>
+ <label>UTC date<input id="dateInput" type="date" required min="0001-01-01" max="9999-12-31"></label>
+ <div class="days">
+  <button type="button" id="prev" aria-label="Previous seed">−1</button>
+  <button type="button" id="today">Today</button>
+  <button type="button" id="next" aria-label="Next seed">+1</button>
+ </div>
+ <div class="versions">
+  <label>Generator<select name="generator"></select></label>
+  <label>Ruleset<select name="playtest"></select></label>
+ </div>
+ <button class="primary">Open playtest ▶</button>
+ <small>Unranked. Each seed and version combination has its own local save. Your daily result and streaks stay unchanged.</small>
+ <a href="index.html" class="devLink">Return to daily game</a>
+</form>
+<script src="js/releases.js"></script>
+<script>
+ const form=document.querySelector('form')
+ const {seed,dateInput,generator,playtest}=form.elements
+ const dayLength=86400000
+ function setDay(day){
+  seed.value=day
+  dateInput.valueAsNumber=day*dayLength
+ }
+ seed.oninput=()=>dateInput.valueAsNumber=seed.validity.valid?seed.valueAsNumber*dayLength:NaN
+ dateInput.oninput=()=>seed.valueAsNumber=dateInput.valueAsNumber/dayLength
+ document.querySelector('#prev').onclick=()=>{if(seed.validity.valid) setDay(Math.max(+seed.min,seed.valueAsNumber-1))}
+ document.querySelector('#next').onclick=()=>{if(seed.validity.valid) setDay(Math.min(+seed.max,seed.valueAsNumber+1))}
+ document.querySelector('#today').onclick=()=>setDay(Math.floor(Date.now()/dayLength))
+ for(const [select,entries] of [[generator,manifest.generators],[playtest,manifest.rulesets]]){
+  for(const {version} of entries)select.add(new Option('v'+version,version))
+  select.selectedIndex=entries.length-1
+ }
+ setDay(Math.floor(Date.now()/dayLength))
+</script>
+</html>
