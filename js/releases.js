@@ -1,8 +1,13 @@
 // Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.2.1'
+const applicationVersion='0.3.0'
+const battlefieldRelease=20813 // 26 December 2026 UTC
 const manifest={
- generators:[{version:1,from:-Infinity}],
- rulesets:[{version:1,from:-Infinity},{version:2,from:20812}] // 25 December 2026 UTC
+ generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
+  'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
+  'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
+ ],browserDependencies:['js/terrain/marshlands.js']}],
+ rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
+  {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}}]
 }
 
 // A hosted tab can check a fresh copy in isolation without running new code
@@ -21,14 +26,17 @@ function createReleases({load,read},schedule=manifest){
   return value
  }
  function registry(kind,entries){
-  const files=new Map(),loaded=new Map(),pending=new Map()
+  const files=new Map(),loaded=new Map(),pending=new Map(),definitions=new Map()
   if(entries[0]?.version!==1||entries[0].from!==-Infinity)throw new Error('Expected '+kind+' v1 as the baseline')
   for(const [i,{version,from}] of entries.entries()){
    if(!Number.isSafeInteger(version)||version<1)throw new Error('Invalid '+kind+' version')
    if(files.has(version))throw new Error('Duplicate '+kind+' version')
    const candidate=from===null&&i===entries.length-1
    if(i&&!candidate&&(!Number.isSafeInteger(from)||from<=entries[i-1].from))throw new Error(kind+' dates must increase')
-   files.set(version,'js/'+kind+'s/v'+version+'.js')
+   const {base,rules,dependencies=[],browserDependencies=[]}=entries[i]
+   if(base!==undefined&&(kind!=='ruleset'||!files.has(base)))throw new Error('Invalid ruleset base')
+   const path=base===undefined?'js/'+kind+'s/v'+version+'.js':files.get(base).path
+   files.set(version,{path,dependencies:read?dependencies:[...dependencies,...browserDependencies],base,rules})
   }
   function versionForDay(day){
    if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
@@ -36,29 +44,61 @@ function createReleases({load,read},schedule=manifest){
   }
   function file(version){
    if(!files.has(version))throw new UnsupportedVersionError('Unsupported '+kind+' version: '+version)
-   return files.get(version)
+   return files.get(version).path
   }
   function register(version,value){
    file(version)
    if(loaded.has(version))throw new Error('Duplicate '+kind+' registration')
    if(kind==='ruleset'){
     const config={...value,version}
+    definitions.set(version,config)
     value={...config,combat:config.combat(config),actions:config.actions(config)}
    }
    loaded.set(version,freeze(value))
   }
+  const dependenciesRead=new Set()
   function get(version){
    const path=file(version)
+   // A balance-only revision can reuse an earlier version's factories.
+   // Rebuild both closures so actions and combat share the new settings.
+   const {base,rules}=files.get(version)
+   if(!loaded.has(version)&&base!==undefined){
+    const original=get(base)
+    register(version,{...definitions.get(base),rules:{...original.rules,...rules}})
+   }
    // The Node simulator can read synchronously. Browsers await ensure before play.
-   if(!loaded.has(version))read?.(path)
+   if(!loaded.has(version)&&read){
+    for(const dependency of files.get(version).dependencies){
+     if(dependenciesRead.has(dependency))continue
+     read(dependency)
+     dependenciesRead.add(dependency)
+    }
+    read(path)
+   }
    if(!loaded.has(version))throw new Error('Missing registration for '+path)
    return loaded.get(version)
+  }
+  const scripts=new Map()
+  function script(path){
+   if(!scripts.has(path))scripts.set(path,load(path).catch(error=>{scripts.delete(path);throw error}))
+   return scripts.get(path)
   }
   async function ensure(version){
    if(loaded.has(version))return
    const path=file(version)
    if(!pending.has(version)){
-    pending.set(version,load(path).then(()=>get(version)).finally(()=>pending.delete(version)))
+    async function prepare(){
+     const {base}=files.get(version)
+     if(base!==undefined){
+      await ensure(base)
+      get(version)
+      return
+     }
+     for(const dependency of files.get(version).dependencies)await script(dependency)
+     await load(path)
+     get(version)
+    }
+    pending.set(version,prepare().finally(()=>pending.delete(version)))
    }
    await pending.get(version)
   }
@@ -68,8 +108,9 @@ function createReleases({load,read},schedule=manifest){
  const generators=registry('generator',schedule.generators)
  const rulesets=registry('ruleset',schedule.rulesets)
  rulesets.forGame=g=>rulesets.get(g.rulesetVersion??1)
- async function prepare({generatorVersion,rulesetVersion}){
+ async function prepare({day,generatorVersion,rulesetVersion,options}){
   await Promise.all([generators.ensure(generatorVersion),rulesets.ensure(rulesetVersion)])
+  if(day!==undefined)await generators.get(generatorVersion).prepare?.(day,options)
  }
  return {generators,rulesets,prepare,UnsupportedVersionError}
 }

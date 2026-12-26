@@ -6,8 +6,8 @@ function dispatch(group,names){
  return api
 }
 const Simulation={
- createGame(day,generatorVersion,rulesetVersion=GameConfig.versionForDay(day)){
-  const map=GameMap.daily(day,generatorVersion)
+ createGame(day,generatorVersion,rulesetVersion=GameConfig.versionForDay(day),options){
+  const map=GameMap.daily(day,generatorVersion,options)
   const {initial}=GameConfig.get(rulesetVersion).combat
   return {...map,day,rulesetVersion,...initial(map)}
  },

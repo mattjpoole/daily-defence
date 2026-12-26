@@ -5,6 +5,7 @@ const GameplayLog=(()=>{
   if(!g)return null
   return {day:g.day,generatorVersion:g.generatorVersion??1,rulesetVersion:g.rulesetVersion??1,map:g.name,practice:!!g.practice,wave:g.wave+1,stage:g.stage,
    time:Math.round(g.time*100)/100,gold:g.gold,life:g.life,kills:g.kills,points:g.points,
+   ...(g.encounter?{encounter:g.encounter,edge:g.entrances[0].edge,biome:g.biome,family:g.family}:{}),
    selection,hero:g.hero,heroSite:g.spot,
    towers:g.pads.map((_,site)=>{
     const t=g.buildings[site]

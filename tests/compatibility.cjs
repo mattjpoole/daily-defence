@@ -87,6 +87,38 @@ function checkSchedule(schedule){
  }
 }
 test('scheduled pairs support both sides of each generator and ruleset cutoff',()=>checkSchedule(manifest))
+test('battlefield release switches both versions and preserves same-day saves and practice',()=>{
+ const day=Date.UTC(2026,11,26)/86400000
+ const {Daily}=engine()
+ const fresh=Daily.plan(day,{},null,false)
+ assert.deepEqual([fresh.generatorVersion,fresh.rulesetVersion],[2,3])
+ const old={day,generatorVersion:1,rulesetVersion:2}
+ for(const plan of [Daily.plan(day,{},old,true),Daily.plan(day,{[day]:old},null,false)]){
+  assert.deepEqual([plan.generatorVersion,plan.rulesetVersion],[1,2])
+ }
+})
+
+test('the v2 daily rotation preserves geography, encounters, queues and scenery',()=>{
+ const {GameMap}=engine()
+ const hash=createHash('sha256'),pairs=new Set()
+ for(let day=20813;day<20877;day++){
+  const g=GameMap.daily(day,2)
+  pairs.add(g.family+'/'+g.encounter)
+  if(g.encounter==='mixed')assert.equal(g.encounterName,null)
+  else assert.equal(g.queues[0][0],g.encounter==='flood'?'wolf':'guard')
+  if(g.biome==='woodland'){
+   assert.equal(g.encounter,'mixed')
+   assert.deepEqual(g.queues,GameMap.daily(day,1).queues)
+  }
+  for(const [x,y] of g.pads)assert.ok(g.route.slice(1).some(([u,v],i)=>{
+   const [a,b]=g.route[i]
+   return Math.hypot(Math.max(0,Math.min(a,u)-x,x-Math.max(a,u)),Math.max(0,Math.min(b,v)-y,y-Math.max(b,v)))<=82
+  }))
+  hash.update(JSON.stringify([g,g.random(),g.random()]))
+ }
+ assert.equal(pairs.size,10)
+ assert.equal(hash.digest('hex'),'87f4fdcde666d469297f7036ef9b474f9c4c381c3f283b3d6dd2f3debec6c0cf')
+})
 test('a trial v2 cutoff selects the real rules without changing the deployed schedule',()=>{
  checkSchedule({generators:[manifest.generators[0]],rulesets:[manifest.rulesets[0],{version:2,from:20820}]})
 })

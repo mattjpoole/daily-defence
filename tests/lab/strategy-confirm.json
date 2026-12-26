@@ -1,0 +1,9 @@
+{
+ "first":20868,
+ "count":24,
+ "encounters":["seeded"],
+ "variants":{
+  "resistReach":{"rules":{"resistance":0.4,"levelReach":0}},
+  "halfReach":{"rules":{"resistance":0.4,"levelReach":3}}
+ }
+}

@@ -11,8 +11,8 @@ const Daily=(()=>{
   return {day,generatorVersion,rulesetVersion,practice,checkpoint:restore?saved:null,
    previous:resume&&practice&&!restore?history[day]:null}
  }
- function create({day,generatorVersion,rulesetVersion,practice,checkpoint,previous}){
-  const game=Simulation.createGame(day,generatorVersion,rulesetVersion)
+ function create({day,generatorVersion,rulesetVersion,practice,checkpoint,previous,options}){
+  const game=Simulation.createGame(day,generatorVersion,rulesetVersion,options)
   if(checkpoint){
    Object.assign(game,checkpoint,{generatorVersion,rulesetVersion})
    // JSON cannot preserve shared references. Older checkpoints only have route.

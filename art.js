@@ -510,14 +510,9 @@ function paintScene(trees,actors){
  }
  while(i<trees.length)trees[i++].paint()
 }
-function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random}){
- // One terrain pixel is about the same size as a tower pixel on desktop.
- const scale=1.35,w=Math.round(width*scale),h=Math.round(height*scale)
- const grid=p=>p.map(n=>Math.round(n*scale))
- const roads=routes.map(route=>route.map(grid)),pads=sites.map(grid)
- const flags=entrances.map(entry=>grid(entry.flag))
- const el=canvas(w,h);c=el.getContext('2d')
- const rand=n=>Math.floor(random()*n)
+const terrainPainters=new Map()
+function registerTerrain(kind,paint){terrainPainters.set(kind,paint)}
+function woodland({w,h,scale,terrain,rand,road,distance,pads,flags,cx,cy}){
  box(0,0,w,h,'#82bd4c')
  for(let j=0;j<1800;j++)oval(rand(w),rand(h),3+rand(10),2+rand(5),['#8bc451','#77b547','#85be49'][rand(3)])
  for(let j=0;j<4200;j++){
@@ -534,26 +529,7 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
   ;['#56883a','#b59153','#256b93','#289fcd','#44c4da'].forEach((color,j)=>box(x-20+j*2,y,41-j*4,1,color))
   box(x-15+rand(24),y,rand(6)+2,1,y%5?'#62d8df':'#cbf9ee')
  }
- function road(r,dy,color){
-  for(const route of roads)route.forEach(([x,y],j)=>{
-   oval(x,y+dy,r,r,color)
-   if(j){
-    const [a,b]=route[j-1]
-    if(a===x)box(x-r,Math.min(y,b)+dy,2*r+1,Math.abs(y-b),color)
-    else box(Math.min(x,a),y+dy-r,Math.abs(x-a),2*r+1,color)
-   }
-  })
- }
  road(17,1,'#639638');road(15,1,'#ae743e');road(14,0,'#d99954');road(12,0,'#f1c277')
- function distance(x,y){
-  let d=Infinity
-  for(const route of roads)for(let j=1;j<route.length;j++){
-   let [a,b]=route[j-1],[u,v]=route[j]
-   d=Math.min(d,Math.hypot(Math.max(0,Math.min(a,u)-x,x-Math.max(a,u)),Math.max(0,Math.min(b,v)-y,y-Math.max(b,v))))
-  }
-  return d
- }
- const [cx,cy]=grid(keep)
  const objects=[]
  for(let j=0;j<6500;j++){
   let x=rand(w),y=rand(h),d=distance(x,y)
@@ -576,7 +552,7 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
  }
  const trees=objects.sort((a,b)=>a[1]-b[1]).map(([x,y])=>({x,y:y+8,size:8+rand(6)}))
  const pines=new Map()
- el.trees=trees.map(({x,y,size})=>{
+ const forest=trees.map(({x,y,size})=>{
   if(!pines.has(size))pines.set(size,scenery(29,34,()=>tree(14,29,size)))
   const image=pines.get(size)
   return {depth:y/scale,paint:()=>c.drawImage(image,(x-14)/scale,(y-29)/scale,29/scale,34/scale)}
@@ -596,6 +572,37 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
   const row=Math.round(y*scale)
   bridge(river(row),row)
  }
+ return forest
+}
+function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random}){
+ // One terrain pixel is about the same size as a tower pixel on desktop.
+ const scale=1.35,w=Math.round(width*scale),h=Math.round(height*scale)
+ const grid=p=>p.map(n=>Math.round(n*scale))
+ const roads=routes.map(route=>route.map(grid)),pads=sites.map(grid)
+ const flags=entrances.map(entry=>grid(entry.flag))
+ const el=canvas(w,h);c=el.getContext('2d')
+ const rand=n=>Math.floor(random()*n)
+ function road(r,dy,color){
+  for(const route of roads)route.forEach(([x,y],j)=>{
+   oval(x,y+dy,r,r,color)
+   if(j){
+    const [a,b]=route[j-1]
+    if(a===x)box(x-r,Math.min(y,b)+dy,2*r+1,Math.abs(y-b),color)
+    else box(Math.min(x,a),y+dy-r,Math.abs(x-a),2*r+1,color)
+   }
+  })
+ }
+ function distance(x,y){
+  let d=Infinity
+  for(const route of roads)for(let j=1;j<route.length;j++){
+   let [a,b]=route[j-1],[u,v]=route[j]
+   d=Math.min(d,Math.hypot(Math.max(0,Math.min(a,u)-x,x-Math.max(a,u)),Math.max(0,Math.min(b,v)-y,y-Math.max(b,v))))
+  }
+  return d
+ }
+ const [cx,cy]=grid(keep)
+ const paint=terrainPainters.get(terrain.kind)??woodland
+ el.trees=paint({w,h,scale,grid,terrain,rand,box,oval,road,distance,pads,flags,cx,cy})??[]
  for(const [x,y] of flags)flag(x,y-31,red)
  oval(cx,cy+8,22,8,'#567537')
  c.save();c.translate(cx,cy);turret(0,-4,'keep');flag(-2,-39,blue);turret(-8,5,'keep');turret(7,5,'keep');oval(0,1,5,6,ink);box(-5,0,11,7,ink);c.restore()
@@ -922,5 +929,5 @@ function draw(g,terrain,selection,hover,aim){
 
  return draw
 }
-return {createRenderer,landscape,icon,gold,paintScene}
+return {createRenderer,landscape,registerTerrain,icon,gold,paintScene}
 })()

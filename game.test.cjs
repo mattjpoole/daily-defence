@@ -7,6 +7,8 @@ const {options,factors}=require('./tests/mixed.cjs')
 require('./tests/actions.cjs')
 require('./tests/daily.cjs')
 require('./tests/generator.cjs')
+require('./tests/marshlands.cjs')
+require('./tests/lab/checks.cjs')
 require('./tests/rulesets.cjs')
 require('./tests/releases.cjs')
 require('./tests/compatibility.cjs')
@@ -303,12 +305,14 @@ test('every game script is present and explicitly included in the Worker assets'
   const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1])
   assert.ok(scripts.includes('ui.js'))
   const {manifest,Releases}=require('./tests/engine.cjs')
-  for(const [kind,entries] of Object.entries(manifest))for(const {version} of entries){
-    const path=Releases[kind].file(version)
-    assert.ok(!scripts.includes(path),'Versioned scripts must load on demand')
-    scripts.push(path)
+  const lazy=new Set()
+  for(const [kind,entries] of Object.entries(manifest))for(const {version,dependencies=[],browserDependencies=[]} of entries){
+    for(const path of [Releases[kind].file(version),...dependencies,...browserDependencies]){
+      assert.ok(!scripts.includes(path),'Versioned scripts must load on demand')
+      lazy.add(path)
+    }
   }
-  for(const file of scripts){
+  for(const file of [...scripts,...lazy]){
     assert.ok(paths.includes('!/'+file),file+' missing from .assetsignore')
     assert.ok(readFileSync(file,'utf8').length>0)
   }

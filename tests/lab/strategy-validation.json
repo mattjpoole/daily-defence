@@ -1,0 +1,12 @@
+{
+ "first":20844,
+ "count":24,
+ "encounters":["seeded"],
+ "variants":{
+  "reach":{"rules":{"levelReach":0}},
+  "resistReach":{"rules":{"resistance":0.4,"levelReach":0}},
+  "mageReach":{"rules":{"levelReach":0},"units":{"mage":{"power":21}}},
+  "combined":{"rules":{"resistance":0.4,"levelReach":0},"units":{"mage":{"power":21}}},
+  "arcane":{"rules":{"resistance":0.4,"levelReach":0},"units":{"mage":{"power":21},"spire":{"power":25}}}
+ }
+}

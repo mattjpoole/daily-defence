@@ -95,18 +95,30 @@
 </div>
 <small id="shareStatus" role="status"></small>
 </dialog>
-<dialog id="squadScreen" aria-labelledby="squadTitle">
-<div id="squadMap" class="tag"></div>
-<h2 id="squadTitle">Choose your squad</h2>
+<dialog id="briefing" aria-labelledby="battlefield">
+<img id="biomeArt" width="300" height="100" alt="">
+<div id="briefingBody">
+<div id="squadMap">
+ <div id="biomeLabel" class="tag"></div>
+ <h2 id="battlefield"></h2>
+ <p id="biomeDescription"></p>
+ <div id="encounter" hidden><span id="encounterArt"></span><div><b>Encounter</b><div id="encounterTitle"></div></div></div>
+</div>
 <div id="squadStreaks"></div>
-<h3>Choose one hero</h3>
-<div id="heroChoices" class="choices"></div>
-<h3>Choose two spells</h3>
-<div id="spellChoices" class="choices"></div>
+<button class="primary" id="chooseSquad" autofocus>Choose your squad ▶</button>
+</div>
+</dialog>
+<dialog id="squadScreen" aria-labelledby="squadTitle">
+<h2 id="squadTitle">Choose your squad</h2>
+<div id="squadInstructions"></div>
+<div id="heroChoices" class="choices" role="group" aria-label="Hero"></div>
+<div id="spellChoices" class="choices" role="group" aria-label="Spells"></div>
 <div id="squadHint" aria-live="polite"></div>
 <button class="primary" id="ready">Prepare defence ▶</button>
+<button id="backToBriefing" class="link">‹ Back to briefing</button>
 </dialog>
 <script src="js/releases.js"></script>
+<script src="dev/catalog.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/engine/maps.js"></script>
 <script src="game.js"></script>

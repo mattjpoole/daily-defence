@@ -6,6 +6,8 @@
 !/game.js
 !/ui.js
 !/crest.png
+!/marshlands.png
+!/woodland.png
 !/share.png
 !/js/
 /js/*
@@ -17,6 +19,17 @@
 !/js/generators/
 /js/generators/*
 !/js/generators/v1.js
+!/js/generators/v2.js
+!/js/generators/v2/
+/js/generators/v2/*
+!/js/generators/v2/causeway.js
+!/js/generators/v2/long-road.js
+!/js/generators/v2/choke.js
+!/js/generators/v2/encounters.js
+!/js/generators/v2/marshlands.js
+!/js/terrain/
+/js/terrain/*
+!/js/terrain/marshlands.js
 !/js/rulesets/
 /js/rulesets/*
 !/js/rulesets/v1.js

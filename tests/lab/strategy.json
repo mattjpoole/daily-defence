@@ -1,0 +1,15 @@
+{
+ "first":20820,
+ "count":24,
+ "encounters":["seeded"],
+ "variants":{
+  "resist":{"rules":{"resistance":0.4}},
+  "specialise":{"rules":{"weakness":1.8,"resistance":0.4}},
+  "hold":{"rules":{"holdSeconds":2}},
+  "rest":{"rules":{"soldierRest":1}},
+  "mage":{"units":{"mage":{"power":21}}},
+  "haste":{"rules":{"hasteReduction":0.18}},
+  "early":{"rules":{"healthBonus":{"0":0.45,"1":0.55,"2":0.6,"4":0.48}}},
+  "reach":{"rules":{"levelReach":0}}
+ }
+}

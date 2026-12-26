@@ -1,7 +1,7 @@
 async function startGame({
  storage=GameStorage,planRun=Daily.plan,
  challengeLabel=()=>'Daily challenge',
- squadLabel=g=>g.practice?'Practice':challengeLabel(g),
+ briefingLabel,
  currentDay=()=>Daily.dayAt(Date.now()),
  clockText=()=>'Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }={}){
@@ -49,6 +49,7 @@ async function init(resume=false){
  if(loading)return false
  loading=true
  if(squadScreen.open)squadScreen.close()
+ if(briefing.open)briefing.close()
  $('main').inert=$('header').inert=true
  if(g&&Daily.shouldReset(g,currentDay())&&await releaseChanged()){
   location.reload()
@@ -83,7 +84,7 @@ async function init(resume=false){
  if(previous)results(previous)
  else if(g.stage==='fight'||betweenWaves(g))pause()
  else if(Simulation.finished(g))results(Daily.result(g))
- else if(!g.squadReady)squad()
+ else if(!g.squadReady)squad(true)
  return true
 }
 function streakPanel(records,result=false){
@@ -96,7 +97,9 @@ function updateStreaks(){
  $('#winStreak').textContent=records.wins.current
  $('#perfectStreak').textContent=records.perfect.current
  $('#streak').setAttribute('aria-label','Win streak '+records.wins.current+', perfect defence streak '+records.perfect.current)
- $('#squadStreaks').innerHTML=g.practice?'<small>Practice · Streaks unchanged</small>':streakPanel(records)
+ $('#squadStreaks').innerHTML=g.practice?'<small>Practice · Streaks unchanged</small>':
+  '<span>'+icon('flame')+'Win streak <strong>'+records.wins.current+'</strong></span>'+
+  '<span>'+icon('crest')+'Perfect streak <strong>'+records.perfect.current+'</strong></span>'
 }
 function numbers(){
  $('#life').textContent=g.life
@@ -240,23 +243,49 @@ function train(id){
   icon(name.toLowerCase())+'<div>'+name+'<small>'+(k?rules.hasteReduction*100+'% shorter cooldown':'+'+rules.powerBonus*100+'% base damage')+'</small></div><span class="rank">'+r[k]+'/'+rules.maxRank+'</span>',
   'card skill',!g.points||r[k]>=rules.maxRank)).join('')+button('skills','All skills','primary'))
 }
-const squadScreen=$('#squadScreen')
+const squadScreen=$('#squadScreen'),briefing=$('#briefing')
+const biomes={
+ marshlands:{name:'Marshlands',description:'Narrow causeways link the islands of the marsh. At high water, only the tops of the reeds mark the old paths between them.'},
+ woodland:{name:'Woodland',description:'The timber road winds through stands of pine and oak. In the clearings, sunlight catches the red flags of the keep.'}
+}
+function showBriefing(){
+ const id=g.biome??'woodland',biome=biomes[id]
+ briefing.dataset.biome=id
+ $('#biomeArt').src=id+'.png'
+ const date=new Date(g.day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
+ $('#biomeLabel').textContent=briefingLabel?briefingLabel(g):biome.name+' · '+date
+ $('#battlefield').textContent=g.name
+ $('#biomeDescription').textContent=biome.description
+ $('#encounter').hidden=!g.encounterName
+ $('#encounterTitle').textContent=g.encounterName||''
+ $('#encounterArt').innerHTML=g.encounterName?icon(g.queues[0][0]):''
+ briefing.showModal()
+}
+briefing.oncancel=e=>{if(!g.squadReady)e.preventDefault()}
+$('#chooseSquad').onclick=()=>{
+ briefing.close()
+ squadScreen.showModal()
+}
+$('#backToBriefing').onclick=()=>{
+ squadScreen.close()
+ showBriefing()
+}
 let pickedHero,pickedSpells
-function squad(){
+function squad(startWithBriefing=false){
  if(g.stage!=='build'||g.wave)return
  pickedHero=g.hero
  pickedSpells=[...(Actions.equipped(g))]
- $('#squadMap').textContent=squadLabel(g)+'  /  '+g.name
+ $('#squadInstructions').textContent=rules.spellSlots===2?'One hero and two spells':'One hero and '+rules.spellSlots+' spell'+(rules.spellSlots===1?'':'s')
  const group=ids=>ids.map(id=>{
   const s=stats(g,id)
   const detail=s.power+' damage<span>'+(heroes.includes(id)?s.reach+' range':s.delay+'s cooldown')+'</span>'
   return '<button data-action="pick '+id+'">'+icon(id)+'<span>'+s.name+'</span>'+typeText(s.type)+'<small>'+detail+'</small></button>'
  }).join('')
  $('#heroChoices').innerHTML=group(heroes)
- $('#spellChoices').previousElementSibling.textContent=rules.spellSlots===2?'Choose two spells':'Choose '+rules.spellSlots+' spell'+(rules.spellSlots===1?'':'s')
  $('#spellChoices').innerHTML=group(spells)
  updatePicks()
- squadScreen.showModal()
+ if(startWithBriefing)showBriefing()
+ else squadScreen.showModal()
 }
 function updatePicks(){
  for(const b of squadScreen.querySelectorAll('[data-action]')){
@@ -349,7 +378,6 @@ function syncResults(){
  Object.assign(historyLog,storage.history())
  if(historyLog[g.day]&&!g.practice&&!Simulation.finished(g)){
   g.practice=true
-  if(squadScreen.open)$('#squadMap').textContent='Practice  /  '+g.name
   render()
   message('Daily result recorded in another tab. This run is now practice.')
  }else updateStreaks()

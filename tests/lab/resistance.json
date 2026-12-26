@@ -1,0 +1,6 @@
+{
+ "first":20812,
+ "count":8,
+ "encounters":["flood","legion"],
+ "variants":{"strongerResistance":{"rules":{"resistance":0.45}}}
+}

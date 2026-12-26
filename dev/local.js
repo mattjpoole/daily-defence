@@ -3,7 +3,9 @@
  if(location.protocol!=='file:')return startGame()
  const query=new URLSearchParams(location.search)
  const playtest=query.has('playtest')
- const picker='<a class="devLink" href="playtest.html">Choose seed</a>'
+ const preview=query.get('generator')==='2'
+ const options=Object.fromEntries(['biome','family','edge','encounter'].map(k=>[k,query.get(k)||'']))
+ const picker='<a class="devLink" href="playtest.html'+(playtest?'?'+query.toString():'')+'">Choose seed</a>'
  const quick='<a class="devLink" id="playtestLink" href="index.html?playtest=2">Start ruleset v2 playtest</a>'
  document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="dev/local.css">')
  document.querySelector('#squadStreaks').insertAdjacentHTML('afterend',(playtest?'':quick)+picker)
@@ -15,8 +17,11 @@
  const generatorVersion=Number(query.get('generator')??1)
  const rulesetVersion=Number(query.get('playtest'))
  const key=seed===null&&generatorVersion===1&&rulesetVersion===2?'ddPlaytestV2':
-  'ddPlaytest-'+[generatorVersion,rulesetVersion,seed??'today'].join('-')
- const label=g=>'Ruleset v'+g.rulesetVersion+' playtest · Generator v'+g.generatorVersion+' · Seed '+g.day
+  'ddPlaytest-'+[generatorVersion,rulesetVersion,seed??'today'].join('-')+
+   (preview?'-biomes-'+Object.values(options).join('-'):'')
+ const briefingLabel=g=>'Ruleset v'+g.rulesetVersion+' playtest · Generator v'+g.generatorVersion+' · Seed '+g.day+
+  (preview?' · '+previewV2.biomes[g.biome].name+' · '+g.entrances[0].edge+' entrance':' · Woodland')
+ const label=g=>briefingLabel(g)+(g.encounterName?' · '+g.encounterName:'')
  // Statistics can still read the daily record. Only the separate checkpoint is writable.
  const storage={
   history:GameStorage.history,
@@ -32,11 +37,24 @@
  }
  function planRun(day,history,saved,resume){
   const restore=resume&&saved?.day===day&&saved.generatorVersion===generatorVersion&&saved.rulesetVersion===rulesetVersion
-  return {day,generatorVersion,rulesetVersion,practice:true,checkpoint:restore?saved:null}
+  return {day,generatorVersion,rulesetVersion,options,practice:true,checkpoint:restore?saved:null}
  }
  async function open(){
   try{
    if(seed!==null&&(!query.get('seed')||!Number.isSafeInteger(seed)||Math.abs(seed)>100000000))throw new RangeError('Invalid seed')
+   if(generatorVersion===2){
+    const {biome,family,edge,encounter}=options
+    const selected=biome||(family==='classic'?'woodland':'marshlands')
+    if(!preview||![2,battlefieldRules.version].includes(rulesetVersion)||(edge&&!previewV2.edges.includes(edge))||
+     !Object.hasOwn(previewV2.biomes,selected)||
+     (encounter&&!Object.hasOwn(previewV2.encounters,encounter))||
+     (family&&!Object.hasOwn(previewV2.biomes[selected].families,family)))throw new RangeError('Invalid layout')
+    if(selected==='woodland'){
+     if(encounter&&encounter!=='mixed')throw new RangeError('Unsupported encounter')
+     if(edge&&edge!=='west')throw new RangeError('Classic Woodland starts in the west')
+    }
+   }
+   if(rulesetVersion===battlefieldRules.version&&!preview)throw new RangeError('Choose generator v2')
    await Releases.prepare({generatorVersion,rulesetVersion})
   }catch{
    const dialog=document.querySelector('dialog')
@@ -44,7 +62,7 @@
    dialog.showModal()
    return
   }
-  return startGame({storage,planRun,challengeLabel:label,squadLabel:label,
+  return startGame({storage,planRun,challengeLabel:label,briefingLabel,
    ...(seed===null?{}:{currentDay:()=>seed,clockText:()=>'Fixed seed '+seed})})
  }
  open()

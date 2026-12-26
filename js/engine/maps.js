@@ -4,9 +4,9 @@ const GameMap=(()=>{
  }
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
  const {get,versionForDay,UnsupportedVersionError}=Releases.generators
- function daily(day,generatorVersion=versionForDay(day)){
+ function daily(day,generatorVersion=versionForDay(day),options){
   if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
-  const challenge=get(generatorVersion)(day)
+  const challenge=get(generatorVersion)(day,options)
   // V1 saves, rules and strategy benchmarks use the primary road as "route".
   return {...challenge,route:challenge.routes[0],generatorVersion}
  }

@@ -17,13 +17,24 @@
  .days{grid-template-columns:1fr 2fr 1fr;margin-top:10px}
  .days button{height:36px;font-size:14px}
  .primary{width:100%;margin:22px 0 14px}
+ fieldset{margin:18px 0 0;border:1px solid var(--line);border-radius:10px;padding:0 12px 12px}
+ fieldset label{margin-top:8px}
  small{display:block;color:var(--dim);line-height:1.5}
  .devLink{display:block;text-align:center;margin-top:10px}
+ #trials{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}
+ #trials small{grid-column:1/-1}
+ #trials a{color:var(--gold,#ffcf62);font-weight:700;text-align:center;background:#101421;border:1px solid #495574;border-radius:8px;padding:9px 0}
 </style>
 <form action="index.html" method="get">
  <img src="crest.png" alt="">
  <div class="tag gold">Daily Defence · Local</div>
  <h1>Playtest a seed</h1>
+ <fieldset>
+  <legend>Choke Point · v3</legend>
+  <small>Open a challenge directly. Generator v2, seeded entrance, fixed encounter and ruleset v3.</small>
+  <div id="trials"></div>
+  <small>Resisted hits deal 40% damage. Upgrades add no range.</small>
+ </fieldset>
  <label>Seed<input name="seed" type="number" required min="-719162" max="2932896" step="1"></label>
  <label>UTC date<input id="dateInput" type="date" required min="0001-01-01" max="9999-12-31"></label>
  <div class="days">
@@ -35,11 +46,22 @@
   <label>Generator<select name="generator"></select></label>
   <label>Ruleset<select name="playtest"></select></label>
  </div>
+ <fieldset id="layout" hidden disabled>
+  <legend>Battlefield</legend>
+  <div>
+   <label>Biome<select name="biome"></select></label>
+   <label>Layout<select name="family"></select></label>
+  </div>
+  <label>Entrance<select name="edge"></select></label>
+  <label>Encounter<select name="encounter"></select></label>
+ </fieldset>
  <button class="primary">Open playtest ▶</button>
+ <a id="permalink" class="devLink">Link to these settings</a>
  <small>Unranked. Each seed and version combination has its own local save. Your daily result and streaks stay unchanged.</small>
  <a href="index.html" class="devLink">Return to daily game</a>
 </form>
 <script src="js/releases.js"></script>
+<script src="dev/catalog.js"></script>
 <script>
  const form=document.querySelector('form')
  const {seed,dateInput,generator,playtest}=form.elements
@@ -57,6 +79,77 @@
   for(const {version} of entries)select.add(new Option('v'+version,version))
   select.selectedIndex=entries.length-1
  }
- setDay(Math.floor(Date.now()/dayLength))
+ const {biome,family,edge,layout}=form.elements
+ const query=new URLSearchParams(location.search)
+ const trials=document.querySelector('#trials')
+ for(const [encounter,days] of [['flood',[20817,20825,20912]],['legion',[20853,20892]]]){
+  const label=document.createElement('small')
+  label.textContent=previewV2.encounters[encounter]
+  trials.append(label)
+  for(const day of days){
+   const link=document.createElement('a')
+   link.href='index.html?'+new URLSearchParams({seed:day,generator:2,playtest:battlefieldRules.version,biome:'marshlands',family:'choke',encounter})
+   link.textContent=day
+   trials.append(link)
+  }
+ }
+ function choices(control,items){
+  control.add(new Option('Seeded',''))
+  for(const [id,title] of Object.entries(items))control.add(new Option(title,id))
+  if(Object.hasOwn(items,query.get(control.name)))control.value=query.get(control.name)
+ }
+ choices(biome,Object.fromEntries(Object.entries(previewV2.biomes).map(([id,b])=>[id,b.name])))
+ const catalogue=previewV2.biomes
+ choices(family,Object.assign({},...Object.values(catalogue).map(b=>b.families)))
+ family.options[0].textContent='Seeded'
+ biome.options[0].textContent='Seeded'
+ choices(form.elements.encounter,previewV2.encounters)
+ choices(edge,Object.fromEntries(previewV2.edges.map(id=>[id,id[0].toUpperCase()+id.slice(1)])))
+ function syncFamily(){
+  const classic=biome.value==='woodland'
+  edge.disabled=classic
+  form.elements.encounter.disabled=classic
+  if(classic)form.elements.encounter.value='mixed'
+  if(classic)edge.value='west'
+ }
+ family.onchange=()=>{
+  const reset=edge.disabled
+  biome.value=Object.keys(catalogue).find(id=>Object.hasOwn(catalogue[id].families,family.value))??''
+  syncFamily()
+  if(reset&&!edge.disabled)edge.value=''
+  if(reset&&!edge.disabled)form.elements.encounter.value=''
+ }
+ biome.onchange=()=>{
+  if(edge.disabled){edge.value='';form.elements.encounter.value=''}
+  family.value=''
+  syncFamily()
+ }
+ if(family.value)family.onchange()
+ else syncFamily()
+ generator.lastElementChild.textContent='v2 · Battlefields'
+ playtest.lastElementChild.textContent='v3 · Battlefields'
+ for(const select of [generator,playtest]){
+  const value=query.get(select.name)
+  if([...select.options].some(o=>o.value===value))select.value=value
+  else if(select===playtest)playtest.value=generator.value==='2'?'3':'2'
+ }
+ generator.onchange=()=>{
+  const preview=generator.value==='2'
+  layout.hidden=layout.disabled=!preview
+  playtest.options[0].disabled=preview
+  playtest.options[2].disabled=!preview
+  if(playtest.selectedOptions[0].disabled)playtest.value='2'
+ }
+ generator.onchange()
+ const fixed=Number(query.get('seed'))
+ setDay(query.get('seed')?.trim()&&Number.isInteger(fixed)&&fixed>=+seed.min&&fixed<=+seed.max?fixed:Math.floor(Date.now()/dayLength))
+ function updateLink(){
+  const link=document.querySelector('#permalink')
+  link.hidden=!form.checkValidity()
+  if(!link.hidden)link.href='playtest.html?'+new URLSearchParams(new FormData(form))
+ }
+ form.oninput=form.onchange=updateLink
+ document.querySelector('.days').onclick=updateLink
+ updateLink()
 </script>
 </html>

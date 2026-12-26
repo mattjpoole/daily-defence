@@ -1,0 +1,16 @@
+{
+ "first":20812,
+ "count":1,
+ "positions":["entrance"],
+ "encounters":["flood","legion"],
+ "openings":["GA","SS"],
+ "casting":[true,false],
+ "variants":{
+  "higherWolfHealth":{"enemies":{"wolf":{"health":75}}},
+  "strongerResistance":{"rules":{"resistance":0.45}},
+  "shorterHold":{"rules":{"holdSeconds":2}},
+  "higherArcaneCost":{"units":{"spire":{"cost":85}}},
+  "lowerMagePower":{"units":{"mage":{"power":22}}},
+  "longerMeteorDelay":{"units":{"meteor":{"delay":28}}}
+ }
+}

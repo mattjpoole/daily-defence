@@ -1,8 +1,40 @@
 # Daily Defence TODO
 
+## v0.3.0 · Battlefields · 26 December 2026
+
+- [x] Pair generator v2 with ruleset v3. Draw the biome independently of its layout pool. Woodland (40%) uses the original waves. Marshlands (60%) has mixed threats half the time, The Flood Pack a quarter and The Drowned Legion a quarter. Keep v1 geography and all earlier combat settings intact for historical games.
+- [x] Open with an illustrated briefing for Woodland or Marshlands. Move the battlefield, date, encounter and current streaks there. Keep squad selection focused on one hero and two spells.
+- [x] Keep simulation tools, manual overrides and the comparison encounter local. Test the production build independently of the picker.
+- [x] Activate generator v2 and ruleset v3 on 26 December 2026 UTC (day 20813). Cover new daily games, existing saves and same-day practice in the release tests.
+
+## After v0.3.0 · choose the next priority
+
+- [ ] Add Woodland-specific encounters in a future generator. Keep the original mixed threats as its default.
+- [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
+- [ ] Decide whether to improve the simulator, introduce a new biome or try a seeded battlefield condition. Keep these separate experiments so their effects can be measured.
+- [ ] For simulator work, compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Investigate the Ranger and Mage results before changing balance.
+- [ ] For content work, compare Highlands with a Waterlogged Marshlands trial. Retain full scouting, stories and multiple entrances as separate follow-ups below.
+
+## Balance goals for every release
+
+- **Victory** should be accessible with sensible decisions.
+- **Perfect defence** should reward understanding today's particular battlefield and threats.
+- **Mastery** should mean being able to adapt across different days.
+- **Discovery** should belong to the player.
+
+Compare ordinary wins, perfect defences and how often a different plan beats the best fixed plan on matched days. Check the results against human playtests. Keep multiple entrances on the roadmap alongside combat tuning.
+
+- [x] Build a [local experiment runner](tests/lab/README.md) with isolated settings, wave and unit measurements, and repeatable comparisons against unchanged ruleset v2.
+- [x] Model hero selection in the simulator. Compare a familiar fixed hero, a response to the encounter theme and a practice-informed response to the map and planned towers. Keep hidden waves and outcomes out of selection. Measure wins and perfect defences separately, including cases where adapting loses a previously perfect result.
+- [x] Run the v3 hero comparison on seeds 20812–20931. Across 1,920 map and build combinations, fixed Mage perfected 698, encounter-aware 612 and strategy-aware 655. Strategy-aware gained 88 perfect results and lost 131 versus Mage. Choke Point improved from 153 to 165. Choosing the best hero after seeing results would yield 799.
+- [ ] Investigate why the hero model misses complementary damage, particularly against mixed late waves. Validate any revised policy on fresh seeds and check the three-tower approximation against 20825, where the player expanded and perfected Double Garrison.
+- [x] Pilot seeds 20812–20819. Starting gold 100–150 changed purchase timing but no final lives in 360 matched plans per setting. On the two new encounters, reducing resisted damage from 60% to 45% reduced perfect runs from 205 to 181 of 240. The best fixed plan still perfected 15 of 16 maps. Avoid treating difficulty alone as a reason to change balance.
+- [ ] Compare starting gold, enemy health, speed and resistances, tower costs and stats, Garrison control, hero progression and spells. Vary one factor at a time before combining changes. Check opening affordability and early pressure alongside final results.
+- [ ] Repeat the comparison with multiple entrances when a compatible generator and ruleset support them.
+
 ## Win and perfect defence streaks
 
-- [x] Show current and best streaks for both daily wins and perfect defences before squad selection and in Statistics. Show how the first daily result affected each streak.
+- [x] Show current win and perfect streaks in the briefing and both current and best streaks in Statistics. Show how the first daily result affected each streak.
 - [x] Calculate both from existing daily results. A win with a leak extends the win streak and breaks the perfect streak. A perfect win extends both. Use the recorded starting lives (`maxLife`, historically 10). Practice runs and playtests do not count.
 - [x] Reset both current streaks immediately on defeat or after a missed UTC day. Keep yesterday's streaks visible until today's result. Cover reloads, legacy records and a perfect practice replay after a ranked loss.
 
@@ -12,10 +44,26 @@ Players should learn what to expect from a landscape and still have a reason to 
 
 ### Biomes and geography
 
+- [x] Build generator v2 locally with versioned layout families.
+- [x] Freeze each released catalogue, its weights, algorithms and random streams. Add new families in later generator versions so historical seeds keep their original maps.
+- [x] Start with Marshlands Causeway on a 400 × 260 field with eight sites, the existing five-wave mix and ruleset v2. Keep Woodland v1 as the control. Defer Waterlogged and new encounters until the geography has been playtested.
+- [x] Seed the entry configuration independently of the layout family. Start with one entrance anywhere along a suitable part of any of the four edges. Select a compatible family and a well-separated keep, then generate around those anchors. Vary crossing position, bends, islands and tower coverage within each family.
+- [x] Give the local picker biome, family and entry edge overrides. Keep the same seed's unrelated random streams stable and isolate saves for different overrides.
+- [x] Pass arrays of entrances and routes through generation, validation and rendering. Each entrance references a route ending at the shared keep. Families declare supported entry counts. Validate every route and reject unsupported combinations.
+- [x] Preserve a single-pass layout family alongside Causeway. Vary bends, entry edge, sites and scenery within it. For every site and supported attack radius, intersect the road with the range circle and merge touching intervals along enemy travel. Require at most one continuous firing opportunity. Also check for long hairpins that keep a target in range through the return leg. Allow different towers to cover the same bend.
+- [x] Compare single-pass maps with Causeway using matched encounters, including the Reedwatch strategy. Check route length and total coverage so removing repeat attacks does not simply shorten the battle. Across seeds 20812–21176 at Archer range 82, Woodland averaged 2.15 sites with separate firing stretches and Causeway averaged 3.88. Both had at least one such site on every sampled map. Preserve historical Woodland unchanged.
+- [x] Offer Classic Woodland as a local layout family. Reuse v1 geometry and scenery with matched v2 encounters.
+- [x] Matched v3 comparison on 120 seeds. Original entrance strategy versus Reedwatch perfect counts were 49 vs 106 on Causeway, 3 vs 64 on Long Road and 19 vs 97 on Classic Woodland. Holding the distributed sites, upgrade plan and cluster targeting fixed, swapping the opening order changed no final lives across 360 maps.
+- [x] Prototype Choke Point with four overlapping entrance sites. Across v3 seeds 20812–20931, the original plan won 99 with 29 perfect, recorded Reedwatch won 98 with 9 perfect and Reedwatch with cluster casting won 116 with 47 perfect. Buying Garrison first on the same spread improved five results and brought perfect defences to 49. The original plan achieved all 29 perfect defences against the Flood Pack. Average road length was 750 units versus 753 on Long Road.
+- [x] Playtest Choke Point against both encounters. Three perfect Flood Pack runs and one win in two Legion runs. Daily Woodland draws with unreachable sites retry within Woodland.
+- [ ] Isolate early pressure and site placement on identical roads with shared casting and record early leaks.
+- [ ] Later, add Islands, Horseshoe and Floodplain. Compare the tactics each rewards across multiple seeds before adding further biomes.
+- [ ] In a later generator and compatible ruleset, add adjacent, parallel and opposing entrances, early or late convergence and seeded routing per wave or enemy. Define distance-to-keep targeting, Garrison assignments, lane previews and mid-wave saves before enabling multiple fronts.
+
 - [x] Choose **Marshlands** as the first new biome. Keep Woodland as the reference.
 - [x] Allow developers to playtest a seed or UTC date locally with explicit generator and ruleset versions, independent of daily saves, results and streaks.
 - [x] Keep developer tools in Git and exclude their code, styles and pages from Cloudflare assets. Test the generated daily game and the local playtest separately.
-- [ ] Prototype Marshlands and test several seeds with different terrain and encounters before expanding the set. The following are design candidates.
+- [x] Playtest Marshlands Causeway from all four edges. Compare early Garrison and Archer placement with defending the crossing and the keep. Test several seeds with different terrain and encounters before expanding the set. The following are design candidates.
 
 | Biome | Geography and build sites | Likely encounters | Possible condition |
 | --- | --- | --- | --- |
@@ -27,11 +75,29 @@ Players should learn what to expect from a landscape and still have a reason to 
 - [ ] Give each biome several themed encounter variants with different selection weights. Vary the dominant enemies, timing of pressure, wave composition and spawn order. Include occasional surprises that the day's scouting clues explain.
 - [ ] Give each biome one signature battle condition. Use a separate seeded roll to activate it or leave the day clear. Show the exact effect and highlight affected sites or road sections before squad selection. Keep activation odds and effect sizes open for testing.
 
-### Daily story and scouting
+### Marshlands encounters
 
-- [ ] Derive the battlefield name, short story and scouting report from the finished challenge. Explain why the keep is threatened here today. Include a specific clue that could change a squad, placement or spell decision, such as which crossing is exposed or when reinforcements arrive.
-- [ ] Lead with the most useful difference today. Vary the viewpoint, wording and story structure to suit the facts. Keep the story visible alongside the map without an extra dismissal step. Let players inspect all five waves, enemy strengths and weaknesses, and active conditions before choosing a squad.
-- [ ] Check every clue against the actual terrain, spawn queues and modifiers. Review consecutive days and repeated visits to the same biome for repeated openings, stale clues and contradictions. In playtests, ask what players inferred and whether the hint changed their plan.
+- [x] Playtest the original Causeway mix from each edge. Preserve this mix as a selectable control for paired experiments.
+- [x] Select a weighted, compatible encounter independently of the layout. Give each encounter separate streams for pressure, composition and queue order. Allow local overrides without changing geography or sharing checkpoints.
+- [x] Prototype The Flood Pack with early wolves and fast groups, and The Drowned Legion with early guards, smaller columns and faster support. Vary the emphasis between waves. Budget both enemy pressure and kill income. Keep ruleset v2, five waves, spawn intervals, starting resources and combat stats unchanged.
+- [x] Compare Garrison + Archer, Garrison + Arcane, double Archer, double Arcane and Archer + Arcane at the entrance, crossing and keep. Use matching seeds, Mage, Quake and Meteor. Track wins, perfect defences, leaks, income and ties. Check whether specialisation pays off while generalists remain viable.
+- [x] First local comparison, seeds 20812–20859, 2,160 battles. Double Arcane followed by Archer led on perfect defences in all three encounters (126/144 original, 139/144 Flood Pack, 128/144 Drowned Legion). No plan leaked before wave four. Each opening used the same three sites per position, with different final mixes for doubles. See README for reproduction.
+- [ ] Measure early pressure through furthest progress and spell use. Test different escorts, queue ordering and earlier pressure within the existing economy. Separate the effect of opening order from final tower mix and check for site selection bias before changing weights.
+- [ ] Calibrate the wave budgets and playtest outliers before adding The Wisp Bloom (Wisp and Goblin groups) and The Great Migration (shifting mixed threats). Check that each encounter allows multiple effective approaches.
+- [ ] Expand the first-wave cue with terrain and later wave information. Test Waterlogged separately against the same dry encounters.
+
+### Battlefield briefing
+
+- [x] Add a dedicated daily briefing with one landscape and a short description per biome. Show an encounter panel only on named days.
+- [x] Let players move between the briefing and squad selection without losing their picks.
+- [ ] Review the flow on repeat visits and in practice. Explore seeded illustration variants, short daily stories and active condition details for everyone.
+- [ ] Keep the public story separate from the retinue's scouting report. A new commander can interpret the landscape and story from day one. See Progression and reputation for optional intelligence.
+
+- [ ] Derive the battlefield name, short story and scouting report from the finished challenge. Explain why the keep is threatened here today through the landscape, signs of enemy activity and unusual conditions. Let players decide how to respond.
+- [ ] Leave tower choices, placement, spell timing and ways to exploit the terrain or conditions for players to discover. At Lanternmere, describe the winding causeway and the sound of marching iron in the mist. Leave players to notice that one Archer can cover several stretches of road.
+- [ ] Lead with the most useful difference today. Vary the viewpoint, wording and story structure to suit the facts. Show observable clues without prescribing a winning move.
+- [ ] Check every story against the actual terrain, spawn queues and modifiers. Review consecutive days and repeated visits to the same biome for repetition, contradictions and accidental tactical spoilers.
+- [ ] Use practice mode to let players revisit the same battlefield, try different plans and carry discoveries into future challenges without changing their daily result or streaks. In playtests, ask what players expected from the story and what they discovered for themselves through retries.
 
 ### Generation and validation
 
@@ -80,7 +146,9 @@ Each UTC day selects one generator and one ruleset. Support the pairs that the r
 ## Progression and reputation
 
 - [ ] Award permanent reputation once per daily challenge for participation, waves cleared, victory, perfect defence and streak milestones. Exclude practice and archive replays.
-- [ ] Use commander ranks to attract a retinue. Scouts could reveal threat details, a quartermaster could forecast gold, and a cartographer could highlight key sites.
+- [ ] Use commander ranks to attract a retinue. Scouts could reveal threat details, a quartermaster could forecast gold, and a cartographer could label terrain features without recommending build sites.
+- [ ] Prototype a reputation-based intelligence section in the briefing. Try no extra report for a new commander, signs of an enemy type from a scout, dominant threats from a veteran scout, and wave composition or reinforcement timing from a master scout.
+- [ ] Compare ranked outcomes across reputation levels on identical seeds. Decide how much detail is fair to unlock, including whether exact wave previews should be available to everyone. Keep the same combat rules and resources at every rank.
 - [ ] Explore cosmetic rewards and tactical choices while keeping the daily battlefield, starting resources and combat rules fair for newcomers.
 
 ## Challenge archive

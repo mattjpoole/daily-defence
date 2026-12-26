@@ -6,9 +6,9 @@ A five-wave tower defence challenge that changes at midnight UTC. Open [index.ht
 
 ## Play
 
-1. Check **Up next** for enemy weaknesses. A weakness increases damage by 60% and resistance reduces it by 40%.
-2. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment.
-3. Choose one hero and two spells on the start screen. Use **Edit squad** to change them before wave one. Tap the hero and an empty site to reposition.
+1. Read the illustrated battlefield briefing, then select **Choose your squad**. Pick one hero and two spells. **Back to briefing** preserves your picks.
+2. Select **Prepare defence** and check **Up next** for enemy weaknesses. A weakness increases damage by 60%. Resistance reduces it by 60% in v3 and 40% in earlier rulesets.
+3. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment. Use **Edit squad** to change your picks before wave one. Tap the hero and an empty site to reposition.
 4. Start the wave. Archers fire arrows that deal damage on impact. Arcane towers channel a beam for an instant hit. Garrison soldiers intercept one enemy each for up to three seconds, then disengage. A level three Garrison fields three soldiers instead of two. Select a spell and tap the battlefield to hit a group.
 5. Kills pay gold. Each of the first four waves also awards 25 gold and a skill point. Spend points on power or cooldown reductions in **Skills**.
 
@@ -24,17 +24,27 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, currently `0.2.1`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application uses a manually assigned semantic version in `js/releases.js`, currently `0.3.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
 The browser requests the selected pair in parallel and reuses loaded scripts for the life of the tab. The Node simulator reads each file synchronously on first use. In the simulator, `Simulation.createGame(day)` follows the schedule and `Simulation.createGame(day, 1, 1)` explicitly selects the original pair.
 
-Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local squad screen or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to the latest listed versions, including any undated candidates. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
+Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local briefing or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to generator v2 and ruleset v3. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
 
 [playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
 
-New challenges use generator v1 and ruleset v2 from 25 December 2026 UTC (day 20812). Earlier days use ruleset v1. Saves and results from before the switch keep their original versions, including those created earlier on release day. The simulator can select v2 explicitly with `Simulation.createGame(day, 1, 2)`.
+**Battlefields · v0.3.0** pairs generator v2 and ruleset v3 for new daily games from 26 December 2026 UTC (day 20813).
+
+The seed picks Marshlands (60%) or Woodland (40%) before drawing a layout. Marshlands draws equally from Causeway, Long Road and Choke Point. Woodland keeps the original waves and spawn order. If a site is more than 82 units from the road, the daily generator draws another Woodland layout while retaining the day’s waves. Selecting Classic explicitly keeps the original layout. The briefing shows the biome illustration, date, battlefield, description and current streaks. Named encounters add a separate panel with an enemy icon.
+
+Ruleset v3 uses v2's combat and action factories. Resisted hits deal 40% damage and tower upgrades grant no extra range. Existing results and saves pin their original versions.
+
+Marshlands has a 50% chance of mixed threats, with wolves and wisps supported by goblins and guards. Otherwise the generator draws The Flood Pack or The Drowned Legion with equal weights (25% each overall within Marshlands). Woodland always uses mixed threats. The local Original Causeway control remains available for historical experiments.
+
+For simulator checks use `require('./tests/engine.cjs').previewEngine().Simulation.createGame(20812, 2, 2, {edge:'east',encounter:'flood'})`. Threat IDs are `mixed`, `flood`, `legion` and `control`. Omit the options for a seeded entrance and encounter. The default simulator uses the published catalogue.
+
+The challenge for 25 December 2026 UTC (day 20812) uses generator v1 and ruleset v2. Earlier days use generator v1 and ruleset v1. Saves and results keep their original versions, including those created earlier on release day. The simulator can select ruleset v2 explicitly with `Simulation.createGame(day, 1, 2)`.
 
 When an idle hosted tab enters a new UTC day, it checks the application version and schedule in a temporary Web Worker. A change reloads the page before starting the new day. Active waves and between-wave breaks stay on their original day. Local files skip the check. Offline tabs and failed checks use the loaded schedule and can continue with available modules. A tab running an application older than 0.2.0 needs a refresh to acquire this behaviour.
 
@@ -52,6 +62,7 @@ The page loads classic scripts in dependency order so it still works over `file:
 | --- | --- |
 | Application version, schedules and browser loading | `js/releases.js`, `js/loader.js` |
 | Shared map helpers and seeded challenges | `js/engine/maps.js`, `js/generators/v1.js` |
+| Battlefield generation and terrain | `js/generators/v2.js`, `js/generators/v2/`, `js/terrain/marshlands.js` |
 | Game creation and dispatch to the selected ruleset | `game.js` |
 | Balance, combat, player actions and wave timing | `js/rulesets/v1.js`, `js/rulesets/v2.js` |
 | Daily records, practice, streaks and UTC rollover | `js/daily.js` |
@@ -71,8 +82,10 @@ Use `Actions` for both browser input and simulated players. A command such as `A
 | --- | --- |
 | `width`, `height`, `routes`, `entrances`, `keep` | Each route starts at its entrance's `position` and ends at the keep. Entrance flags have separate anchors. Current rules support one axis-aligned route. `route` aliases the first road for historical saves and benchmarks. |
 | `pads`, `heroStart` | Tower sites and the initial zero-based hero site. The mutable hero position is `spot`. |
-| `terrain`, `random` | Optional river with centre and bend parameters, bridge crossings by world y coordinate, and the generator's remaining scenery stream. |
+| `terrain`, `random` | Woodland has an optional river, bridges and the remaining scenery stream. Marshlands has islands, a channel, crossing endpoints and an independent scenery stream. |
 | `waves`, `queues`, `modifiers` | Enemy counts for each preview, the matching ordered enemy IDs and an empty modifier list for both current rulesets. |
+
+Generator v2 selects the biome and entrance before filtering families by supported entrance count. Each entrance has a `routeIndex`. Causeway accepts one entrance and builds the road in coordinates relative to its edge. The family places eight sites on dry ground clear of the road and crossing. The renderer uses the resulting terrain without changing combat. Multiple active entrances need a later generator and compatible ruleset.
 
 Generator v1 and both combat rulesets pin their historical geometry helpers through `GameMap.v1`. Keep their arithmetic and random draw order stable when adding another generator. The compatibility tests exercise both sides of each scheduled cutoff and a trial v2 cutoff.
 
@@ -108,7 +121,39 @@ Run `node tests/balance.cjs 7` for today and the next six UTC days. The optional
 
 The report flags days when every strategy loses or every strategy keeps all ten lives. Use these as prompts for manual playtesting. The scores do not estimate human win rates.
 
+### Local balance lab
+
+Run from the project root with Node. The lab runs isolated copies of ruleset v2 in memory on the Causeway layout. It leaves the release files, picker and saved games alone. The output HTML works offline. Keep results outside the Cloudflare asset list.
+
+```sh
+node tests/lab/run.cjs tests/lab/gold.json results.json
+node tests/lab/report.cjs results.json report.html
+```
+
+See [the lab guide](tests/lab/README.md) for custom settings, metrics and comparison limits. The supplied study includes an unchanged baseline and four starting gold variants. Run `node tests/lab/run.cjs --presets` for more examples.
+
+### Comparing layout families
+
+Use **Link to these settings** to bookmark or copy a local picker configuration. For example, [seed 20817](playtest.html?seed=20817&generator=2&playtest=3&biome=marshlands&family=choke) selects Choke Point under ruleset v3. Omit `edge` and `encounter` for seeded choices or add overrides such as `&edge=north&encounter=legion`. The five preset buttons launch directly.
+
+Open [the local picker](playtest.html), select generator v2 and choose a layout. Leave the biome, layout and entrance seeded for the daily rotation. An entrance or named encounter override without a biome selects Marshlands. Long Road gives every build site one uninterrupted firing opportunity for attack radii from 52 through 94. Choke Point puts four sites around the first straight and uses Long Road’s coverage rule for the remaining four. Classic Woodland reuses the original west entrance, both road shapes, reflections, tower sites, name and scenery stream. Classic Woodland also keeps its original waves.
+
+Run `node tests/lab/families.cjs 120 families.json 20812` for 120 consecutive seeds. The comparison uses the same v3 rules, Mage and spells in all four layouts. Only the three Marshlands layouts share queues. The laboratory records remaining lives for four plans per map.
+
+| Field | Plan |
+| --- | --- |
+| ga | Garrison and Archer near the entrance, then Arcane. Cluster spell targeting. |
+| reed | Seven-tower Reedwatch build, recorded purchase and spell schedule, live targeting with Ogre priority. |
+| common | Reedwatch with the same cluster casting policy as ga. |
+| distributed | Same sites and target inventory as common, buying Garrison and Archer first. The first Arcane takes the original Garrison's place in the purchase order. |
+
+The comparisons include differences in road length and site distribution. Some Woodland sites are outside Archer range under v3. The simulator fills the site late if unavoidable, and records the number of such sites in `idle`. The original v1 generator and released rulesets are unchanged.
+
 ### Comparing tower placement
+
+Run `node tests/encounter-openings.cjs 48` for a local Marshlands comparison starting at seed 20812. An optional second argument saves the rows as JSON. Every seed runs all three encounters, three positions and five openings. G, A and S stand for Garrison, Archer and Arcane Spire. The opening pairs GA, GS, AA, SS and AS add Arcane, Archer, Arcane, Archer and Garrison respectively after both initial towers reach level two. Then the third catches up and all three upgrade in order. The Mage takes Power twice then Haste twice. Quake and Meteor target groups of three or more.
+
+Within a position every opening shares the same Mage and tower sites, chosen by the Garrison and Archer coverage heuristic. This controls geography but can favour that pair. Double towers also end with a different mix. Compare these complete plans within the experiment. The earlier `node tests/causeway-placement.cjs 365` study uses four towers and stays pinned to the original Causeway encounter.
 
 Run `node tests/placement.cjs 365 mage` for 365 maps beginning 25 December 2026. Use `knight` or `ranger` to change the hero. An optional third argument saves the daily results as JSON. This experiment pins generator v1 and ruleset v2 and runs separately from deployment checks.
 

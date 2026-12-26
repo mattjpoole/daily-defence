@@ -15,7 +15,7 @@ function stamp(html,sha,now){
 function productionHtml(html){
  const local='<script src="dev/local.js"></script>'
  if(html.split(local).length!==2)throw Error('Expected one local entry point in index.html')
- return html.replace(local,'<script>startGame()</script>')
+ return html.replace('<script src="dev/catalog.js"></script>','').replace(local,'<script>startGame()</script>')
 }
 
 function build(out,env=process.env){
@@ -35,7 +35,7 @@ function build(out,env=process.env){
    data=productionHtml(data.toString())
    if(env.WORKERS_CI==='1')data=stamp(data,env.WORKERS_CI_COMMIT_SHA,new Date())
   }
-  if(!file.endsWith('.png')&&/playtest|devLink|dev\/local|choose seed|fixed seed/i.test(data)){
+  if(!file.endsWith('.png')&&/playtest|devLink|dev\/|choose seed|fixed seed/i.test(data)){
    throw Error('Developer code in '+file)
   }
   const target=path.join(out,file)

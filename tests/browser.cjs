@@ -17,6 +17,16 @@ test('filesystem game',async t=>{
  const asset=file=>path.join(published,file)
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
+ async function prepareDefence(page){
+  await page.click('#chooseSquad')
+  await page.click('#ready')
+ }
+ async function followPickerLink(page,selector='footer+a'){
+  const link=page.locator(selector)
+  const target=await link.evaluate(a=>a.href)
+  await link.click()
+  await page.waitForURL(target,{waitUntil:'domcontentloaded'})
+ }
  async function open(t,storage={},width=375,startURL=url){
   const context=await browser.newContext({viewport:{width,height:800}})
   const page=await context.newPage()
@@ -37,14 +47,14 @@ test('filesystem game',async t=>{
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.ddGame))
   return {page,action,state}
  }
- await t.test('squad, header and statistics distinguish current and best streaks',async t=>{
+ await t.test('briefing, header and statistics distinguish current and best streaks',async t=>{
   const perfect={win:true,life:10}
   const ddResults={[saved.day-3]:perfect,[saved.day-2]:{win:true,life:7},[saved.day-1]:perfect}
   const {page}=await open(t,{ddResults},320)
-  await page.waitForSelector('#ready')
+  await page.waitForSelector('#chooseSquad')
   const numbers=selector=>page.locator(selector+' .streaks strong').allTextContents()
-  assert.deepEqual(await numbers('#squadScreen'),['3','1'])
-  await page.click('#ready')
+  assert.deepEqual(await page.locator('#squadStreaks strong').allTextContents(),['3','1'])
+  await prepareDefence(page)
   assert.equal(await page.textContent('#winStreak'),'3')
   assert.equal(await page.textContent('#perfectStreak'),'1')
   await page.click('#stats')
@@ -62,14 +72,14 @@ test('filesystem game',async t=>{
   assert.deepEqual(await page.locator('#modal .streaks strong').allTextContents(),['1 → 2','1 → 0'])
   assert.deepEqual(await page.locator('#modal .streaks small').allTextContents(),['Best 2','Best 1'])
   await action('practice')
-  await page.waitForSelector('#ready')
+  await page.waitForSelector('#chooseSquad')
   assert.equal(await page.textContent('#winStreak'),'2')
   assert.equal(await page.textContent('#perfectStreak'),'0')
   assert.match(await page.textContent('#squadStreaks'),/unchanged/)
  })
  await t.test('local seed picker links UTC dates and versions and pins a separate save through midnight',async t=>{
   const {page}=await open(t)
-  await page.click('#squadScreen a[href="playtest.html"]')
+  await page.click('#briefing a[href="playtest.html"]')
   const seed=page.locator('[name="seed"]')
   await seed.fill('20812')
   assert.equal(await page.inputValue('#dateInput'),'2026-12-25')
@@ -77,10 +87,11 @@ test('filesystem game',async t=>{
   assert.equal(await seed.inputValue(),'20813')
   await page.fill('#dateInput','2026-12-27')
   assert.equal(await seed.inputValue(),'20814')
+  await page.selectOption('[name="generator"]','1')
   await page.selectOption('[name="playtest"]','1')
   await page.click('button.primary')
   await page.locator('#squadMap').filter({hasText:/Ruleset v1 playtest.*Seed 20814/}).waitFor()
-  await page.click('#ready')
+  await prepareDefence(page)
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
   await page.waitForTimeout(1150)
   assert.equal(await page.textContent('#clock'),'Fixed seed 20814')
@@ -91,24 +102,109 @@ test('filesystem game',async t=>{
    const game=JSON.parse(localStorage['ddPlaytest-1-1-20814'])
    return [game.day,game.rulesetVersion,game.practice,!!localStorage.ddGame,!!localStorage.ddResults]
   }),[20814,1,true,false,false])
-  await page.click('footer+a')
-  await seed.fill('20814')
+  await followPickerLink(page)
+  assert.equal(await seed.inputValue(),'20814')
+  assert.equal(await page.inputValue('[name=generator]'),'1')
+  assert.equal(await page.inputValue('[name=playtest]'),'1')
+  await page.selectOption('[name=playtest]','2')
   await page.click('button.primary')
   await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Seed 20814/}).waitFor()
  })
- await t.test('the local squad screen links directly to the v2 playtest',async t=>{
+ await t.test('Marshlands loads on demand and keeps separate checkpoints for entrance overrides',async t=>{
+  const {page}=await open(t)
+  const scripts=()=>page.evaluate(()=>Array.from(document.scripts,s=>s.src).join(' '))
+  assert.doesNotMatch(await scripts(),/generators\/v2|terrain\/marshlands/)
+  await page.click('#briefing a[href="playtest.html"]')
+  await page.fill('[name="seed"]','20812')
+  assert.equal(await page.inputValue('[name="generator"]'),'2')
+  assert.equal(await page.locator('[name="playtest"] option[value="1"]:disabled').count(),1)
+  for(const [edge,encounter] of [['north','flood'],['east','flood'],['east','legion']]){
+   await page.selectOption('[name="edge"]',edge)
+   await page.selectOption('[name="encounter"]',encounter)
+   await page.click('button.primary')
+   await page.locator('#squadMap').filter({hasText:'Marshlands · '+edge+' entrance'}).waitFor()
+   assert.match(await page.textContent('#squadMap'),encounter==='flood'?/The Flood Pack/:/The Drowned Legion/)
+   assert.doesNotMatch(await scripts(),/generators\/v1/)
+   assert.match(await scripts(),/terrain\/marshlands/)
+   await prepareDefence(page)
+   await page.waitForSelector('#start')
+   await page.reload()
+   await page.waitForSelector('#start')
+   await followPickerLink(page)
+   assert.equal(await page.inputValue('[name="edge"]'),edge)
+   assert.equal(await page.inputValue('[name="encounter"]'),encounter)
+   assert.equal(await page.inputValue('[name="seed"]'),'20812')
+  }
+  assert.ok(await page.evaluate(()=>!localStorage.ddGame&&!localStorage.ddResults))
+  assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ddPlaytest-'))
+   .map(k=>{const g=JSON.parse(localStorage[k]);return g.entrances[0].edge+' '+g.encounter}).sort()),
+   ['east flood','east legion','north flood'])
+ })
+ await t.test('the picker shares Marshlands waves and keeps Woodland threats separate',async t=>{
+  const {page}=await open(t,{},375,new URL('playtest.html',url).href)
+  await page.fill('[name=seed]','20812')
+  await page.selectOption('[name=playtest]','3')
+  for(const family of ['longroad','choke','classic']){
+   await page.selectOption('[name=family]',family)
+   assert.equal(await page.isDisabled('[name=edge]'),family==='classic')
+   assert.equal(await page.isDisabled('[name=encounter]'),family==='classic')
+   await page.click('button.primary')
+   await prepareDefence(page)
+   await page.waitForSelector('#start')
+   await page.reload()
+   await page.waitForSelector('#start')
+   await followPickerLink(page)
+   assert.equal(await page.inputValue('[name=family]'),family)
+  }
+  const maps=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ddPlaytest-2-3-'))
+   .map(k=>JSON.parse(localStorage[k])))
+  assert.deepEqual(maps.map(g=>g.family).sort(),['choke','classic','longroad'])
+  const marsh=maps.filter(m=>m.biome==='marshlands')
+  assert.deepEqual(marsh[0].queues,marsh[1].queues)
+  assert.equal(maps.find(m=>m.family==='classic').encounterName,null)
+ })
+ await t.test('a picker link restores every field and follows edits',async t=>{
+  const {page}=await open(t,{},375,new URL('playtest.html?seed=20812&generator=2&playtest=3&biome=marshlands&family=choke&edge=north&encounter=legion',url).href)
+  const fields=()=>page.evaluate(()=>Object.fromEntries(new FormData(document.querySelector('form'))))
+  const setup={seed:'20812',generator:'2',playtest:'3',biome:'marshlands',family:'choke',edge:'north',encounter:'legion'}
+  assert.deepEqual(await fields(),setup)
+  await page.click('#next')
+  await page.selectOption('[name=edge]','south')
+  await followPickerLink(page,'#permalink')
+  assert.deepEqual(await fields(),{...setup,seed:'20813',edge:'south'})
+  assert.equal(await page.inputValue('#dateInput'),'2026-12-26')
+ })
+ await t.test('all five Choke Point links preserve their named v3 encounters with separate saves',async t=>{
+  const {page}=await open(t,{},375,new URL('playtest.html',url).href)
+  assert.equal(await page.inputValue('[name=playtest]'),'3')
+  for(const [seed,encounter] of [['20817','flood'],['20825','flood'],['20912','flood'],['20853','legion'],['20892','legion']]){
+   await page.getByRole('link',{name:seed}).click()
+   await page.locator('#squadMap').filter({hasText:new RegExp('Ruleset v3 playtest.*Seed '+seed)}).waitFor()
+   await prepareDefence(page)
+   await page.waitForSelector('#start')
+   assert.deepEqual(await page.evaluate(()=>{
+    const g=JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('ddPlaytest-2-3-'+new URLSearchParams(location.search).get('seed')+'-'))])
+    return [g.day,g.family,g.encounter,g.practice,GameConfig.forGame(g).rules.resistance,Simulation.stats(g,'archer',3).reach]
+   }),[+seed,'choke',encounter,true,.4,82])
+   await followPickerLink(page)
+   assert.equal(await page.inputValue('[name=playtest]'),'3')
+  }
+  assert.ok(await page.evaluate(()=>!localStorage.ddGame&&!localStorage.ddResults))
+ })
+ await t.test('the local briefing links directly to the v2 playtest',async t=>{
   const {page}=await open(t)
   await page.getByRole('link',{name:'Start ruleset v2 playtest'}).click()
   await page.locator('#squadMap').filter({hasText:'Ruleset v2 playtest'}).waitFor()
   assert.equal(await page.locator('#playtestLink').count(),0)
-  await page.click('#ready')
+  await prepareDefence(page)
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.ddPlaytestV2).rulesetVersion),2)
  })
  await t.test('local v2 playtest bypasses pinned v1 results and keeps a separate checkpoint',async t=>{
   const ddResults={[saved.day]:{rulesetVersion:1,win:true,life:9,stars:[true,true,true,true,false]}}
   const {page,state}=await open(t,{ddGame:saved,ddResults},375,new URL('playtest-v2.html',url).href)
-  await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Briarwood Hollow/}).waitFor()
-  await page.click('#ready')
+  await page.locator('#biomeLabel').filter({hasText:'Ruleset v2 playtest'}).waitFor()
+  assert.equal(await page.textContent('#battlefield'),'Briarwood Hollow')
+  await prepareDefence(page)
   await page.click('#stats')
   assert.match(await page.textContent('#modal'),/1 played · 1 wins/)
   assert.ok(await page.isHidden('[data-action="today"]'))
@@ -134,7 +230,7 @@ test('filesystem game',async t=>{
  for(const width of [320,768,1366]){
   await t.test('footer fits both local and deployed versions at '+width+'px',async t=>{
    const {page}=await open(t,{},width)
-   await page.click('#ready')
+   await prepareDefence(page)
    assert.equal(await page.textContent('#version'),'v'+applicationVersion+' · Local build')
    await page.locator('#version').evaluate(el=>el.textContent=el.textContent.replace('Local build','v2026.12.24.184512 · abcdef0'))
    const boxes=await page.locator('footer span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
@@ -148,7 +244,7 @@ test('filesystem game',async t=>{
  }
  await t.test('terrain supports a short road, an inland flag and no water',async t=>{
   const {page}=await open(t)
-  await page.click('#ready')
+  await prepareDefence(page)
   const result=await page.evaluate(()=>{
    const map=GameMap.daily(20811,1)
    const original=GameArt.landscape(map)
@@ -158,6 +254,53 @@ test('filesystem game',async t=>{
    return [original.trees.length,map.random(),dry.width,dry.height]
   })
   assert.deepEqual(result,[240,0.985215243184939,432,284])
+ })
+ await t.test('the published battlefield release loads all four seeded families and resumes a ranked game',async t=>{
+  const page=await browser.newPage({viewport:{width:375,height:780}})
+  t.after(()=>page.close())
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  await page.route('https://daily.test/**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   return route.fulfill({path:asset(file)})
+  })
+  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20816,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
+   await page.clock.setFixedTime(new Date(day*86400000))
+   await page.goto('https://daily.test/?seed=0&playtest=1')
+   await page.waitForSelector('#chooseSquad')
+   assert.equal(await page.locator('#scouting').count(),0)
+   assert.equal(await page.textContent('#encounterTitle'),encounter)
+   assert.equal(await page.isVisible('#encounterTitle'),!!encounter)
+   const heading=await page.textContent('#battlefield')
+   const biome=family==='classic'?'woodland':'marshlands'
+   assert.ok((await page.innerText('#biomeLabel')).toLowerCase().includes(biome))
+   await page.locator('#biomeArt').evaluate(img=>img.decode())
+   assert.equal(await page.getAttribute('#biomeArt','src'),biome+'.png')
+   assert.match(await page.textContent('#biomeDescription'),biome==='woodland'?/pine and oak/:/reeds/)
+   for(const screen of ['#briefing','#squadScreen']){
+    if(screen==='#squadScreen')await page.click('#chooseSquad')
+    await page.waitForSelector(screen+'[open]')
+    for(const [width,height] of [[1536,695],[320,568],[375,667],[375,780]]){
+     await page.setViewportSize({width,height})
+     assert.ok(await page.locator(screen).evaluate(el=>
+      el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth&&
+      el.querySelector('.primary').getBoundingClientRect().bottom<=innerHeight
+     ),screen+' '+family+' at '+width+'x'+height)
+    }
+   }
+   assert.equal(await page.locator('.devLink').count(),0)
+   await page.click('#ready')
+   await page.waitForSelector('#start')
+   const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
+   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,2,3,false])
+   assert.equal(heading,g.name)
+   await page.reload()
+   await page.waitForSelector('#start')
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddGame).pads),g.pads)
+  }
+  assert.deepEqual(errors,[])
  })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
   const page=await browser.newPage()
@@ -171,7 +314,7 @@ test('filesystem game',async t=>{
    const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
    if(/^js\/(generators|rulesets)\//.test(file))modules.push(file)
    if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',body:
-    readFileSync(asset(file),'utf8')+'\nmanifest.generators.push({version:2,from:'+saved.day+'});manifest.rulesets[1].from='+(saved.day+1)})
+    readFileSync(asset(file),'utf8')+'\nmanifest.generators[1]={version:2,from:'+saved.day+'};manifest.rulesets[1].from='+(saved.day+1)})
    if(file.endsWith('/v2.js')){
     const code=readFileSync(asset(file.replace('/v2.js','/v1.js')),'utf8')
     const adapter=file.includes('generators')?
@@ -183,24 +326,24 @@ test('filesystem game',async t=>{
    return route.fulfill({path:asset(file)})
   })
   await page.goto('https://daily.test/?playtest=2&seed=20814')
-  await page.locator('#ready').waitFor({timeout:5000})
+  await page.locator('#chooseSquad').waitFor({timeout:5000})
   assert.equal(await page.locator('#playtestLink').count(),0)
   assert.equal(await page.locator('.devLink').count(),0)
-  assert.match(await page.textContent('#squadMap'),/Daily challenge/)
+  assert.match(await page.textContent('#biomeLabel'),/Woodland/)
   assert.deepEqual([...modules].sort(),['js/generators/v2.js','js/rulesets/v1.js'])
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
   await page.waitForFunction(()=>document.querySelector('#gold').textContent==='222',null,{timeout:5000})
-  await page.click('#ready',{timeout:5000})
+  await prepareDefence(page)
   assert.deepEqual(modules.slice(2),['js/rulesets/v2.js'])
   assert.deepEqual(errors,[])
  })
  await t.test('filesystem rollover loads only the new local ruleset at the v2 cutoff',async t=>{
   const {page,state}=await open(t)
-  await page.click('#ready')
+  await prepareDefence(page)
   const requests=[]
   page.on('request',r=>requests.push(r.url()))
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
-  await page.click('#ready')
+  await prepareDefence(page)
   assert.equal((await state()).day,saved.day+1)
   assert.equal((await state()).rulesetVersion,2)
   assert.deepEqual(requests.filter(url=>!url.startsWith('data:')),[new URL('js/rulesets/v2.js',url).href])
@@ -218,11 +361,11 @@ test('filesystem game',async t=>{
    requests.push(file+url.search)
    if(file==='favicon.ico')return route.fulfill({status:204})
    if(file==='js/releases.js'&&!deployed)return route.fulfill({contentType:'text/javascript',
-    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.pop()'})
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.splice(1)'})
    return route.fulfill({path:asset(file)})
   })
   await page.goto('https://daily.test/')
-  await page.click('#ready')
+  await prepareDefence(page)
   if(scenario==='active'){
    await page.click('[data-action="tower archer"]')
    await page.click('[data-site="0"]')
@@ -236,8 +379,8 @@ test('filesystem game',async t=>{
    assert.equal((await page.evaluate(()=>JSON.parse(localStorage.ddGame))).day,saved.day)
    assert.ok(!requests.some(file=>file.includes('?check=')))
   }else{
-   await page.waitForSelector('#ready:visible')
-   await page.click('#ready')
+   await page.waitForSelector('#chooseSquad:visible')
+   await prepareDefence(page)
    const game=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
    assert.equal(game.day,saved.day+1)
    assert.equal(game.rulesetVersion,scenario==='changed'?2:1)
@@ -248,6 +391,7 @@ test('filesystem game',async t=>{
  })
  await t.test('squad selection requires exactly two spells',async t=>{
   const {page,action}=await open(t)
+  await page.click('#chooseSquad')
   await action('pick meteor')
   assert.ok(await page.isDisabled('#ready'))
   await action('pick slam')
@@ -273,7 +417,7 @@ test('filesystem game',async t=>{
    const score={day:saved.day,life:9,kills:70,stars:[true,true,true,false,true],practice:false,win:true}
    const {page}=await open(t,result?{ddResults:{[saved.day]:score}}:{})
    await mockSharing(page,result?'Windows':null)
-   if(!result)await page.click('#ready')
+   if(!result)await prepareDefence(page)
    await page.click(result?'[data-action="share"]':'#shareGame')
    const message=await page.textContent('#sharePreview')
    await page.getByRole('button',{name:'Copy text'}).click()
@@ -287,7 +431,7 @@ test('filesystem game',async t=>{
  await t.test('cancelling native sharing on Android leaves the game picker usable',async t=>{
   const {page}=await open(t)
   await mockSharing(page,'Android')
-  await page.click('#ready')
+  await prepareDefence(page)
   await page.click('#shareGame')
   await page.click('#shareMore')
   assert.equal(await page.evaluate(()=>window.shareCalls),1)
@@ -298,7 +442,7 @@ test('filesystem game',async t=>{
  })
  await t.test('invitation links encode the visible message without posting',async t=>{
   const {page}=await open(t)
-  await page.click('#ready')
+  await prepareDefence(page)
   await page.click('#shareGame')
   const message=await page.textContent('#sharePreview')
   assert.match(message,/Can you defend the keep/)
@@ -331,8 +475,13 @@ test('filesystem game',async t=>{
  })
  await t.test('squad, hero movement, spending, upgrades and refunds',async t=>{
   const {page,action,state}=await open(t)
+  await page.click('#chooseSquad')
   await action('pick mage')
   await action('pick slam')
+  await page.click('#backToBriefing')
+  await page.click('#chooseSquad')
+  assert.equal(await page.getAttribute('[data-action="pick mage"]','aria-pressed'),'true')
+  assert.equal(await page.getAttribute('[data-action="pick slam"]','aria-pressed'),'true')
   await page.click('#ready')
   assert.equal(await page.locator('#abilities button').count(),2)
   assert.match(await page.locator('.heroStatus').textContent(),/Mage\s*Selected/)
@@ -439,7 +588,7 @@ test('filesystem game',async t=>{
    assert.equal(await page.locator('[data-action="sell"]').count(),0)
    await page.click('#start')
    await action('practice')
-   await page.click('#ready')
+   await prepareDefence(page)
    await action('tower archer')
    await page.click('[data-site="0"]')
    await page.click('[data-site="0"]')
@@ -455,7 +604,7 @@ test('filesystem game',async t=>{
   assert.match(await page.textContent('#sharePreview'),/🟩🟩🟨🟩🟩\n8\/10 lives · 75 kills/)
   await page.keyboard.press('Escape')
   await action('practice')
-  await page.click('#ready')
+  await prepareDefence(page)
   assert.equal((await state()).practice,true)
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddResults)),history)
  })

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Defence · Balance lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f2026;color:#eef3e6;font:16px/1.5 system-ui}
+main{max-width:1120px;margin:auto;padding:4vw 20px 60px}
+h1{font: bold clamp(32px,5vw,52px) Georgia;margin:8px 0}
+small{color:#84d7bd;letter-spacing:2px}h2{font-size:21px;color:#ffcf82;margin:26px 0 4px}
+p,label{color:#bdcece}p{max-width:90ch;margin:8px 0 14px}
+label{display:inline-block;margin:4px 10px 6px 0;font-size:14px}
+select{display:block;font:16px system-ui;background:#1f383f;border:1px solid #43696d;border-radius:6px;padding:9px;color:white}
+section,pre{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+td,th{padding:10px 8px;border-bottom:1px solid #37515a;white-space:nowrap}
+th{font-size:14px;color:#abc7cb}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;color:#ffcf82}details{margin:20px 0}
+#inspect{border-top:1px solid #446267;margin-top:30px}
+@media(max-width:640px){td,th{padding:7px 5px;font-size:13px}}
+</style>
+<main>
+<small>DAILY DEFENCE &nbsp; / &nbsp; LOCAL SIMULATION</small>
+<h1>Balance lab</h1>
+<p id="intro"></p>
+<details><summary>Experiment settings</summary><pre id="settings"></pre></details>
+<div id="filters"></div>
+<h2>Victory and perfect defence</h2>
+<section id="scores"></section>
+<p>Early reach is the mean furthest road progress across each run’s first three waves. Second tower shows average combat seconds until purchase among runs that built it. Unaffordable starts are excluded.</p>
+<h2>Matched battles against baseline</h2>
+<section id="pairs"></section>
+<p>Compare final lives on the same seed, encounter, opening, position, hero and casting policy. Only battles playable under both settings are included.</p>
+<h2>How much could changing plans help?</h2>
+<section id="adapt"></section>
+<p>Each map is a seed and encounter pair. Compare perfect defences with the best fixed plan against choosing the best tested plan for each map in hindsight. The gap is an upper bound on the benefit of adapting.</p>
+<h2>Which choice needs to change?</h2>
+<section id="dimensions"></section>
+<p>Each column counts maps where at least one plan achieved perfection with that opening or position. The last two columns show extra perfect maps available by relaxing the best fixed opening or position while other choices are already free. These gains can overlap.</p>
+<div id="inspect">
+<h2>Inspect a battle</h2>
+<label>Map and plan<select id="battle"></select></label>
+<label>Settings<select id="variant"></select></label>
+<p id="caption"></p>
+<section id="waves"></section>
+<div id="detail"><h2>Damage and control</h2>
+<label>Wave<select id="wave"></select></label>
+<section id="sources"></section>
+<p>Damage excludes overkill. Held time sums enemy seconds. Use measures attack cooldown time per deployed attacker, including individual soldiers. Site numbers start at one. Damage is credited to the level at launch.</p>
+<h2>Purchase order</h2><section id="purchases"></section></div>
+</div>
+</main>
+<script>
+/*SUMMARY*/
+const data=/*RESULTS*/
+const $=id=>document.getElementById(id)
+const names={GA:'Garrison + Archer',GS:'Garrison + Arcane',AA:'Double Archer',SS:'Double Arcane',AS:'Archer + Arcane',
+ control:'Original',legion:'Drowned Legion',flood:'Flood Pack',true:'With spells',false:'No spells',fort:'Garrison',archer:'Archer',spire:'Arcane',slam:'Quake'}
+const title=k=>Object.hasOwn(names,k)?names[k]:String(k).replace(/^./,c=>c.toUpperCase())
+const plan=r=>[r.day,r.encounter,r.zone,r.pair,r.hero,r.casting].map(title).join(' · ')
+function table(id,headers,rows){
+ const t=document.createElement('table')
+ for(const [i,row] of [headers,...rows].entries()){
+  const tr=t.insertRow()
+  for(const value of row){
+   const td=document.createElement(i?'td':'th')
+   td.textContent=value??'—'
+   tr.append(td)
+  }
+ }
+ $(id).replaceChildren(t)
+}
+const pct=x=>(100*x).toFixed(1)+'%'
+const rate=(v,n)=>n?v+' · '+pct(v/n):'—'
+const fields={encounter:'Encounter',zone:'Position',pair:'Opening',hero:'Hero',casting:'Spells'}
+$('settings').textContent=JSON.stringify(data.spec,null,2)
+$('intro').textContent=data.spec.count+' seeds from '+data.spec.first+' · Generator v'+data.generator+' · Ruleset v'+data.ruleset+' · '+data.runs.length+' plans including the baseline'
+for(const [key,label] of Object.entries(fields)){
+ const el=document.createElement('label'),select=document.createElement('select')
+ el.textContent=label
+ select.id=key
+ select.add(new Option('All',''))
+ for(const v of new Set(data.runs.map(r=>r[key])))select.add(new Option(title(v),String(v)))
+ select.onchange=update
+ el.append(select)
+ $('filters').append(el)
+}
+for(const row of data.summary)$('variant').add(new Option(row.name,row.name))
+let subset
+function update(){
+ subset=data.runs.filter(r=>Object.keys(fields).every(k=>!$(k).value||String(r[k])===$(k).value))
+ const rows=summarize(subset)
+ table('scores',['Settings','Played','Unavailable','Wins','Perfect','Avg lives','Early reach','Second tower (s)'],
+  rows.map(r=>[r.name,r.games,r.unavailable,rate(r.wins,r.games),rate(r.perfect,r.games),r.lives,r.earlyPeak===null?'—':r.earlyPeak+'%',r.second]))
+ const base=new Map(subset.filter(r=>r.name==='baseline'&&!r.unavailable).map(r=>[plan(r),r.life]))
+ table('pairs',['Settings','More lives','Same','Fewer lives','New perfect','Lost perfect'],rows.slice(1).map(({name})=>{
+  const pairs=subset.filter(r=>r.name===name&&!r.unavailable&&base.has(plan(r)))
+  const n=f=>pairs.filter(r=>f(r.life,base.get(plan(r)))).length
+  return [name,n((a,b)=>a>b),n((a,b)=>a===b),n((a,b)=>a<b),n((a,b)=>a===10&&b<10),n((a,b)=>a<10&&b===10)]
+ }))
+ table('adapt',['Settings','Best fixed plan','Maps','Fixed','Best per map','Extra perfect'],
+  rows.map(r=>[r.name,r.best?.split('/').map(title).join(' · '),r.maps,r.fixed,r.possible,r.gain]))
+ const pairs=[...new Set(subset.map(r=>r.pair))],zones=[...new Set(subset.map(r=>r.zone))]
+ table('dimensions',['Settings',...pairs,...zones.map(title),'Switch opening','Switch position'],
+  rows.map(r=>[r.name,...pairs.map(k=>r.pairs[k]),...zones.map(k=>r.positions[k]),r.openingGain,r.positionGain]))
+ $('battle').replaceChildren()
+ for(const r of subset.filter(r=>r.name==='baseline'))$('battle').add(new Option(plan(r),plan(r)))
+ inspect()
+}
+function inspect(){
+ const r=subset.find(r=>r.name===$('variant').value&&plan(r)===$('battle').value)
+ $('detail').hidden=$('waves').hidden=r.unavailable===true
+ if(r.unavailable){$('caption').textContent='The first tower is unaffordable.';return}
+ $('caption').textContent=r.edge+' entrance · '+r.life+' lives left · Hero site '+(r.heroSite+1)
+ table('waves',['Wave','Lives','Furthest','Enemy','Seconds','Gold in','Kills','Bounty','Bonus','Spent','Gold out'],
+  r.waves.map(w=>[w.wave,w.life,pct(w.peak),w.furthest,w.duration.toFixed(1),w.opening,w.kills,w.bounty,w.bonus,w.spent,w.closing]))
+ table('purchases',['Tower','Site','Level','Wave','Time (s)','Cost'],r.purchases.map(p=>[title(p.id),p.site+1,p.level,p.wave,p.time.toFixed(2),p.cost]))
+ const previous=$('wave').value
+ $('wave').replaceChildren(new Option('All',''))
+ for(const w of r.waves)$('wave').add(new Option(w.wave,w.wave))
+ if(+previous<=r.waves.length)$('wave').value=previous
+ function breakdown(){
+  const totals=new Map()
+  for(const w of r.waves)if(!$('wave').value||w.wave===+$('wave').value){
+   for(const [key,row] of Object.entries(w.sources)){
+    if(!totals.has(key))totals.set(key,{})
+    const sum=totals.get(key)
+    for(const [k,v] of Object.entries(row))sum[k]=(sum[k]??0)+v
+   }
+  }
+  table('sources',['Source','Site','Level','Damage','Kills','Attacks','Held (s)','Active (s)','Use'],
+   [...totals].map(([key,t])=>{
+    const [id,site,level]=key.split(/[@#]/)
+    return [title(id),site==null?null:+site+1,level,t.damage.toFixed(1),t.kills,t.attacks,t.held.toFixed(1),t.deployed?t.active.toFixed(1):null,t.deployed?pct(t.active/t.deployed):null]
+   }))
+ }
+ $('wave').onchange=breakdown
+ breakdown()
+}
+$('battle').onchange=$('variant').onchange=inspect
+update()
+</script>
+</html>

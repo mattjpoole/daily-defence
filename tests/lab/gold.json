@@ -1,0 +1,10 @@
+{
+ "first":20812,
+ "count":8,
+ "variants":{
+  "gold140":{"rules":{"startingGold":140}},
+  "gold125":{"rules":{"startingGold":125}},
+  "gold110":{"rules":{"startingGold":110}},
+  "gold100":{"rules":{"startingGold":100}}
+ }
+}

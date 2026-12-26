@@ -10,16 +10,16 @@ const strategies={
  mixed:{upgrades:true,hero:'mage',spells:['slam','meteor'],cast:'cluster',train:true,fort:true}
 }
 
-function cast(g,strategy){
+function cast(g,strategy,{Actions:commands=Actions,Simulation:sim=Simulation}={}){
  const mode=strategy.cast
  if(mode==='group'&&g.mobs.length>=6){
-  for(const id of g.spells)Actions.castSpell(g,id,g.mobs[3].p)
+  for(const id of g.spells)commands.castSpell(g,id,g.mobs[3].p)
  }
  if(!['cluster','fixed'].includes(mode)||g.mobs.length<3)return
  for(const id of g.spells){
   if(strategy.skip?.includes(id))continue
-  if(!Actions.canCast(g,id).success)continue
-  const radius=Simulation.stats(g,id).reach
+  if(!commands.canCast(g,id).success)continue
+  const radius=sim.stats(g,id).reach
   let target,count=0
   for(const m of g.mobs){
    if(m.hp<=0)continue
@@ -27,7 +27,7 @@ function cast(g,strategy){
    if(hits>count){count=hits;target=m.p}
   }
   // Hold the firing trigger constant when comparing aim alone.
-  if(count>=3)Actions.castSpell(g,id,mode==='fixed'?g.mobs[2].p:target)
+  if(count>=3)commands.castSpell(g,id,mode==='fixed'?g.mobs[2].p:target)
  }
 }
 
