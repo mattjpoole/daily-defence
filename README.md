@@ -44,6 +44,10 @@ Open [playtest.html](playtest.html) from disk or select **Choose seed** in the l
 
 [playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
 
+**Battlefield names · v0.4.0** use independent seeded choices in generator v3. On named days the weights are 60% geographical, 25% atmospheric and 15% encounter-inspired. Mixed days keep the first two weights in the ratio 60 to 25. Geographical titles match the biome and road. Atmospheric and encounter titles share a theme with the story opening. Repeats are allowed. See the [title catalogue](js/generators/names.js) and [story openings](js/stories.js).
+
+Run `node tests/lab/names.cjs battlefield-names.csv 20814 365` for a year of old and new titles, themes, stories and encounter lines. The first 365 days produced 239 distinct titles, up from 65, with one consecutive repeat.
+
 **Battlefield stories · v0.4.0** replace the static biome description. The finished layout supplies the setting and entrance, and the encounter supplies signs of the threat. Each named encounter has ten possible atmospheric lines. Mixed waves get a story without an encounter panel. The UTC day selects the wording independently of gameplay and player history, including in practice. Edit [the story catalogue](js/stories.js) to add variations.
 
 **Woodland encounters · v0.4.0** uses generator v3 with ruleset v3 from 27 December 2026 UTC (day 20814). The same seeds still pick Woodland 40% of the time and Marshlands 60%. Woodland now uses the Marshlands encounter draw. Half of Woodland days keep the original mixed waves. A quarter feature goblin groups in [The Thornwood Raiders](playtest.html?seed=20816&generator=3&playtest=3) and a quarter feature wisps in [The Lantern Court](playtest.html?seed=20823&generator=3&playtest=3). Each has a one-time daily discovery medal when wave one starts. Spawn intervals and Marshlands waves are unchanged.

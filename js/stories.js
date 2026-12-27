@@ -42,6 +42,150 @@ const BattlefieldStories=(()=>{
    'The wardens have taken down the signposts on the {edge} road.'
   ]
  }
+ // Titles with a narrative theme supply a more specific opening. Keep the
+ // threat and encounter draws independent so a repeated title can play differently.
+ const themes={
+  trees:[
+   'The oldest trees on the timber road are whispering in a dead calm.',
+   'The bark of the oldest tree bears a fresh warning cut deep into the wood.',
+   'A lightning strike has split the great tree that marks the western road.'
+  ],
+  timber:[
+   'The timber crews have left their axes buried in half-felled pines.',
+   'A timber cart blocks the supply road. Its load has been rolled into the ditch.',
+   'The woodsmen have hauled their last logs across the bridge and fled.'
+  ],
+  crown:[
+   'The king’s outriders have returned from the forest without their horses.',
+   'The royal hunting party is overdue. A rider has brought back the king’s saddle.',
+   'The king’s foresters have opened the royal road to fleeing villagers.'
+  ],
+  birds:[
+   'Every crow in the valley has gathered above the road to the keep.',
+   'A black cloud of crows rises from the trees and settles on the ramparts.',
+   'The crows have left their nests. They line the road like sentries.'
+  ],
+  mill:[
+   'The mill wheel has stopped. The miller’s children are hiding beneath the bridge.',
+   'The miller has sent his last sacks of flour up to the keep.',
+   'The mill stands empty. A warning hangs from the great wheel.'
+  ],
+  reeds:[
+   'The reeds stand perfectly still, even where the river runs fast.',
+   'A trail of broken reeds leads from the water to the road.',
+   'The reed cutters have left their bundles by the water and fled.'
+  ],
+  ferry:[
+   'The ferryman’s boat drifted past the keep with nobody at the oars.',
+   'The last boat came back across the marsh with its ropes cut.',
+   'The ferry is missing. Travellers are crowding onto the road.'
+  ],
+  bells:[
+   'The chapel sank years ago. Its bell has just sounded across the marsh.',
+   'The old chapel bell has rung three times from the bottom of the marsh.',
+   'The bell ringer swears he can hear a second bell under the water.'
+  ],
+  mist:[
+   'Mist rolls in from the {edge} marshes, swallowing the road one yard at a time.',
+   'The far bank has vanished into the fog. The mist is creeping closer.',
+   'The patrol has tied ropes between the posts to find the road in the fog.'
+  ],
+  stones:[
+   'The water has fallen, exposing the old paving stones of the causeway.',
+   'The villagers have found fresh marks on the old causeway stones.',
+   'The last stone on the causeway bears a warning scrawled in charcoal.'
+  ],
+  mile:[
+   'Someone has turned the last milestone to point travellers away from the keep.',
+   'The milestone at the far end of the road bears a fresh warning.',
+   'The scouts found a riderless pony tethered to the last milestone.'
+  ],
+  toll:[
+   'The toll collector fled the narrows, leaving the gate open and the pennies scattered.',
+   'The toll keeper has sounded the alarm at the narrow gate.',
+   'The last traveller through the toll gate paid with a bloodstained coin.'
+  ],
+  wagon:[
+   'The last supply wagon lies on its side beyond the western bend, stripped of its cargo.',
+   'A cart full of grain has lost a wheel on the forest road.',
+   'The supply wagons are overdue. A scout found a broken axle among the pines.'
+  ],
+  thieves:[
+   'The merchants reached the keep on foot, without purses, packs or boots.',
+   'A merchant has offered a reward for the return of his stolen purse.',
+   'The thieves have cut the straps of every pack in the caravan.'
+  ],
+  ambush:[
+   'The foresters found a tripwire stretched across the path between two pines.',
+   'An arrow struck the lead rider’s saddle as the patrol rounded the bend.',
+   'The outriders spotted a rope snare hidden under the fallen leaves.'
+  ],
+  moon:[
+   'A shaft of moonlight picks out the bridge beneath the trees.',
+   'The moon hangs low above the wood, turning the river silver.',
+   'A strip of moonlight runs along the timber road like a silver ribbon.'
+  ],
+  lights:[
+   'The lamplighter is still at the keep, yet the forest path is already lit.',
+   'A string of lights hangs above the road where no lamps were hung.',
+   'The foresters counted every light in the wood twice. The totals never matched.'
+  ],
+  enchantment:[
+   'A patrol spent an hour walking past the same oak before breaking the spell.',
+   'The last rider left at dawn and returned a moment later with a grey beard.',
+   'The forester marked his way with chalk. Every tree now bears his mark.'
+  ],
+  howl:[
+   'A howl carries across the marsh. Even the watchdogs fall silent.',
+   'A howl rolls over the marsh and the sentries reach for their bows.',
+   'The gatekeeper has heard howling from three sides of the keep.'
+  ],
+  hunt:[
+   'A stag bursts from the reeds and races straight through the open gates.',
+   'A herd of deer breaks cover and plunges into the channel.',
+   'A boar races past the gate, too frightened to turn on the sentries.'
+  ],
+  tracks:[
+   'A trail of muddy pawprints crosses the road from the {edge} bank.',
+   'The mud around the crossing is thick with the prints of great paws.',
+   'The patrol found wolf tracks on both banks of the channel.'
+  ],
+  rust:[
+   'A boy fishing by the crossing hauled up a shield thick with rust.',
+   'A shield rim, red with rust, has washed up beside the road.',
+   'The shallows run red with flakes of rust from a hundred shields.'
+  ],
+  army:[
+   'The watch can hear an army marching beneath the flooded road.',
+   'The old muster roll is rattling in its case above the gate.',
+   'The watch can hear orders being shouted in a tongue lost for centuries.'
+  ],
+  banner:[
+   'A ragged standard rises from the marsh, still bearing the old king’s colours.',
+   'The sentries recognise a torn flag from a painting in the great hall.',
+   'A standard thought lost in the marsh has been sighted above the reeds.'
+  ],
+  roots:[
+   'Thorns have swallowed the forest path. Someone has cut a way through.',
+   'A torn cloak hangs from a bramble beside the road.',
+   'The patrol found a trail of trampled thorns leading to the bridge.'
+  ],
+  camp:[
+   'The tents beside the timber road stand open. The watch fire is cold.',
+   'The last patrol found the camp abandoned and supper still in the pot.',
+   'Smoke rises from a ring of ashes beside the empty tents.'
+  ],
+  nets:[
+   'The fishing nets are torn to ribbons. The boats have come back empty.',
+   'A fisherman found a broken sword tangled in his nets.',
+   'The fishing crews have hauled in their nets and taken shelter in the keep.'
+  ],
+  floodpost:[
+   'The water has reached the top mark on the tide post.',
+   'The flood gauge has vanished beneath the water. Only the road stays dry.',
+   'The marsh is rising. The villagers are moving their stores to the keep.'
+  ]
+ }
  const signs={
   raiders:[
    'Someone has marked the road to the keep with a crooked crown.',
@@ -68,7 +212,7 @@ const BattlefieldStories=(()=>{
    'Something has scattered the herds along the road to the keep.'
   ],
   legion:[
-   'A banner lost in the last siege flies over the marsh again.',
+   'The watch captain has ordered the old siege gates closed.',
    'The village elders recognise the colours of a long-dead army.',
    'An old war horn sounds the signal to advance.',
    'The armourer knows those shields. His grandfather made them.',
@@ -157,7 +301,8 @@ const BattlefieldStories=(()=>{
  function describe(g){
   const family=g.family||'classic',edge=g.entrances[0].edge||'west'
   const threat=Object.hasOwn(signs,g.encounter)?g.encounter:'mixed'
-  const place=pick(g.day,places[family],1).replace('{edge}',edge+'ern')
+  const opening=pick(g.day,themes[g.theme]??places[family],1)
+  const place=opening.replace('{edge}',edge+'ern')
   return {story:place+' '+pick(g.day,signs[threat],2),
    line:lines[threat]?pick(g.day,lines[threat],3):''}
  }

@@ -17,10 +17,13 @@
  function generate(day,options={}){
   const v2=Releases.generators.get(2)
   const map=v2(day,layoutOptions(options))
-  if(map.biome!=='woodland')return map
-  const mixed={id:'mixed',name:null,generate:()=>({waves:map.waves,queues:map.queues})}
-  const biome={encounterChance:.5,mixed,encounters}
-  return {...map,...EncountersV2.generate(biome,{id:map.family},v2.streams(day),options.encounter)}
+  const stream=v2.streams(day)
+  if(map.biome==='woodland'){
+   const mixed={id:'mixed',name:null,generate:()=>({waves:map.waves,queues:map.queues})}
+   const biome={encounterChance:.5,mixed,encounters}
+   Object.assign(map,EncountersV2.generate(biome,{id:map.family},stream,options.encounter))
+  }
+  return {...map,...BattlefieldNames.select(map,stream)}
  }
  generate.prepare=async(day,options={})=>{
   await Releases.generators.ensure(2)

@@ -6,7 +6,8 @@ const manifest={
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
- ],browserDependencies:['js/terrain/marshlands.js']},{version:3,from:woodlandRelease}],
+ ],browserDependencies:['js/terrain/marshlands.js']},
+  {version:3,from:woodlandRelease,dependencies:['js/generators/names.js']}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
   {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}}]
 }

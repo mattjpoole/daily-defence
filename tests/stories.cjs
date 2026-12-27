@@ -2,6 +2,39 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {BattlefieldStories:{describe},GameMap,Simulation}=require('./engine.cjs')
 
+test('v3 names follow the layout and only named encounters can lend their theme',()=>{
+ const styles=new Set(),names=new Set()
+ const eligible={
+  raiders:['wagon','thieves','ambush'],court:['moon','lights','enchantment'],
+  flood:['howl','hunt','tracks'],legion:['rust','army','banner']
+ }
+ for(let day=20814;day<21179;day++){
+  const g=GameMap.daily(day,3)
+  const replay=GameMap.daily(day,3)
+  assert.deepEqual([g.name,g.nameStyle,g.theme],[replay.name,replay.nameStyle,replay.theme])
+  assert.ok(g.name.length<=24&&g.name.trim()===g.name)
+  assert.equal(!!g.theme,g.nameStyle!=='geographical')
+  if(g.nameStyle==='encounter')assert.ok(eligible[g.encounter]?.includes(g.theme))
+  if(g.name.endsWith(' Narrows'))assert.equal(g.family,'choke')
+  if(g.name.endsWith(' Bridge'))assert.ok(g.terrain.bridges?.length||g.terrain.crossings?.length)
+  if(g.name.endsWith(' Bend'))assert.ok(g.route.length>=7)
+  styles.add(g.nameStyle)
+  names.add(g.name)
+ }
+ assert.deepEqual(styles,new Set(['geographical','atmospheric','encounter']))
+ assert.ok(names.size>200)
+})
+
+test('the same themes connect titles and stories across both biomes',()=>{
+ for(const [day,title,clue] of [[20939,'The Broken Wagon',/cart|wagon/i],
+  [21156,'Moonlit Crossing',/moon/i],[20815,'Howling Marsh',/howl/i],
+  [20818,'The Drowned Road',/army|muster|orders/i]]){
+  const g=Simulation.createGame(day,3,3)
+  assert.equal(g.name,title)
+  assert.match(describe(g).story,clue)
+ }
+})
+
 test('briefing copy follows the entrance and encounter without consuming map randomness',()=>{
  for(const encounter of ['mixed','flood','legion','raiders','court']){
   const woodland=['raiders','court'].includes(encounter)

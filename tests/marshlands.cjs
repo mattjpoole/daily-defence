@@ -8,7 +8,7 @@ test('generator v3 keeps seeded geography and the Marshlands encounter draw acro
  const seen=new Set()
  for(let day=20814;day<21179;day++){
   const old=GameMap.daily(day,2),g=GameMap.daily(day,3)
-  for(const key of ['biome','family','terrain','routes','entrances','pads','heroStart','name'])
+  for(const key of ['biome','family','terrain','routes','entrances','pads','heroStart'])
    assert.deepEqual(g[key],old[key])
   assert.equal(g.random(),old.random())
   if(g.biome==='woodland'){
