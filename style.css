@@ -149,12 +149,14 @@ dialog textarea{height:110px}
 #briefingBody{padding:18px 26px 22px}
 #biomeLabel{letter-spacing:2px;color:var(--accent)}
 #battlefield{font-size:clamp(24px,5vw,32px);margin:4px 0 8px;line-height:1.15}
-#biomeDescription{line-height:1.48;margin:0;color:#c7d1e3;font-size:16px}
-#encounter:not([hidden]){margin-top:16px;display:flex;align-items:center;gap:12px;background:#111929;border-radius:8px;border-left:3px solid var(--accent);padding:10px 14px;line-height:1.25}
+#biomeDescription{line-height:1.48;margin:0;color:#c7d1e3;font-size:16px;text-wrap:pretty}
+#encounter:not([hidden]){margin-top:16px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;background:#111929;border-radius:8px;border-left:3px solid var(--accent);padding:10px 14px;line-height:1.25}
 #encounterArt,#encounterArt i{display:flex;width:38px}
 #encounter b{display:block;color:var(--accent);font-size:10px;margin-bottom:2px}
-#encounterTitle{font-size:18px;font-weight:700}
-#squadStreaks{margin:18px 0 15px;display:flex;gap:22px;border-top:1px solid #384158;padding-top:13px;color:#cad1e5;font-size:14px}
+#encounterTitle{font-size:clamp(16px,4.65vw,18px);font-weight:700}
+#encounterLine{grid-column:1/-1;margin:0;color:#c7d1e3;font-size:15px;line-height:1.4;text-wrap:balance}
+#encounterLine:empty{display:none}
+#squadStreaks{margin:18px 0 15px;display:flex;flex-wrap:wrap;gap:22px;border-top:1px solid #384158;padding-top:13px;color:#cad1e5;font-size:14px}
 #squadStreaks span{display:flex;align-items:center;gap:6px}
 #squadStreaks strong{font-size:16px;color:var(--gold)}
 #squadStreaks span+span strong{color:#92ebd4}
@@ -168,6 +170,23 @@ dialog textarea{height:110px}
  #biomeDescription{font-size:15px}
  #biomeLabel{letter-spacing:1px}
  #encounter:not([hidden]){margin-top:10px;padding:7px 10px}
+}
+@media(max-width:390px),(max-height:660px){
+ #briefingBody{padding:12px}
+ #encounterArt,#encounterArt i{width:32px}
+ #encounter:not([hidden]){gap:5px 8px;padding:8px 10px}
+ #encounterLine{font-size:14px}
+ #squadStreaks{gap:10px}
+}
+@media(max-width:350px),(max-height:600px){
+ #battlefield{margin:2px 0 6px;font-size:22px}
+ #biomeDescription{line-height:1.38}
+ #squadStreaks{margin:10px 0;padding-top:8px;gap:10px;font-size:12px}
+ #squadStreaks span{gap:4px}
+ #squadStreaks strong{font-size:14px}
+ #encounterArt,#encounterArt i{width:28px}
+ #encounterTitle{font-size:15.5px}
+ #encounterLine{line-height:1.32}
 }
 #squadScreen{text-align:center;padding:24px 28px;line-height:1.4}
 #squadTitle{font-size:29px}

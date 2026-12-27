@@ -287,18 +287,17 @@ function train(id){
   'card skill',!g.points||r[k]>=rules.maxRank)).join('')+button('skills','All skills','primary'))
 }
 const squadScreen=$('#squadScreen'),briefing=$('#briefing')
-const biomes={
- marshlands:{name:'Marshlands',description:'Narrow causeways link the islands of the marsh. At high water, only the tops of the reeds mark the old paths between them.'},
- woodland:{name:'Woodland',description:'The timber road winds through stands of pine and oak. In the clearings, sunlight catches the red flags of the keep.'}
-}
+const biomes={marshlands:'Marshlands',woodland:'Woodland'}
 function showBriefing(){
  const id=g.biome??'woodland',biome=biomes[id]
  briefing.dataset.biome=id
  $('#biomeArt').src=id+'.png'
  const date=new Date(g.day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
- $('#biomeLabel').textContent=briefingLabel?briefingLabel(g):biome.name+' · '+date
+ $('#biomeLabel').textContent=briefingLabel?briefingLabel(g):biome+' · '+date
  $('#battlefield').textContent=g.name
- $('#biomeDescription').textContent=biome.description
+ const {story,line}=BattlefieldStories.describe(g)
+ $('#biomeDescription').textContent=story
+ $('#encounterLine').textContent=line
  $('#encounter').hidden=!g.encounterName
  $('#encounterTitle').textContent=g.encounterName||''
  $('#encounterArt').innerHTML=g.encounterName?icon(g.queues[0][0]):''

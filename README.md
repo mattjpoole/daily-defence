@@ -6,7 +6,7 @@ A five-wave tower defence challenge that changes at midnight UTC. Open [index.ht
 
 ## Play
 
-1. Read the illustrated battlefield briefing, then select **Choose your squad**. Pick one hero and two spells. **Back to briefing** preserves your picks.
+1. Read the daily story in the illustrated battlefield briefing, then select **Choose your squad**. Pick one hero and two spells. **Back to briefing** preserves your picks.
 2. Select **Prepare defence** and check **Up next** for enemy weaknesses. A weakness increases damage by 60%. Resistance reduces it by 60% in v3 and 40% in earlier rulesets.
 3. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment. Use **Edit squad** to change your picks before wave one. Tap the hero and an empty site to reposition.
 4. Start the wave. Archers fire arrows that deal damage on impact. Arcane towers channel a beam for an instant hit. Garrison soldiers intercept one enemy each for up to three seconds, then disengage. A level three Garrison fields three soldiers instead of two. Select a spell and tap the battlefield to hit a group.
@@ -43,6 +43,8 @@ The browser requests the selected pair in parallel and reuses loaded scripts for
 Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local briefing or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to generator v3 and ruleset v3. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
 
 [playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
+
+**Battlefield stories · v0.4.0** replace the static biome description. The finished layout supplies the setting and entrance, and the encounter supplies signs of the threat. Each named encounter has ten possible atmospheric lines. Mixed waves get a story without an encounter panel. The UTC day selects the wording independently of gameplay and player history, including in practice. Edit [the story catalogue](js/stories.js) to add variations.
 
 **Woodland encounters · v0.4.0** uses generator v3 with ruleset v3 from 27 December 2026 UTC (day 20814). The same seeds still pick Woodland 40% of the time and Marshlands 60%. Woodland now uses the Marshlands encounter draw. Half of Woodland days keep the original mixed waves. A quarter feature goblin groups in [The Thornwood Raiders](playtest.html?seed=20816&generator=3&playtest=3) and a quarter feature wisps in [The Lantern Court](playtest.html?seed=20823&generator=3&playtest=3). Each has a one-time daily discovery medal when wave one starts. Spawn intervals and Marshlands waves are unchanged.
 
@@ -117,7 +119,7 @@ Run `node --test game.test.cjs` from the repository root with a current Node.js 
 
 Use `node --test --experimental-test-coverage game.test.cjs` for per-file line and branch coverage. This report covers code executed in Node and excludes browser interactions.
 
-For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode.
+For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode. They also check 365 generated briefings at six viewport sizes from 320 × 568 to 768 × 768 for overflow and a fully visible squad button.
 
 ### Checking upcoming maps
 

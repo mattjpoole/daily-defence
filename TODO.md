@@ -99,7 +99,9 @@ Players should learn what to expect from a landscape and still have a reason to 
 
 - [x] Add a dedicated daily briefing with one landscape and a short description per biome. Show an encounter panel only on named days.
 - [x] Let players move between the briefing and squad selection without losing their picks.
-- [ ] Review the flow on repeat visits and in practice. Explore seeded illustration variants, short daily stories and active condition details for everyone.
+- [x] Give each named encounter a short, atmospheric line beneath its title. For The Drowned Legion, try “Rusted shields surface among the reeds. A moment later, they begin to move.” Vary the wording across visits and leave the tactics for players to discover.
+- [x] Show a seeded battlefield story on daily and practice visits. Test a year of generated briefings at six screen sizes, including 320 × 568.
+- [ ] Explore seeded illustration variants and active condition details for everyone.
 - [ ] Keep the public story separate from the retinue's scouting report. A new commander can interpret the landscape and story from day one. See Progression and reputation for optional intelligence.
 
 - [ ] Derive the battlefield name, short story and scouting report from the finished challenge. Explain why the keep is threatened here today through the landscape, signs of enemy activity and unusual conditions. Let players decide how to respond.

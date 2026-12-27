@@ -362,6 +362,58 @@ test('filesystem game',async t=>{
   })
   assert.deepEqual(result,[240,0.985215243184939,432,284])
  })
+ await t.test('practice shows the same battlefield story and encounter as the daily game',async t=>{
+  const {page}=await open(t,{},320,pathToFileURL(asset('index.html')).href)
+  await page.clock.setFixedTime(new Date(20816*86400000))
+  await page.reload()
+  await page.waitForSelector('#briefing[open]')
+  await page.locator('#biomeArt').evaluate(img=>img.decode())
+  const dailyCopy=await page.locator('#squadMap').innerText()
+  await page.evaluate(()=>{
+   localStorage.ddResults=JSON.stringify({20816:{day:20816,generatorVersion:3,rulesetVersion:3,
+    life:8,kills:75,stars:[true,true,false,true,true],practice:false,win:true}})
+  })
+  await page.reload()
+  await page.click('[data-action="practice"]')
+  await page.waitForSelector('#briefing[open]')
+  assert.equal(await page.locator('#squadMap').innerText(),dailyCopy)
+ })
+ await t.test('a year of published stories fits small screens with the squad button fully visible',async t=>{
+  const {page}=await open(t,{},320,pathToFileURL(asset('index.html')).href)
+  await page.clock.setFixedTime(new Date(20816*86400000))
+  await page.reload()
+  await page.waitForSelector('#briefing[open]')
+  await page.locator('#biomeArt').evaluate(img=>img.decode())
+  const samples=await page.evaluate(()=>{
+   const data=[]
+   for(let day=20814;day<21179;day++){
+    const map=GameMap.daily(day,3)
+    data.push({day,name:map.name,title:map.encounterName,...BattlefieldStories.describe({...map,day})})
+   }
+   return data
+  })
+  assert.equal(new Set(samples.map(s=>s.title)).size,5)
+  for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[768,768]]){
+   await page.setViewportSize({width,height})
+   const failures=await page.evaluate(samples=>{
+    const el=id=>document.getElementById(id),dialog=el('briefing'),button=el('chooseSquad')
+    const streaks=dialog.querySelectorAll('strong')
+    if(streaks.length!==2)throw Error('Expected both daily streaks')
+    for(const streak of streaks)streak.textContent='365'
+    return samples.filter(({name,title,story,line})=>{
+     el('battlefield').textContent=name
+     el('biomeDescription').textContent=story
+     el('encounter').hidden=!title
+     el('encounterTitle').textContent=title||''
+     el('encounterLine').textContent=line
+     const rect=button.getBoundingClientRect()
+     return dialog.scrollHeight>dialog.clientHeight||dialog.scrollWidth>dialog.clientWidth||
+      rect.bottom>innerHeight||rect.top<0||rect.height<44||rect.right>innerWidth||rect.left<0
+    }).map(s=>s.day)
+   },samples)
+   assert.deepEqual(failures,[],width+'x'+height+' overflow on '+failures.join(', '))
+  }
+ })
  await t.test('the published battlefield release loads all four seeded families and resumes a ranked game',async t=>{
   const page=await browser.newPage({viewport:{width:375,height:780}})
   t.after(()=>page.close())
@@ -385,7 +437,15 @@ test('filesystem game',async t=>{
    assert.ok((await page.innerText('#biomeLabel')).toLowerCase().includes(biome))
    await page.locator('#biomeArt').evaluate(img=>img.decode())
    assert.equal(await page.getAttribute('#biomeArt','src'),biome+'.png')
-   assert.match(await page.textContent('#biomeDescription'),biome==='woodland'?/pine and oak/:/reeds/)
+   const story=await page.textContent('#biomeDescription')
+   const line=await page.textContent('#encounterLine')
+   assert.ok(story.trim()&&!story.includes('{'))
+   assert.equal(!!line,!!encounter)
+   assert.equal(await page.isVisible('#encounterLine'),!!encounter)
+   await page.click('#chooseSquad')
+   await page.click('#backToBriefing')
+   assert.equal(await page.textContent('#biomeDescription'),story)
+   assert.equal(await page.textContent('#encounterLine'),line)
    for(const screen of ['#briefing','#squadScreen']){
     if(screen==='#squadScreen')await page.click('#chooseSquad')
     await page.waitForSelector(screen+'[open]')

@@ -37,6 +37,7 @@
 !/js/rulesets/v1.js
 !/js/rulesets/v2.js
 !/js/daily.js
+!/js/stories.js
 !/js/storage.js
 !/js/achievements.js
 !/js/achievement-ui.js
