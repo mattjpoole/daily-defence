@@ -3,7 +3,7 @@
  if(location.protocol!=='file:')return startGame()
  const query=new URLSearchParams(location.search)
  const playtest=query.has('playtest')
- const preview=query.get('generator')==='2'
+ const preview=['2','3'].includes(query.get('generator'))
  const options=Object.fromEntries(['biome','family','edge','encounter'].map(k=>[k,query.get(k)||'']))
  const picker='<a class="devLink" href="playtest.html'+(playtest?'?'+query.toString():'')+'">Choose seed</a>'
  const quick='<a class="devLink" id="playtestLink" href="index.html?playtest=2">Start ruleset v2 playtest</a>'
@@ -42,15 +42,16 @@
  async function open(){
   try{
    if(seed!==null&&(!query.get('seed')||!Number.isSafeInteger(seed)||Math.abs(seed)>100000000))throw new RangeError('Invalid seed')
-   if(generatorVersion===2){
+   if(preview){
     const {biome,family,edge,encounter}=options
-    const selected=biome||(family==='classic'?'woodland':'marshlands')
-    if(!preview||![2,battlefieldRules.version].includes(rulesetVersion)||(edge&&!previewV2.edges.includes(edge))||
+    const woodlandNamed=generatorVersion===3&&Object.hasOwn(woodlandEncounters,encounter)
+    const selected=biome||(family==='classic'||woodlandNamed?'woodland':'marshlands')
+    const allowed=selected==='woodland'?encounter==='mixed'||woodlandNamed:Object.hasOwn(previewV2.encounters,encounter)
+    if(![2,battlefieldRules.version].includes(rulesetVersion)||(edge&&!previewV2.edges.includes(edge))||
      !Object.hasOwn(previewV2.biomes,selected)||
-     (encounter&&!Object.hasOwn(previewV2.encounters,encounter))||
+     (encounter&&!allowed)||
      (family&&!Object.hasOwn(previewV2.biomes[selected].families,family)))throw new RangeError('Invalid layout')
     if(selected==='woodland'){
-     if(encounter&&encounter!=='mixed')throw new RangeError('Unsupported encounter')
      if(edge&&edge!=='west')throw new RangeError('Classic Woodland starts in the west')
     }
    }

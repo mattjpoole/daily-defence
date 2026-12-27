@@ -1,11 +1,12 @@
 // Append each release at its first UTC day. The two schedules are independent.
 const applicationVersion='0.4.0'
 const battlefieldRelease=20813 // 26 December 2026 UTC
+const woodlandRelease=20814 // 27 December 2026 UTC
 const manifest={
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
- ],browserDependencies:['js/terrain/marshlands.js']}],
+ ],browserDependencies:['js/terrain/marshlands.js']},{version:3,from:woodlandRelease}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
   {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}}]
 }

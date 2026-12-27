@@ -99,11 +99,11 @@ function aim(g,id,predict){
  }
  return point
 }
-function run(day,{placement='coverage',timing='recorded',aiming='live',family='causeway',encounter,fortFirst=false,hero='mage'}={}){
+function run(day,{placement='coverage',timing='recorded',aiming='live',generator=2,biome,family='causeway',encounter,fortFirst=false,hero='mage'}={}){
  assert.ok(['coverage','indices','stay'].includes(placement))
  assert.ok(['recorded','affordable'].includes(timing))
  assert.ok(['live','lead','road','cluster'].includes(aiming)||(aiming==='original'&&day===20888&&family==='causeway'))
- const g=S.createGame(day,2,3,{family,encounter})
+ const g=S.createGame(day,generator,3,{biome,family,encounter})
  g.fx=null
  const sites=assign(g,placement,hero)
  const {length}=geometry(g)

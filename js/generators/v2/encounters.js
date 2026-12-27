@@ -21,6 +21,10 @@ const EncountersV2=(()=>{
     cost+=points[id]
    }
    if(i===4){add('ogre');add('ogre')}
+   // Pay for guaranteed escorts before allocating the remaining bounty.
+   for(const [id,count] of Object.entries(profile.escorts?.[i]??{})){
+    for(let j=0;j<count;j++)add(id)
+   }
    // Reserve a themed core, then spend the remaining budget on the escort.
    const target=i===pressure?high:mix.int(low,high)
    if(mixPool){

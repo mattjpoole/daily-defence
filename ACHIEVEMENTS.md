@@ -1,6 +1,6 @@
 # v0.4.0 achievements
 
-The agreed v0.4.0 starting set has 44 achievements across nine categories and 198 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
+The agreed v0.4.0 starting set has 46 achievements across nine categories and 200 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
 
 Use 14 played days between unlocks as a rough guide when reviewing [progression](tests/lab/achievement-study.md). Longer gaps are acceptable. Keep the milestones below for the initial release.
 
@@ -68,6 +68,8 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 
 - 🐾 **Who's Afraid of the Big Bad Wolf?** — Discover The Flood Pack
 - 🧟 **Something in the Water** — Discover The Drowned Legion
+- 🌿 **A Thorn in Your Side** — Discover The Thornwood Raiders
+- 🏮 **Lights in the Trees** — Discover The Lantern Court
 
 ## Dedication
 

@@ -103,13 +103,22 @@
  choices(family,Object.assign({},...Object.values(catalogue).map(b=>b.families)))
  family.options[0].textContent='Seeded'
  biome.options[0].textContent='Seeded'
- choices(form.elements.encounter,previewV2.encounters)
+ const encounter=form.elements.encounter
+ choices(encounter,{...previewV2.encounters,...woodlandEncounters})
  choices(edge,Object.fromEntries(previewV2.edges.map(id=>[id,id[0].toUpperCase()+id.slice(1)])))
  function syncFamily(){
   const classic=biome.value==='woodland'
   edge.disabled=classic
-  form.elements.encounter.disabled=classic
-  if(classic)form.elements.encounter.value='mixed'
+  const legacy=classic&&generator.value==='2'
+  for(const option of encounter.options){
+   const id=option.value
+   option.disabled=Object.hasOwn(woodlandEncounters,id)
+    ? generator.value!=='3'||biome.value==='marshlands'||(!classic&&edge.value&&edge.value!=='west')
+    : classic&&id!==''&&id!=='mixed'
+  }
+  if(encounter.selectedOptions[0].disabled||encounter.disabled)encounter.value=''
+  encounter.disabled=legacy
+  if(legacy)encounter.value='mixed'
   if(classic)edge.value='west'
  }
  family.onchange=()=>{
@@ -124,17 +133,19 @@
   family.value=''
   syncFamily()
  }
- if(family.value)family.onchange()
- else syncFamily()
- generator.lastElementChild.textContent='v2 · Battlefields'
+ edge.onchange=syncFamily
+ generator.options[1].textContent='v2 · Battlefields'
+ generator.options[2].textContent='v3 · Woodland encounters'
  playtest.lastElementChild.textContent='v3 · Battlefields'
  for(const select of [generator,playtest]){
   const value=query.get(select.name)
   if([...select.options].some(o=>o.value===value))select.value=value
-  else if(select===playtest)playtest.value=generator.value==='2'?'3':'2'
+  else if(select===playtest)playtest.value=generator.value!=='1'?'3':'2'
  }
+ if(family.value)family.onchange()
  generator.onchange=()=>{
-  const preview=generator.value==='2'
+  syncFamily()
+  const preview=generator.value!=='1'
   layout.hidden=layout.disabled=!preview
   playtest.options[0].disabled=preview
   playtest.options[2].disabled=!preview

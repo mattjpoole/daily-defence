@@ -88,5 +88,7 @@
  generate.prepare=async(day,options={})=>{
   if(biomeFor(day,options)==='woodland')await Releases.generators.ensure(1)
  }
+ // Later catalogues can draw from the same named streams without advancing scenery.
+ generate.streams=streams
  Releases.generators.register(2,generate)
 })()

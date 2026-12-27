@@ -211,7 +211,7 @@ test('filesystem game',async t=>{
   assert.doesNotMatch(await scripts(),/generators\/v2|terrain\/marshlands/)
   await page.click('#briefing a[href="playtest.html"]')
   await page.fill('[name="seed"]','20812')
-  assert.equal(await page.inputValue('[name="generator"]'),'2')
+  assert.equal(await page.inputValue('[name="generator"]'),'3')
   assert.equal(await page.locator('[name="playtest"] option[value="1"]:disabled').count(),1)
   for(const [edge,encounter] of [['north','flood'],['east','flood'],['east','legion']]){
    await page.selectOption('[name="edge"]',edge)
@@ -235,9 +235,21 @@ test('filesystem game',async t=>{
    .map(k=>{const g=JSON.parse(localStorage[k]);return g.entrances[0].edge+' '+g.encounter}).sort()),
    ['east flood','east legion','north flood'])
  })
- await t.test('the picker shares Marshlands waves and keeps Woodland threats separate',async t=>{
+ await t.test('Woodland playtests offer both named encounters and the original waves',async t=>{
+  const {page}=await open(t,{},375,new URL('playtest.html?seed=20812&generator=3&family=classic',url).href)
+  for(const [id,title] of [['raiders','The Thornwood Raiders'],['court','The Lantern Court'],['mixed','']]){
+   await page.selectOption('[name=encounter]',id)
+   await page.click('button.primary')
+   await page.waitForSelector('#chooseSquad')
+   assert.equal(await page.textContent('#encounterTitle'),title)
+   await followPickerLink(page,'#briefing a.devLink')
+   assert.equal(await page.inputValue('[name=encounter]'),id)
+  }
+ })
+ await t.test('generator v2 keeps the original mixed Woodland waves',async t=>{
   const {page}=await open(t,{},375,new URL('playtest.html',url).href)
   await page.fill('[name=seed]','20812')
+  await page.selectOption('[name=generator]','2')
   await page.selectOption('[name=playtest]','3')
   for(const family of ['longroad','choke','classic']){
    await page.selectOption('[name=family]',family)
@@ -361,7 +373,7 @@ test('filesystem game',async t=>{
    if(file==='favicon.ico')return route.fulfill({status:204})
    return route.fulfill({path:asset(file)})
   })
-  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20816,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
+  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20816,'classic','The Thornwood Raiders'],[20823,'classic','The Lantern Court'],[20826,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
    await page.clock.setFixedTime(new Date(day*86400000))
    await page.goto('https://daily.test/?seed=0&playtest=1')
    await page.waitForSelector('#chooseSquad')
@@ -389,7 +401,7 @@ test('filesystem game',async t=>{
    await page.click('#ready')
    await page.waitForSelector('#start')
    const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
-   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,2,3,false])
+   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20814?2:3,3,false])
    assert.equal(heading,g.name)
    await page.reload()
    await page.waitForSelector('#start')

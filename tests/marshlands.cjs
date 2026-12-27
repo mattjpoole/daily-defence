@@ -3,6 +3,36 @@ const assert=require('node:assert/strict')
 const {previewEngine,engine}=require('./engine.cjs')
 const edges=['north','east','south','west']
 
+test('generator v3 keeps seeded geography and the Marshlands encounter draw across a year',()=>{
+ const {GameMap}=engine()
+ const seen=new Set()
+ for(let day=20814;day<21179;day++){
+  const old=GameMap.daily(day,2),g=GameMap.daily(day,3)
+  for(const key of ['biome','family','terrain','routes','entrances','pads','heroStart','name'])
+   assert.deepEqual(g[key],old[key])
+  assert.equal(g.random(),old.random())
+  if(g.biome==='woodland'){
+   const draw=GameMap.daily(day,2,{biome:'marshlands'}).encounter
+   assert.equal(g.encounter,({mixed:'mixed',flood:'raiders',legion:'court'})[draw])
+   seen.add(g.encounter)
+   if(g.encounter!=='mixed'){
+    const lead=g.encounter==='raiders'?'goblin':'wisp'
+    assert.equal(g.queues.length,5)
+    assert.ok(g.queues.every(q=>q[0]===lead))
+    assert.equal(g.waves[4].ogre,2)
+    assert.deepEqual(GameMap.daily(day,3,{encounter:g.encounter}).queues,g.queues)
+    continue
+   }
+  }
+  for(const key of ['encounter','encounterName','waves','queues'])assert.deepEqual(g[key],old[key])
+ }
+ assert.deepEqual(seen,new Set(['mixed','raiders','court']))
+ for(const encounter of ['raiders','court']){
+  assert.throws(()=>GameMap.daily(20816,2,{family:'classic',encounter}),/Unsupported/)
+  assert.throws(()=>GameMap.daily(20816,3,{biome:'marshlands',encounter}),/Unsupported/)
+ }
+})
+
 test('generator v2 loads its families on demand in the release build',()=>{
  const {GameMap,modules}=previewEngine()
  assert.deepEqual(modules,[])
@@ -80,11 +110,37 @@ test('control reproduces the four playtested Causeways and identifies overrides 
  }
 })
 
+function assertWaveBudgets(g,enemies){
+ const budgets=[[46,54,70],[75,87,114],[112,130,171],[163,181,241],[242,264,382]]
+ const points={goblin:5,wolf:8,guard:12,wisp:10,ogre:48}
+ for(const [i,q] of g.queues.entries()){
+  const [min,max,cap]=budgets[i]
+  const income=q.reduce((n,id)=>n+enemies[id][3],0)
+  assert.ok(income>=min&&income<=max)
+  assert.ok(q.reduce((n,id)=>n+points[id],0)<=cap)
+  assert.equal(q.filter(id=>id==='ogre').length,i===4?2:0)
+  assert.deepEqual([...q].sort(),Object.entries(g.waves[i]).flatMap(([id,n])=>Array(n).fill(id)).sort())
+ }
+}
+
+test('late Raider waves reinforce goblins within the existing wave budgets',()=>{
+ const {GameMap,GameConfig}=engine()
+ const {enemies}=GameConfig.get(3)
+ for(let day=20814;day<20934;day++){
+  const g=GameMap.daily(day,3,{encounter:'raiders'})
+  assertWaveBudgets(g,enemies)
+  assert.ok(g.waves.slice(0,2).every(w=>!w.guard))
+  for(const [i,w] of g.waves.slice(2).entries()){
+   assert.ok(w.guard>=5)
+   assert.ok(w.wolf>=[5,11,16][i])
+   assert.equal(g.queues[i+2][0],'goblin')
+  }
+ }
+})
+
 test('encounter selection keeps geography stable and respects v2 income, threat and preview limits',()=>{
  const {GameMap,GameConfig}=previewEngine()
  const {enemies}=GameConfig.get(2)
- const budgets=[[46,54,70],[75,87,114],[112,130,171],[163,181,241],[242,264,382]]
- const points={goblin:5,wolf:8,guard:12,wisp:10,ogre:48}
  const selected=new Set(),variants={flood:new Set(),legion:new Set(),mixed:new Set()}
  for(let day=20812;day<20932;day++){
   const seeded=GameMap.daily(day,2,{biome:'marshlands'})
@@ -104,14 +160,7 @@ test('encounter selection keeps geography stable and respects v2 income, threat 
     assert.ok(g.waves.every((wave,i)=>wave.wolf&&(i===0?wave.goblin:wave.wisp)))
    }
    variants[encounter].add(JSON.stringify(g.waves))
-   for(const [i,q] of g.queues.entries()){
-    const [min,max,cap]=budgets[i]
-    const income=q.reduce((n,id)=>n+enemies[id][3],0)
-    assert.ok(income>=min&&income<=max)
-    assert.ok(q.reduce((n,id)=>n+points[id],0)<=cap)
-    assert.equal(q.filter(id=>id==='ogre').length,i===4?2:0)
-    assert.deepEqual([...q].sort(),Object.entries(g.waves[i]).flatMap(([id,n])=>Array(n).fill(id)).sort())
-   }
+   assertWaveBudgets(g,enemies)
   }
  }
  assert.deepEqual([...selected].sort(),['flood','legion','mixed'])

@@ -24,8 +24,8 @@ const {Simulation:S,Actions:A}=runtime
 const heroes=['knight','ranger','mage'],pairs=[['slam','meteor'],['meteor','volley'],['volley','slam']]
 const builds=[['fort','archer','spire'],['fort','fort','spire'],['fort','spire','spire'],
  ['archer','archer','archer'],['spire','spire','spire'],['fort','archer','archer']]
-function battle(day,hero,ids,picks,zone,aim,split){
- const g=S.createGame(day,2,3)
+function playBattle(create,hero,ids,picks,zone,aim,split){
+ const g=create()
  g.fx=null
  counts={}
  spellHits=new Map()
@@ -72,30 +72,35 @@ function battle(day,hero,ids,picks,zone,aim,split){
  assert.equal(gold,g.wave*rules.waveGold+Object.entries(enemies).reduce((sum,[id,e])=>sum+(counts[id]||0)*e[3],0))
  return {hero,life:g.life,counts,career:{kills:g.kills,gold,waves:g.wave+Number(g.stage==='won'),towers:towers.length}}
 }
-function simulate({day,i}){
- const g=S.createGame(day,2,3)
+function simulate({day,i,encounter}){
+ // The matched Woodland study overrides only the encounter. Preserve the
+ // original v2 schedule and Casual attendance for achievement pacing runs.
+ const create=()=>encounter?S.createGame(day,3,3,{biome:'woodland',encounter}):S.createGame(day,2,3)
+ const battle=playBattle.bind(null,create)
+ const g=create()
  let state=Math.imul(day,2654435761)>>>0
  function pick(a){state=(Math.imul(1664525,state)+1013904223)>>>0;return a[Math.floor(state/2**32*a.length)]}
  const zone=()=>pick(['entrance','crossing','keep'])
  const wolf=g.encounter==='flood',guard=g.encounter==='legion'
  const runs={
-  Loyalist:[battle(day,'mage',builds[2],pairs[0],'entrance','cluster',false)],
-  Explorer:[battle(day,pick(heroes),pick(builds),pick(pairs),zone(),'cluster',i%2)],
-  Strategist:[battle(day,wolf?'knight':'mage',builds[wolf?1:guard?2:0],pairs[wolf?2:guard?0:1],'crossing','cluster',true)],
+  Loyalist:[battle('mage',builds[2],pairs[0],'entrance','cluster',false)],
+  Explorer:[battle(pick(heroes),pick(builds),pick(pairs),zone(),'cluster',i%2)],
+  Strategist:[battle(wolf?'knight':'mage',builds[wolf?1:guard?2:0],pairs[wolf?2:guard?0:1],'crossing','cluster',true)],
   Casual:[],
-  Perfectionist:[battle(day,'mage',builds[1],pairs[0],'entrance','cluster',false)]
+  Perfectionist:[battle('mage',builds[1],pairs[0],'entrance','cluster',false)]
  }
- if([0,2,5].includes(i%7))runs.Casual.push(battle(day,pick(heroes),pick(builds),pick(pairs),zone(),pick(['group',null]),true))
+ if(encounter||[0,2,5].includes(i%7))runs.Casual.push(battle(pick(heroes),pick(builds),pick(pairs),zone(),pick(['group',null]),true))
  const p=runs.Perfectionist
  if(p[0].life<10||i%3===0){
-  p.push(battle(day,'mage',builds[2],pairs[0],'crossing','cluster',false))
-  if(p[0].life<10&&p[1].life<10)p.push(battle(day,'knight',builds[0],pairs[2],'entrance','cluster',false))
+  p.push(battle('mage',builds[2],pairs[0],'crossing','cluster',false))
+  if(p[0].life<10&&p[1].life<10)p.push(battle('knight',builds[0],pairs[2],'entrance','cluster',false))
  }
  return {day,biome:g.biome,encounter:g.encounter,runs}
 }
-if(!isMainThread){
+module.exports={simulate}
+if(require.main===module&&!isMainThread){
  for(let i=0;i<workerData.length;i+=24)parentPort.postMessage(workerData.slice(i,i+24).map(simulate))
-}else{
+}else if(require.main===module){
  const first=Number(process.argv[4]||20814)
  const days=Array.from({length:Number(process.argv[2]||365)},(_,offset)=>({day:first+offset,i:offset%365}))
  const rows=[],n=Math.min(8,days.length,require('node:os').availableParallelism())

@@ -20,10 +20,22 @@ function finish({g,t,history},life){
  Daily.record(history,g)
  t.refresh()
 }
-test('44 stable achievement IDs match all 198 simulated thresholds',()=>{
+test('46 stable achievement IDs match all 200 simulated thresholds',()=>{
  const actual=Object.fromEntries(Object.entries(M.definitions).map(([k,d])=>[k,clone(d[3])]))
  assert.deepEqual(actual,policies.combined)
- assert.equal(Object.values(actual).flat().length,198)
+ assert.equal(Object.values(actual).flat().length,200)
+})
+test('Woodland discovery medals unlock on daily launch only',()=>{
+ for(const encounter of ['raiders','court','mixed'])for(const practice of [true,false]){
+  const g=S.createGame(20816,3,3,{biome:'woodland',encounter})
+  g.practice=practice
+  const t=M.attach(g,{},M.fresh())
+  assert(A.selectSquad(g,'mage',['meteor','slam']).success)
+  assert(A.buildTower(g,g.spot===0?1:0,'archer').success)
+  assert.equal(t.run.events.length,0)
+  assert(A.startWave(g).success)
+  assert.deepEqual(clone(t.run.events.map(e=>e.id)),practice?[]:encounter==='mixed'?['woodland']:['woodland',encounter])
+ }
 })
 test('first wave discovers named content, checkpoint restores without repeating awards',()=>{
  const {g,t,profile}=start()

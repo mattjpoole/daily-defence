@@ -11,6 +11,7 @@
 
 - [x] Agree the [starting catalogue and milestones](ACHIEVEMENTS.md) after [five years of simulation](tests/lab/achievement-study.md).
 - [x] Implement the 44 starting achievements and preserve progress as new content adds achievements.
+- [x] Add The Thornwood Raiders and The Lantern Court to Woodland with a discovery medal each. Keep the original mixed waves on half of Woodland days and use the same seeded encounter odds as Marshlands.
 - [x] Test that raising achievement thresholds after a balance change preserves all earned awards and tiers through save migration and reload.
 - [x] Pause combat and wave countdowns while browsing achievements. Restore the previous pause state on exit.
 - [x] Move Copy result into the sharing menu as Copy text on every platform. Keep Copy link separate and offer More… when native sharing is supported.
@@ -18,7 +19,6 @@
 
 ## Backlog
 
-- [ ] Add Woodland-specific encounters in a future generator. Keep the original mixed threats as its default.
 - [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
 - [ ] Decide whether to improve the simulator, introduce a new biome or try a seeded battlefield condition. Keep these separate experiments so their effects can be measured.
 - [ ] For simulator work, compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Investigate the Ranger and Mage results before changing balance.

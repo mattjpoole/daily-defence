@@ -28,6 +28,8 @@ const Achievements=(()=>{
   marshlands: [4,"Down in the Bog","Discover Marshlands",[1],"flag"],
   flood: [5,"Who's Afraid of the Big Bad Wolf?","Discover The Flood Pack",[1],"wolf"],
   legion: [5,"Something in the Water","Discover The Drowned Legion",[1],"guard"],
+  raiders: [5,"A Thorn in Your Side","Discover The Thornwood Raiders",[1],"goblin"],
+  court: [5,"Lights in the Trees","Discover The Lantern Court",[1],"wisp"],
   played: [6,"Reporting for Duty","Complete daily challenges",[1,7,14,30,50,75,100,150,200,250,300,365],"flag"],
   wins: [6,"To the Victor","Win daily challenges",[1,10,55,125,225],"cup"],
   perfect: [6,"Not a Scratch","Perfect daily defences",[1,6,18,50,100],"heart"],
@@ -108,7 +110,7 @@ const Achievements=(()=>{
      if(run.started)return
      run.started=true
      count(g.biome||'woodland')
-     if(['flood','legion'].includes(g.encounter))count(g.encounter)
+     if(definitions[g.encounter]?.[0]===5)count(g.encounter)
      for(const key of Object.keys(c))check(key)
      break
     case 'seen':

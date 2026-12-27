@@ -24,7 +24,7 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Achievements & Discovery · v0.4.0
 
-Open the header trophy to see the [44 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
+Open the header trophy to see the [46 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
 
 Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Practice runs can earn tactical and practice medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
 
@@ -40,9 +40,11 @@ A challenge uses the number of whole UTC days since 1 January 1970 as its seed. 
 
 The browser requests the selected pair in parallel and reuses loaded scripts for the life of the tab. The Node simulator reads each file synchronously on first use. In the simulator, `Simulation.createGame(day)` follows the schedule and `Simulation.createGame(day, 1, 1)` explicitly selects the original pair.
 
-Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local briefing or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to generator v2 and ruleset v3. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
+Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local briefing or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to generator v3 and ruleset v3. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
 
 [playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
+
+**Woodland encounters · v0.4.0** uses generator v3 with ruleset v3 from 27 December 2026 UTC (day 20814). The same seeds still pick Woodland 40% of the time and Marshlands 60%. Woodland now uses the Marshlands encounter draw. Half of Woodland days keep the original mixed waves. A quarter feature goblin groups in [The Thornwood Raiders](playtest.html?seed=20816&generator=3&playtest=3) and a quarter feature wisps in [The Lantern Court](playtest.html?seed=20823&generator=3&playtest=3). Each has a one-time daily discovery medal when wave one starts. Spawn intervals and Marshlands waves are unchanged.
 
 **Battlefields · v0.3.0** pairs generator v2 and ruleset v3 for new daily games from 26 December 2026 UTC (day 20813).
 
@@ -50,9 +52,9 @@ The seed picks Marshlands (60%) or Woodland (40%) before drawing a layout. Marsh
 
 Ruleset v3 uses v2's combat and action factories. Resisted hits deal 40% damage and tower upgrades grant no extra range. Existing results and saves pin their original versions.
 
-Marshlands has a 50% chance of mixed threats, with wolves and wisps supported by goblins and guards. Otherwise the generator draws The Flood Pack or The Drowned Legion with equal weights (25% each overall within Marshlands). Woodland always uses mixed threats. The local Original Causeway control remains available for historical experiments.
+Marshlands has a 50% chance of mixed threats, with wolves and wisps supported by goblins and guards. Otherwise the generator draws The Flood Pack or The Drowned Legion with equal weights (25% each overall within Marshlands). In generator v2, Woodland always uses mixed threats. The local Original Causeway control remains available for historical experiments.
 
-For simulator checks use `require('./tests/engine.cjs').previewEngine().Simulation.createGame(20812, 2, 2, {edge:'east',encounter:'flood'})`. Threat IDs are `mixed`, `flood`, `legion` and `control`. Omit the options for a seeded entrance and encounter. The default simulator uses the published catalogue.
+For simulator checks use `require('./tests/engine.cjs').previewEngine().Simulation.createGame(20812, 2, 2, {edge:'east',encounter:'flood'})`. Marshlands threat IDs are `mixed`, `flood`, `legion` and `control`. Omit the options for a seeded entrance and encounter. The default simulator uses the published catalogue.
 
 The challenge for 25 December 2026 UTC (day 20812) uses generator v1 and ruleset v2. Earlier days use generator v1 and ruleset v1. Saves and results keep their original versions, including those created earlier on release day. The simulator can select ruleset v2 explicitly with `Simulation.createGame(day, 1, 2)`.
 
@@ -146,7 +148,7 @@ See [the lab guide](tests/lab/README.md) for custom settings, metrics and compar
 
 Use **Link to these settings** to bookmark or copy a local picker configuration. For example, [seed 20817](playtest.html?seed=20817&generator=2&playtest=3&biome=marshlands&family=choke) selects Choke Point under ruleset v3. Omit `edge` and `encounter` for seeded choices or add overrides such as `&edge=north&encounter=legion`. The five preset buttons launch directly.
 
-Open [the local picker](playtest.html), select generator v2 and choose a layout. Leave the biome, layout and entrance seeded for the daily rotation. An entrance or named encounter override without a biome selects Marshlands. Long Road gives every build site one uninterrupted firing opportunity for attack radii from 52 through 94. Choke Point puts four sites around the first straight and uses Long Road’s coverage rule for the remaining four. Classic Woodland reuses the original west entrance, both road shapes, reflections, tower sites, name and scenery stream. Classic Woodland also keeps its original waves.
+Open [the local picker](playtest.html), select generator v3 and choose a layout. Leave the biome, layout and entrance seeded for the daily rotation. The `raiders` and `court` overrides select Woodland. An entrance alone or a Marshlands encounter selects Marshlands. Long Road gives every build site one uninterrupted firing opportunity for attack radii from 52 through 94. Choke Point puts four sites around the first straight and uses Long Road’s coverage rule for the remaining four. Classic Woodland reuses the original west entrance, both road shapes, reflections, tower sites, name and scenery stream. Select Mixed threats to keep the original Woodland waves.
 
 Run `node tests/lab/families.cjs 120 families.json 20812` for 120 consecutive seeds. The comparison uses the same v3 rules, Mage and spells in all four layouts. Only the three Marshlands layouts share queues. The laboratory records remaining lives for four plans per map.
 

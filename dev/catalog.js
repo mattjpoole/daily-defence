@@ -5,5 +5,6 @@ const previewV2={
  encounters:{mixed:'Mixed threats',flood:'The Flood Pack',legion:'The Drowned Legion',control:'Original Causeway'},
  edges:['north','east','south','west']
 }
+const woodlandEncounters={raiders:'The Thornwood Raiders',court:'The Lantern Court'}
 const battlefieldRules=manifest.rulesets.find(entry=>entry.version===3)
 if(typeof location==='undefined'||location.protocol==='file:')manifest.generators[1].dependencies.push('dev/control.js')
