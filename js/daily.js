@@ -24,7 +24,14 @@ const Daily=(()=>{
  }
  const start=(...args)=>create(plan(...args))
  function result(g){
-  return {day:g.day,generatorVersion:g.generatorVersion??1,rulesetVersion:g.rulesetVersion??1,win:g.stage==='won',life:g.life,maxLife:GameConfig.forGame(g).rules.lives,stars:[...g.stars],kills:g.kills,practice:g.practice}
+  const record={day:g.day,generatorVersion:g.generatorVersion??1,rulesetVersion:g.rulesetVersion??1,win:g.stage==='won',life:g.life,maxLife:GameConfig.forGame(g).rules.lives,stars:[...g.stars],kills:g.kills,practice:g.practice}
+  if(g.medals?.done){
+   // Kills and waves are already recoverable from the original result fields.
+   const {kills,waves,...counts}=g.medals.counts
+   record.achievementCounts=counts
+   record.unlocks=g.medals.events
+  }
+  return record
  }
  function record(history,g){
   if(!g.practice&&['won','lost'].includes(g.stage)&&!history[g.day])history[g.day]=result(g)

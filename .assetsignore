@@ -2,6 +2,7 @@
 *
 !/index.html
 !/style.css
+!/achievements.css
 !/art.js
 !/game.js
 !/ui.js
@@ -36,6 +37,8 @@
 !/js/rulesets/v2.js
 !/js/daily.js
 !/js/storage.js
+!/js/achievements.js
+!/js/achievement-ui.js
 !/js/diagnostics.js
 !/js/sharing.js
 !/js/input.js

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achievements · Daily Defence preview</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+body{min-height:100vh}#field img{display:block;width:100%}main{pointer-events:none}#cup{position:relative}
+#cup em{position:absolute;right:-6px;top:-6px;background:var(--gold);border:2px solid #131928;color:#201a13;font:800 12px/18px Segoe UI,sans-serif;border-radius:12px;width:22px}
+#cup:has(em){animation:glow 1s 2}@keyframes glow{50%{box-shadow:0 0 16px #ffce57}}
+#artboard{width:min(604px,95vw);padding:0;max-height:95dvh;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#46536c #1b2234}
+#artboard::backdrop{background:#070b19b3}
+#artboard[data-view="result"],#artboard[data-view="detail"]{width:min(466px,95vw)}
+#artboard button{line-height:1.25}#artboard button:focus-visible{outline:2px solid #ffdc76;outline-offset:-3px}
+.banner{position:relative;isolation:isolate;display:flex;align-items:center;gap:15px;padding:20px 22px;background:#142239;min-height:104px;border-bottom:1px solid #46536a}
+.banner:before{position:absolute;inset:0;content:"";background:url(../woodland.png) center 49%/cover;image-rendering:pixelated;z-index:-2}
+.banner:after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#101625f5,#101625cf 41%,#10162542 89%),linear-gradient(transparent 45%,#10162599);z-index:-1}
+.banner h2{font-size:26px;line-height:1.2;text-shadow:0 2px 2px #111722}.banner small{display:block;color:#e6ebfa;font-size:14px;margin-top:4px}
+.cup{width:26px;filter:drop-shadow(0 2px #111426)}.banner>.cup{width:53px;flex:none}
+#artboard .close{border-radius:50%;background:#141a2ad9;width:32px;height:32px;padding:0;position:absolute;right:12px;top:12px;z-index:1}
+.inside{padding:17px 21px 20px}.section{margin:0 0 9px;color:var(--gold);display:block}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cat{flex-direction:column;gap:2px;min-height:91px;font-size:14px;text-align:center}button.cat{padding:8px 2px}.cat small{font-size:12px;font-weight:500}.cat>i{width:34px;height:34px;align-items:center;justify-content:center}.cat img{height:auto}
+.list{display:grid;gap:7px}.entry{display:flex;gap:12px;text-align:left;align-items:center;justify-content:flex-start;width:100%;min-height:60px}
+button.entry{padding:8px 12px}.grow{flex:1;min-width:0}.entry .row{gap:6px;font-size:15px}.entry small{font:600 12px/1.35 "Segoe UI",sans-serif}.entry .row small{white-space:nowrap;color:#ccd7ed}.arrow{color:#aab8d1;font:22px/1 sans-serif}
+.track{height:7px;background:#101626;border-radius:3px;overflow:hidden;margin-top:6px}.track div{background:linear-gradient(#ffe598 30%,#ffc64f 31%);height:100%;border-radius:2px}
+.medal{width:44px;height:44px;display:inline-grid;place-items:center;position:relative;flex-shrink:0;isolation:isolate;--rim:#74829d;--inner:#20283b}
+.medal:before,.medal:after{content:"";position:absolute;inset:0;clip-path:polygon(17% 0,83% 0,83% 7%,93% 7%,93% 17%,100% 17%,100% 83%,93% 83%,93% 93%,83% 93%,83% 100%,17% 100%,17% 93%,7% 93%,7% 83%,0 83%,0 17%,7% 17%,7% 7%,17% 7%);z-index:-2;background:linear-gradient(130deg,#ffffff90,var(--rim) 34%,var(--rim) 65%,#11162e66),var(--rim)}
+.medal:after{inset:7%;background:radial-gradient(var(--inner),#121829);z-index:-1}
+.medal>i{width:74%}.medal img{display:block}.medal span{position:absolute;bottom:-3px;background:var(--rim);font:900 10px/13px Georgia;color:#121724;padding:0 5px;border-radius:2px;box-shadow:0 2px #141928}.muted>i{filter:grayscale(1);opacity:.65}
+.medal .cup{width:65%}
+.preview{border-top:1px solid #354058;background:#151b2c;padding:10px 14px;display:flex;align-items:center;gap:5px;justify-content:center}.preview button{font-size:12px;padding:6px 9px;background:transparent;border-color:transparent;box-shadow:none;color:#afbcd6}.preview button[aria-pressed=true]{background:#303a52;color:#fff}.preview b{font-size:10px}
+#artboard .back{color:#ffda79;padding:6px 0;margin-bottom:10px}.center{text-align:center}
+.detail>.medal{width:94px;height:94px;margin:8px auto 15px}.detail>.medal span{font-size:14px;line-height:19px}.detail h2{line-height:1.2;margin-bottom:6px}.detail p{margin:12px 0}.panel{background:#131a2a;border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0 12px}
+.ranks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 1px;margin:18px 0 4px}.ranks.twelve{grid-template-columns:repeat(6,1fr)}.ranks small{display:block;font-size:12px}.ranks div{color:#8190ae;font-weight:700;font-size:14px}.ranks div.next{color:var(--gold)}
+.result h2{margin:6px 0 8px}.result p{margin:8px 0}.awards{display:flex;justify-content:center;align-items:start;gap:6px;margin-top:12px}
+.awards button{flex:1;max-width:130px;flex-direction:column;font-size:13px;padding:10px 3px;align-self:stretch;justify-content:start;gap:12px;animation:reveal .28s ease-out both;animation-delay:calc(var(--n)*.14s)}
+.awards .medal{height:54px;width:54px}@keyframes reveal{from{opacity:0;transform:translateY(7px) scale(.8)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.score{display:flex;gap:5px;justify-content:center;margin-top:12px}.score span{background:#74d998;width:21px;height:21px;border-radius:3px;box-shadow:inset 0 -3px #0002}.score .leak{background:#ffd35e}
+#artboard .primary{height:46px}#artboard .row .link{padding:0;color:var(--gold)}
+@media(max-width:520px){.inside{padding:14px 12px}.banner{padding:16px 12px;gap:9px;min-height:86px}.banner h2{font-size:21px}.banner>.cup{width:39px}.banner small{font-size:12px}.grid{gap:5px}.cat{min-height:90px;font-size:12px}.entry .row{font-size:13px}.entry{gap:8px}.entry small{font-size:11px}.preview{padding:8px 2px;gap:0}.preview b{display:none}.tools{gap:4px}.tools button{width:30px}#streak{display:none}.ranks small{font-size:10px}.medal{width:38px;height:38px}.entry .arrow{display:none}button.entry{padding:8px}.brand span{max-width:36vw}}
+
+#heading:focus{outline:none}
+#artboard[data-view="home"] .entry .grow>small{display:block;margin-top:2px;color:#bdcbe5}
+#artboard[data-view="home"] .entry .track{height:6px}
+#artboard[data-view="home"] .entry{padding-block:6px}
+#artboard[data-view="home"] .cat{min-height:84px}
+body:has(dialog[open]) #open{visibility:hidden}
+#artboard .detail .panel strong{font-size:18px}
+@media(max-width:390px){.ranks div{font-size:12px}.ranks small{font-size:10px}.detail .panel{padding:10px 5px}}
+#shop>b{grid-column:1/-1}
+main #session{pointer-events:auto;position:relative;width:auto;height:40px;padding:0 11px;gap:7px;color:var(--gold);font-size:15px;white-space:nowrap;flex:none}
+#session.fresh{border-color:#cc9e47;animation:glow 1s 2}
+#session.fresh:after{content:"";width:8px;height:8px;position:absolute;top:-4px;right:-4px;border-radius:50%;background:#ffda76;border:2px solid var(--panel)}
+#session .cup{width:22px}
+#session.zero .cup{filter:grayscale(1);opacity:.65}
+#session.zero{color:var(--dim)}
+.forecast #incoming{flex-wrap:wrap;gap:4px}
+.forecast .controls{flex:none}
+#artboard[data-view="session"]{width:min(454px,95vw)}
+.sessionTitle{display:flex;align-items:center;gap:10px;margin:4px 26px 0 0}
+.sessionTitle svg{width:32px}
+.sessionTitle h2{font-size:22px}
+.sessionList .entry{padding:12px}
+.sessionList small{display:block;margin-top:4px}
+.sessionList b{font-size:10px;white-space:nowrap;letter-spacing:.8px}
+@media(max-width:1030px){#session .long{display:none}}
+@media(max-width:610px){main #session{padding:0 7px;height:36px;gap:4px}#session .cup{width:19px}.forecast{padding:8px 6px;gap:4px}.forecast #incoming{gap:2px}.forecast #incoming>span{display:none}.forecast .unit{padding:2px 1px;border:0}}
+@media(max-width:380px){.forecast .unit{font-size:11px}.forecast .unit i{width:18px}.sessionList .entry{padding:9px}.sessionTitle h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#session.fresh{animation:none}}
+
+main #pausePreview{pointer-events:auto}
+#artboard:is([data-view=share],[data-view=pause],[data-view=settings]){width:min(464px,95vw)}
+#artboard .gear{position:absolute;top:12px;right:52px;padding:0;width:32px;height:32px}
+#artboard .gear svg{width:19px}
+#status{display:block;margin-top:13px;text-align:center}
+#artboard #sharePreview{font-size:14px;margin:12px 0}
+#artboard #shareScreen .shareGrid button{padding:10px 0}
+#artboard .hold{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px;color:#ffe293;background:#322d25;font-size:13px;font-weight:600}
+#artboard:has(.hold) .close{top:39px}
+#artboard:has(.hold) .gear{top:39px}
+#artboard[data-view=home] .close{top:44px}
+#artboard .result>b{display:block;margin:0 62px;letter-spacing:1px}
+#artboard[data-view=pause] h2{margin:12px 64px 0}
+@media(max-width:480px){#artboard .result>b{margin:0 64px 0 0;text-align:left;font-size:10px}#artboard .result h2{margin-top:20px}}
+</style></head>
+<body>
+<header><nav><div class="brand"><i id="brand"></i><span></span></div><div class="tools">
+<span id="streak"></span><button id="cup" title="Achievements" aria-label="Achievements"></button><button id="finish" title="Battle results" aria-label="Battle results"></button><button id="settings" data-go="settings" aria-label="Settings" title="Settings"></button></div></nav></header>
+<main><section class="summary"><div><div class="date">Daily challenge / 7 Jan 2027</div><h1>Briarwood Hollow</h1></div><div class="counts"></div></section>
+<div class="layout"><section class="board"><div id="field"><img src="../combat.png" alt="Woodland battle"></div><div class="forecast"><div id="incoming" inert></div><div class="controls"><button id="session" aria-haspopup="dialog"></button><button id="pausePreview" aria-label="Pause" data-go="pause">Ⅱ</button><button inert>1×</button></div></div></section>
+<aside><div id="shop"></div><div class="squad"><div class="labels"><b>Hero</b><b>Spells</b><b class="gold">Skills</b></div><div id="abilities"></div></div><button id="start">Wave 5 in progress</button></aside></div></main>
+<dialog id="artboard" aria-labelledby="heading"></dialog>
+<div class="preview" id="open"><b>Preview</b><button data-go="result">Battle results</button><button data-go="home">Achievements</button><button id="again">Replay notification</button></div>
+<script>const GameMap={},Simulation={}</script>
+<script src="../art.js"></script>
+<script>
+const pixel=(words,size,color='currentColor')=>{
+ const font={A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',I:'1f04040404041f',L:'1010101010101f',N:'11191915131311',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',V:'11111111110a04',W:'1111111515150a',Y:'11110a04040404'}
+ let path=''
+ Array.from(words.toUpperCase()).forEach((k,i)=>{
+  if(k===' ')return
+  font[k].match(/../g).forEach((hex,y)=>{
+   for(let x=0;x<5;x++)if(parseInt(hex,16)&(16>>x))path+='M'+(6*i+x)+' '+y+'h1v1h-1z'
+  })
+ })
+ return '<svg aria-label="'+words+'" role="img" viewBox="0 0 '+(6*words.length-1)+' 7" width="'+size+'" fill="'+color+'"><path d="'+path+'"/></svg>'
+}
+const catalogue=[
+ [0,"Knight School","Play with the Knight",[3,12,35,75,120] ],
+ [0,"Into the Wild","Play with the Ranger",[3,12,35,75,120] ],
+ [0,"You're a Wizard","Play with the Mage",[3,12,35,75,120] ],
+ [0,"Knight in Shining Armour","Win with the Knight",[1,8,20,45,80] ],
+ [0,"Deadeye","Win with the Ranger",[1,8,20,45,80] ],
+ [0,"Arcane Authority","Win with the Mage",[1,8,20,45,80] ],
+ [0,"The Unbreakable","Perfect defence with the Knight",[1,4,12,24,40] ],
+ [0,"Eagle Eye","Perfect defence with the Ranger",[1,4,12,24,40] ],
+ [0,"Archmage","Perfect defence with the Mage",[1,4,12,24,40] ],
+ [1,"Forecast: Fireballs","Cast Meteor",[25,100,350,1250,2500] ],
+ [1,"It's Raining Arrows","Cast Volley",[25,100,350,1250,2500] ],
+ [1,"Shake It Up","Cast Quake",[25,100,350,1250,2500] ],
+ [2,"Bow Business","Build Archer towers",[8,30,95,275,400] ],
+ [2,"Hold the Line","Build Garrisons",[8,30,95,275,400] ],
+ [2,"Tower of Power","Build Arcane towers",[8,30,95,275,400] ],
+ [2,"Fully Fletched","Upgrade Archers to level 3",[5,20,85,185,325] ],
+ [2,"Fortress of Solitude","Upgrade Garrisons to level 3",[5,20,85,185,325] ],
+ [2,"Unlimited Power","Upgrade Arcane towers to level 3",[5,20,85,185,325] ],
+ [3,"Goblin Gobbler","Defeat Goblins",[75,300,2100,3500,5000] ],
+ [3,"Bad Dog","Defeat Wolves",[90,450,2500,7500,10000] ],
+ [3,"Off Guard","Defeat Guards",[65,250,1500,4500,7750] ],
+ [3,"Wisp Whisperer","Defeat Wisps",[55,200,1000,3200,5000] ],
+ [3,"It's All Ogre","Defeat Ogres",[5,20,85,220,450] ],
+ [4,"Into the Woods","Discover Woodland",[1] ],
+ [4,"Down in the Bog","Discover Marshlands",[1] ],
+ [5,"Who's Afraid of the Big Bad Wolf?","Discover The Flood Pack",[1] ],
+ [5,"Something in the Water","Discover The Drowned Legion",[1] ],
+ [6,"Reporting for Duty","Complete daily challenges",[1,7,14,30,50,75,100,150,200,250,300,365] ],
+ [6,"To the Victor","Win daily challenges",[1,10,55,125,225] ],
+ [6,"Not a Scratch","Perfect daily defences",[1,6,18,50,100] ],
+ [6,"On a Roll","Consecutive daily victories",[3,7,14,30,100] ],
+ [6,"Untouchable","Consecutive perfect daily defences",[3,7,14,30,100] ],
+ [6,"The Long Count","Defeat enemies of any type",[1000,5000,10000,20000,30000] ],
+ [6,"Keep the Change","Earn gold from kills and wave rewards, excluding starting gold and refunds",[10000,30000,100000,150000,232500] ],
+ [6,"Wave Goodbye","Clear waves, including those before a defeat",[100,500,700,1100,1300] ],
+ [6,"Raising the Stakes","Build towers of any type, excluding upgrades",[50,250,525,780,1050] ],
+ [7,"Practitioner","Complete practice runs",[1,10,20,45,75,110,150,225,300,375,450,550] ],
+ [7,"Second Wind","Turn a daily defeat into a practice victory",[1,4,12,25,50] ],
+ [7,"Practice Makes Perfect","Improve a non-perfect daily result to a perfect practice defence",[1,5,15,35,65] ],
+ [8,"One Trick Pony","Win using only one tower type",[1] ],
+ [8,"Combined Arms","Win using three different tower types",[1] ],
+ [8,"No Magic Required","Win without casting a spell",[1] ],
+ [8,"Crowd Control","Kill five enemies with one spell cast",[1] ],
+ [8,"Knowledge Is Power","Max both skill paths of one hero or spell",[1]]]
+const $=s=>document.querySelector(s), art=GameArt.icon, dlg=$('#artboard')
+const cup='<svg class="cup" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d98720" d="M1 4h22v6h-2v2h-4v-2h3V6H4v4h3v2H3v-2H1zM10 13h4v6h4v3H6v-3h4z"/><path fill="#ffcb47" d="M5 2h14v8h-2v3h-2v2H9v-2H7v-3H5zM8 18h8v2H8z"/><path fill="#fff5bb" d="M5 2h14v2H5zM7 5h2v5H7zM10 15h2v3h-2z"/><path fill="#ab6220" d="M16 5h2v5h-2v3h-2v-3h2zM5 21h14v2H5z"/></svg>'
+const mystery='<svg width="57%" viewBox="0 0 14 16" fill="#aebcd5" aria-hidden="true"><path d="M3 1h8v2h2v5h-3v2H8v1H5V8h3V6h2V4H4v2H1V3h2zM5 13h3v3H5z"/></svg>'
+const icons='knight ranger mage knight ranger mage knight ranger mage meteor volley slam archer fort spire archer fort spire goblin wolf guard wisp ogre sun flag wolf guard flag cup heart flame crest ogre coin flag fort chart haste crest archer fort spire meteor power'.split(' ')
+const categories=['Heroes','Spells','Fortifications','Enemy slaying','Biomes','Special encounters','Dedication','Practice','Tactical challenges']
+const symbols=['knight','meteor','fort','goblin','sun','flag','crest','chart','power']
+const colours=['#62708a','#e39c68','#c1dbef','#ffcd55','#80e4dc','#c39cff']
+const ranks=['Locked','Bronze','Silver','Gold','Platinum','Legendary']
+const numeral='– I II III IV V VI VII VIII IX X XI XII'.split(' ')
+const returning=[6,1,5,4,0,3,1,0,0,86,62,31,13,10,7,5,4,2,174,382,228,160,13,1,1,1,0,12,7,1,3,1,957,8290,55,30,8,2,1,0,1,0,1,0]
+const first=[1,0,0,1,0,0,0,0,0,7,5,0,2,2,1,1,1,0,22,32,18,10,1,1,0,0,0,1,1,0,1,0,83,700,5,5,0,0,0,0,1,0,0,0]
+let novice=false,items,awards,stack=[]
+const fmt=n=>n.toLocaleString('en-GB')
+function select(){
+ awards=novice?[23,3,27,28,40]:[15,30,42]
+ items=catalogue.map(([cat,name,desc,levels],id)=>{
+  const value=(novice?first:returning)[id],rank=levels.filter(n=>value>=n).length
+  // Both demo players reached wave five and saw all five enemies.
+  const seenEnemies=['goblin','wolf','guard','wisp','ogre']
+  const secret=(!rank&&[4,5].includes(cat))||(cat===3&&!seenEnemies.includes(icons[id]))
+  const hidden=secret||(!rank&&cat===8)
+  return {cat,id,name:hidden?(secret?'Undiscovered':'Secret challenge'):name,desc:secret?'Keep exploring to reveal this achievement.':desc,rank,value,levels,goal:levels[rank],secret,hidden}
+ })
+}
+const badge=x=>x.hidden?mystery:icons[x.id]==='cup'?cup:art(icons[x.id],x.id>=15&&x.id<=17?3:1)
+function medal(x){
+ const tier=x.levels.length===1?3:x.rank>5?5:x.rank
+ const tint=colours[x.rank?tier:0]
+ return '<div class="medal '+(x.rank?'':'muted')+'" style="--rim:'+tint+';--inner:'+tint+'50">'+badge(x)+(x.rank&&x.levels.length>1?'<span>'+numeral[x.rank]+'</span>':'')+'</div>'
+}
+const progress=x=>'<div class="track"><div style="width:'+Math.min(100,x.value/x.goal*100)+'%"></div></div>'
+const eligible=x=>x.cat===7?'Practice only':x.cat===8?'Daily or practice':'Daily challenges only'
+function entry(x,showGoal=false){
+ const live=x.goal&&x.levels.length>1&&!x.hidden
+ return '<button class="entry" data-go="detail:'+x.id+'">'+medal(x)+'<div class="grow"><div class="row">'+x.name+(live?'<small>'+fmt(x.value)+' / '+fmt(x.goal)+'</small>':'')+'</div>'+(live?(showGoal===true?'<small>'+x.desc.split(',')[0]+'</small>':'')+progress(x):'<small>'+(x.rank?'Earned · ':'')+x.desc+'</small>')+'</div><span class="arrow">›</span></button>'
+}
+function home(){
+ const count=items.filter(x=>x.rank).length
+ const near=items.filter(x=>x.value&&x.goal&&!x.hidden&&x.levels.length>1).sort((a,b)=>b.value/b.goal-a.value/a.goal).slice(0,3)
+ return '<div class="banner">'+cup+'<div><h2 id="heading">Achievements</h2><small>'+count+' achievements earned</small></div></div><div class="inside"><b class="section">Within reach</b><div class="list">'+near.map(x=>entry(x,true)).join('')+'</div><b class="section" style="margin-top:18px">Collection</b><div class="grid">'+categories.map((c,i)=>{
+ const list=items.filter(x=>x.cat===i)
+ return '<button class="cat" data-go="group:'+i+'">'+art(symbols[i])+c+'<small>'+list.filter(x=>x.rank).length+' / '+list.length+'</small></button>'
+ }).join('')+'</div></div>'
+}
+const back=()=>'<button class="link back" data-go="back">‹ '+(stack.at(-2)?.startsWith('group')?categories[stack.at(-2).split(':')[1]]:stack.at(-2)==='pause'?'Pause menu':stack.at(-2)==='session'?'This run':stack.at(-2)==='result'?'Battle results':'Achievements')+'</button>'
+function group(n){
+ return '<div class="inside">'+back()+'<h2 id="heading">'+categories[n]+'</h2><p>'+eligible(items.find(x=>x.cat===n))+(n===8?' · Earn a medal to reveal its name.':'')+'</p><div class="list">'+items.filter(x=>x.cat===n).map(entry).join('')+'</div></div>'
+}
+function detail(id){
+ const x=items[id],single=x.levels.length===1,long=x.levels.length>5
+ const rank=x.rank?(single?'Earned':long?'Tier '+numeral[x.rank]:ranks[x.rank]):x.secret?'Undiscovered':'Locked'
+ const label=long?'Tier '+numeral[x.rank+1]:ranks[x.rank+1]
+ return '<div class="inside">'+back()+'<div class="center detail">'+medal(x)+'<h2 id="heading">'+x.name+'</h2><b class="gold">'+rank+'</b><p>'+x.desc+'</p>'+
+ (single?'':'<div class="panel">'+(x.goal?'<div class="row"><b>Next · '+label+'</b><strong>'+fmt(x.value)+' / '+fmt(x.goal)+'</strong></div>'+progress(x):'<b class="gold">All tiers earned</b>')+
+ '<div class="ranks '+(long?'twelve':'')+'">'+x.levels.map((v,i)=>'<div class="'+(i===x.rank?'next':'')+'" style="'+(i<x.rank?'color:'+colours[Math.min(i+1,5)]:'')+'">'+(i<x.rank?'✓ ': '')+numeral[i+1]+'<small>'+fmt(v)+'</small></div>').join('')+'</div></div>')+
+ '<small>'+eligible(x)+'</small>'+(awards.includes(id)?'<div class="gold" style="margin-top:8px">Unlocked today</div>':'')+'</div><button class="secondary" data-go="home">View collection</button></div>'
+}
+const gear='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 2h4l.6 3 2 .9 2.6-1.5 2 3.5-2.2 2v4l2.2 2-2 3.5-2.6-1.5-2 .9L14 22h-4l-.6-3-2-.9-2.6 1.5-2-3.5L5 14v-4L2.8 8l2-3.5L7.4 6l2-.9Z"/><circle cx="12" cy="12" r="3.4"/></svg>'
+const settingsBtn='<button class="gear" title="Settings" aria-label="Settings" data-go="settings">'+gear+'</button>'
+const url='https://daily-defence.com'
+const message='Daily Defence · 7 Jan 2027\n🟩🟩🟨🟩🟩\n8/10 lives · 83 kills\n\nCan you beat my defence?\n\n'+url
+const shareTiles="<div class=\"shareGrid\">\n <button id=\"whatsapp\" type=\"button\">\n  <svg viewBox=\"0 0 24 24\"><path fill=\"#35d980\" d=\"M2 22l1.5-5A10 10 0 1 1 7 20.6Z\"/><path fill=\"white\" d=\"M8 6.5h1.5l1.4 3.4-1.2 1.5q1 2.2 3.8 3.4l1.4-1.7 3.3 1.5q.1 3.6-3.6 3Q9 16 6.8 10.5 6 8 8 6.5\"/></svg>WhatsApp\n </button>\n <button id=\"facebook\" type=\"button\" title=\"Share the link only\">\n  <svg viewBox=\"0 0 24 24\"><circle fill=\"#237df5\" cx=\"12\" cy=\"12\" r=\"11\"/><path fill=\"white\" d=\"M10 23v-9H7v-3h3V9q0-5 5-5h2v3.3h-2q-1.5 0-1.5 2V11H17l-.6 3h-2.9v9Z\"/></svg>Facebook\n </button>\n <button id=\"twitter\" type=\"button\">\n  <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M2 2h6.5l5.1 7L20 2h2l-7.4 8.3L23 22h-6.6l-5.6-7.9L3.6 22H1.4l8.5-9.2ZM5 3.5 17.2 20.4H20L7.7 3.5Z\"/></svg>X\n </button>\n <button id=\"bluesky\" type=\"button\">\n  <svg viewBox=\"0 0 24 24\"><path fill=\"#50adff\" d=\"M12 11C9 5 1 0 1 5l.5 6q.4 3 6 2C-3 14 9 27 12 16c3 11 15-2 4.5-3q5.6 1 6-2l.5-6c0-5-8 0-11 6\"/></svg>Bluesky\n </button>\n <button id=\"telegram\" type=\"button\">\n  <svg viewBox=\"0 0 24 24\"><circle fill=\"#29a9eb\" cx=\"12\" cy=\"12\" r=\"11\"/><path fill=\"white\" d=\"M4 11.5 19 5.8 16.6 19 10 14l6-6-8 5Z\"/></svg>Telegram\n </button>\n <button id=\"email\" type=\"button\">\n  <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ffcb61\" stroke-width=\"2\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"m3 6 9 7 9-7\"/></svg>Email\n </button>\n <button id=\"copyLink\">\n  <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#92ebd4\" stroke-linecap=\"round\" stroke-width=\"2.5\"><path d=\"m9 15 6-6m-4-2 3-3a4.3 4.3 0 0 1 6 6l-3 3m-4 4-3 3a4.3 4.3 0 0 1-6-6l3-3\"/></svg>Copy link\n </button>\n <button id=\"copyText\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#ffce57\" stroke-width=\"2\"><rect x=\"8\" y=\"7\" width=\"13\" height=\"15\" rx=\"2\"/><path d=\"M5 17H3V2h13v2M11 12h7m-7 4h5\"/></svg>Copy text</button></div>"
+function sharing(){
+ const native=!/^Win/i.test(navigator.userAgentData?.platform||navigator.platform)&&navigator.share
+ return '<div class="inside" id="shareScreen">'+back()+'<h2 id="heading">Share your result</h2><p id="sharePreview">'+message+'</p>'+shareTiles+
+ (native?'<button class="secondary" id="shareMore">More…</button>':'')+
+ '<small id="status" role="status">Preview only · Sharing apps won’t open.</small></div>'
+}
+function settings(){
+ return '<div class="inside">'+(stack.length>1?back():'')+'<div class="sessionTitle">'+gear+'<h2 id="heading">Settings</h2></div><div class="panel"><b class="gold">Diagnostics</b><p>Copy a record of this run to help explain a bug or unexpected result.</p><button class="secondary" id="copyLog">'+art('chart')+'Copy gameplay log</button><small id="status" role="status">This preview copies sample data only.</small></div></div>'
+}
+function pauseMenu(){
+ return '<div class="inside center">'+settingsBtn+'<h2 id="heading">Paused</h2><p>Wave 5 · Briarwood Hollow</p><button class="primary" data-go="battle">Resume wave</button><button class="secondary" data-go="session">'+cup+'Unlocked this run</button><button class="secondary" data-go="home">All achievements</button></div>'
+}
+async function copyPreview(text,label){
+ const status=$('#status')
+ try{await navigator.clipboard.writeText(text);status.textContent=label+' copied.'}
+ catch{
+  const field=document.createElement('textarea')
+  field.readOnly=true
+  field.value=text
+  field.setAttribute('aria-label','Select and copy')
+  status.textContent='Select and copy manually.'
+  status.append(field)
+  field.select()
+ }
+}
+let elapsed=0
+function drawTimer(){
+ $('#start').textContent=(dlg.open?'Paused':'Wave 5')+' · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')
+}
+setInterval(()=>{if(!dlg.open){elapsed++;drawTimer()}},1000)
+function dismiss(){
+ if(stack[0]==='pause'&&stack.length>1){stack=['pause'];render();return}
+ dlg.close()
+ drawTimer()
+}
+dlg.oncancel=e=>{e.preventDefault();dismiss()}
+dlg.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ if(button.id==='copyLog')copyPreview(JSON.stringify({preview:true,mode:practice?'practice':'daily',battlefield:'Briarwood Hollow',wave:5,seconds:elapsed},null,2),'Sample gameplay log')
+ else if(button.id==='copyText')copyPreview(message,'Result')
+ else if(button.id==='copyLink')copyPreview(url,'Link')
+ else if(button.closest('.shareGrid')||button.id==='shareMore')$('#status').textContent='Sharing is disabled in this preview.'
+})
+function result(){
+ return '<div class="inside center result">'+settingsBtn+'<b class="gold">Daily result · 7 Jan 2027</b><h2 id="heading">Keep defended!</h2><div class="score"><span></span><span></span><span class="leak"></span><span></span><span></span></div><p>5/5 waves cleared · 8 lives · 83 kills</p><div class="streaks"><div>'+art('flame')+'Win streak<strong>'+(novice?'0 → 1':'2 → 3')+'</strong></div><div>'+art('crest')+'Perfect<strong>0 → 0</strong></div></div><div class="row" style="margin-top:20px"><b class="gold">'+awards.length+' unlocked</b><button class="link" data-go="home">Collection ›</button></div><div class="awards">'+awards.slice(0,3).map((id,i)=>'<button data-go="detail:'+id+'" style="--n:'+i+'">'+medal(items[id])+items[id].name+'</button>').join('')+'</div>'+(awards.length>3?'<button class="secondary" data-go="earned">View all '+awards.length+' unlocks</button>':'')+'<button class="primary" data-go="share">Share your result</button><button class="secondary" data-go="practice">Play again in practice</button></div>'
+}
+// Sample events in the live battle. Completion and streak awards wait for results.
+let practice=false
+const sessionEvents=()=>practice?[]:novice?[[23,1]]:[[42,5],[15,3]]
+function sessionButton(fresh=false){
+ const count=sessionEvents().length,button=$('#session')
+ button.className=count?'':'zero'
+ button.innerHTML=cup+'<span>'+count+'</span><span class="long">this run</span>'
+ button.title=count+(count===1?' achievement':' achievements')+' unlocked this run'
+ button.setAttribute('aria-label',button.title+'. View achievements.')
+ $('#cup').innerHTML=cup
+ if(fresh&&count){
+  void button.offsetWidth
+  button.classList.add('fresh')
+  $('#cup').innerHTML=cup+'<em>'+count+'</em>'
+ }
+}
+function session(){
+ const events=sessionEvents()
+ const list=events.map(([id,wave])=>{
+  const x=items[id]
+  return '<button class="entry" data-go="detail:'+id+'">'+medal(x)+'<div class="grow"><div class="row">'+x.name+'<b>Wave '+wave+'</b></div><small>'+(x.levels.length>1?ranks[x.rank]+' · ':'')+x.desc+'</small></div><span class="arrow">›</span></button>'
+ }).join('')
+ return '<div class="inside"><div class="sessionTitle">'+cup+'<h2 id="heading">Unlocked this run</h2></div><p>'+(practice?'Practice':'Daily challenge')+' · Briarwood Hollow</p>'+
+  (list?'<div class="list sessionList">'+list+'</div>':'<div class="panel center">No unlocks yet<small style="display:block;margin-top:6px">Practice and tactical achievements can be earned here.</small></div>')+
+  '<button class="primary" data-go="battle">Back to battle</button><button class="secondary" data-go="home">View all achievements</button></div>'
+}
+function render(){
+ const [view,id]=stack.at(-1).split(':')
+ const content={home,result,session,group:()=>group(+id),detail:()=>detail(+id),earned:()=>'<div class="inside">'+back()+'<h2 id="heading">Unlocked this run</h2><div class="list" style="margin-top:14px">'+awards.map(k=>entry(items[k])).join('')+'</div></div>',share:sharing,settings,pause:pauseMenu}[view]()
+ dlg.dataset.view=view
+ const held=!stack.includes('result')&&view!=='pause'
+ dlg.innerHTML=(held?'<div class="hold">Ⅱ &nbsp; Battle paused</div>':'')+'<button class="close" aria-label="Close" data-go="battle">✕</button>'+content+'<div class="preview"><b>Preview</b><button data-go="first" aria-pressed="'+novice+'">First game</button><button data-go="return" aria-pressed="'+!novice+'">Returning</button><button data-go="'+(view==='result'?'home':'result')+'">'+(view==='result'?'Collection':'Results')+' ›</button></div>'
+ if(!dlg.open)dlg.showModal()
+ drawTimer()
+ dlg.scrollTop=0
+ $('#heading').tabIndex=-1
+ $('#heading').focus({preventScroll:true})
+}
+function go(route){
+ if(route==='result'&&practice){practice=false;board()}
+ if(['home','result','session'].includes(route))sessionButton()
+ if(route==='battle'||route==='practice'){
+  if(route==='battle'){dismiss();return}
+  dlg.close();elapsed=0;drawTimer()
+  if(route==='practice'){practice=true;$('.date').textContent='Practice preview / 7 Jan 2027';sessionButton()}
+  return
+ }
+ if(!dlg.open)stack=[]
+ if(route==='back'){stack.pop();if(!stack.length)stack=['home']}
+ else if(['first','return'].includes(route)){practice=false;novice=route==='first';select();board()}
+ else if(route==='result')stack=['result']
+ else if(route==='home'||route==='session')stack=[...stack.slice(0,1).filter(v=>v==='pause'||v==='result'),route]
+ else stack.push(route)
+ render()
+}
+function notify(){if(practice){practice=false;board()}sessionButton(true)}
+function board(){
+ $('.date').textContent='Daily challenge / 7 Jan 2027'
+ $('#brand').innerHTML=art('crest')
+ $('.brand span').innerHTML=pixel('Daily',99,'#ffca45')+pixel('Defence',140,'#fff6dc')
+ $('#streak').innerHTML='<span>'+art('flame')+(novice?0:2)+'</span><span>'+art('crest')+'0</span>'
+ $('#finish').innerHTML=art('chart')
+ $('.counts').innerHTML=[['heart','Lives','8' ],
+ ['coin','Gold','43' ],
+ ['flag','Wave','5 / 5']].map(([i,l,v])=>'<div>'+art(i)+'<div>'+l+'<strong>'+v+'</strong></div></div>').join('')
+ $('#shop').innerHTML='<b>Towers</b>'+['archer','fort','spire'].map((id,i)=>'<button class="card">'+art(id)+'<div>'+['Archer','Garrison','Arcane'][i]+'<small class="'+['ballistic','melee','magic'][i]+'">'+['Ballistic','Melee','Magic'][i]+'</small></div><div class="price">'+art('coin')+[50,60,75][i]+'</div></button>').join('')
+ $('#abilities').innerHTML=['knight','meteor','volley'].map(id=>'<button>'+art(id)+'<small>'+id[0].toUpperCase()+id.slice(1)+'</small></button>').join('')
+ $('#incoming').innerHTML='<span>Wave 5</span>'+['guard','wisp','wolf','ogre'].map((id,i)=>'<button class="unit">'+art(id)+'×'+[9,9,10,2][i]+'</button>').join('')
+ $('aside').inert=true
+ sessionButton()
+}
+document.addEventListener('click',e=>{
+ const route=e.target.closest('[data-go]')?.dataset.go
+ if(route)go(route)
+})
+$('#cup').onclick=()=>{$('#cup').innerHTML=cup;go('home')}
+$('#finish').onclick=()=>go('result')
+$('#again').onclick=notify
+$('#settings').innerHTML=gear
+$('#session').onclick=()=>go('session')
+select();board();notify();drawTimer()
+</script></body></html>

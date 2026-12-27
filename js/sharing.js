@@ -35,9 +35,9 @@ const Sharing=(()=>{
   // The Windows share sheet can get stuck outside the game's control.
   const windows=/^Win/i.test(navigator.userAgentData?.platform||navigator.platform)
   const native=!windows&&navigator.share&&(!navigator.canShare||navigator.canShare(data))
-  $('#shareMore span').textContent=native?'More…':'Copy text'
-  $('#shareMore').onclick=async e=>{
-   if(!native)return copyText(message,e.currentTarget)
+  $('#copyText').onclick=e=>copyText(message,e.currentTarget)
+  $('#shareMore').hidden=!native
+  $('#shareMore').onclick=async ()=>{
    try{await navigator.share(data)}catch(err){
     if(err.name!=='AbortError')$('#shareStatus').textContent='Sharing unavailable. Try Copy link.'
    }

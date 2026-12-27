@@ -1,5 +1,5 @@
 // Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.3.0'
+const applicationVersion='0.4.0'
 const battlefieldRelease=20813 // 26 December 2026 UTC
 const manifest={
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[

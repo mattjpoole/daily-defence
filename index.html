@@ -23,6 +23,7 @@
 <meta name="twitter:image" content="https://daily-defence.com/share.png">
 <meta name="twitter:image:alt" content="Daily Defence shield above a pixel-art battlefield with towers, a winding road and a castle.">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="achievements.css">
 </head>
 <body>
 <header><nav>
@@ -34,7 +35,10 @@
 <button id="shareGame" aria-label="Share Daily Defence" title="Share Daily Defence" aria-haspopup="dialog">
 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="var(--gold)"><path stroke="currentColor" stroke-width="2.5" d="M18 5 5 12l13 7" fill="none"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="5" r="4"/><circle cx="18" cy="19" r="4"/></svg>
 </button>
-<button id="help" aria-label="How to play" title="How to play">?</button><button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button></div>
+<button id="cup" aria-label="Achievements" title="Achievements" aria-haspopup="dialog"></button>
+<button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button>
+<button id="settings" aria-label="Settings" title="Settings" aria-haspopup="dialog"></button>
+<button id="help" aria-label="How to play" title="How to play">?</button></div>
 </nav></header>
 <main>
 <section class="summary">
@@ -48,7 +52,7 @@
 <div class="layout">
 <section class="board">
 <div id="field"><canvas id="map" width="400" height="260" aria-label="Battlefield. Select a tower and a stone build site."></canvas><div id="sites"></div><div id="hint" hidden></div></div>
-<div class="forecast"><div id="incoming"></div><div class="controls"><button id="pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button><button id="speed" title="Change speed">1×</button></div></div>
+<div class="forecast"><div id="incoming"></div><div class="controls"><button id="session" aria-haspopup="dialog" aria-live="polite"></button><button id="pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button><button id="speed" title="Change speed">1×</button></div></div>
 </section>
 <aside>
 <div id="shop"></div>
@@ -64,6 +68,7 @@
 </footer>
 </main>
 <dialog><div id="modalTimer" role="timer" hidden></div><div id="modal"></div></dialog>
+<dialog id="artboard" aria-labelledby="heading"></dialog>
 <dialog id="shareScreen" aria-labelledby="shareTitle">
 <div class="row"><h2 id="shareTitle"></h2><form method="dialog"><button class="link" aria-label="Close sharing">✕</button></form></div>
 <p id="sharePreview"></p>
@@ -89,10 +94,13 @@
  <button id="copyLink">
   <svg viewBox="0 0 24 24" fill="none" stroke="#92ebd4" stroke-linecap="round" stroke-width="2.5"><path d="m9 15 6-6m-4-2 3-3a4.3 4.3 0 0 1 6 6l-3 3m-4 4-3 3a4.3 4.3 0 0 1-6-6l3-3"/></svg>Copy link
  </button>
- <button id="shareMore">
-  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/></svg><span>More…</span>
+ <button id="copyText">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffce57" stroke-width="2"><rect x="8" y="7" width="13" height="15" rx="2"/><path d="M5 17H3V2h13v2M11 12h7M11 16h5"/></svg>Copy text
  </button>
 </div>
+ <button id="shareMore" class="secondary" hidden>
+  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/></svg><span>More…</span>
+ </button>
 <small id="shareStatus" role="status"></small>
 </dialog>
 <dialog id="briefing" aria-labelledby="battlefield">
@@ -125,6 +133,8 @@
 <script src="art.js"></script>
 <script src="js/daily.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/achievement-ui.js"></script>
 <script src="js/diagnostics.js"></script>
 <script src="js/sharing.js"></script>
 <script src="js/input.js"></script>

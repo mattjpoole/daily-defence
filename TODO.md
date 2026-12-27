@@ -7,7 +7,16 @@
 - [x] Keep simulation tools, manual overrides and the comparison encounter local. Test the production build independently of the picker.
 - [x] Activate generator v2 and ruleset v3 on 26 December 2026 UTC (day 20813). Cover new daily games, existing saves and same-day practice in the release tests.
 
-## After v0.3.0 · choose the next priority
+## v0.4.0 · Achievements & Discovery
+
+- [x] Agree the [starting catalogue and milestones](ACHIEVEMENTS.md) after [five years of simulation](tests/lab/achievement-study.md).
+- [x] Implement the 44 starting achievements and preserve progress as new content adds achievements.
+- [x] Test that raising achievement thresholds after a balance change preserves all earned awards and tiers through save migration and reload.
+- [x] Pause combat and wave countdowns while browsing achievements. Restore the previous pause state on exit.
+- [x] Move Copy result into the sharing menu as Copy text on every platform. Keep Copy link separate and offer More… when native sharing is supported.
+- [x] Add Settings from the header, pause menu and results. Move Copy gameplay log from results, pause and Statistics into Settings under Diagnostics. Leave room for future audio settings.
+
+## Backlog
 
 - [ ] Add Woodland-specific encounters in a future generator. Keep the original mixed threats as its default.
 - [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.

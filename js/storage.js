@@ -17,16 +17,36 @@ const GameStorage=(()=>{
    return true
   }catch{return false}
  }
- async function finish(game,historyLog){
-  if(game.practice)return true
+ function mergeAwards(profile){
+  const data=read('ddAchievements',null)
+  if(data?.version!==1)return
+  Object.assign(profile.seen,data.seen)
+  for(const key of ['ranks','totals']){
+   for(const [id,n] of Object.entries(data[key]||{}))profile[key][id]=Math.max(profile[key][id]||0,n)
+  }
+  for(const [day,ids] of Object.entries(data.replays||{})){
+   profile.replays[day]=[...new Set([...(profile.replays[day]||[]),...ids])]
+  }
+  for(const [day,flags] of Object.entries(data.improvements||{})){
+   Object.assign(profile.improvements[day]??={},flags)
+  }
+ }
+ function saveAwards(profile){
+  try{
+   mergeAwards(profile)
+   localStorage.ddAchievements=JSON.stringify(profile)
+   return true
+  }catch{return false}
+ }
+ async function finish(game,historyLog,award){
+  if(game.practice&&!award)return true
   function commit(){
    // Read inside the lock, even if the storage event hasn't arrived yet.
    const stored=JSON.parse(localStorage.ddResults??'{}')
    Object.assign(historyLog,stored)
-   if(historyLog[game.day]){
-    game.practice=true
-    return true
-   }
+   if(historyLog[game.day])game.practice=true
+   award?.()
+   if(game.practice)return true
    Daily.record(historyLog,game)
    localStorage.ddResults=JSON.stringify(historyLog)
    return true
@@ -35,9 +55,10 @@ const GameStorage=(()=>{
    const locks=globalThis.navigator?.locks
    return locks?await locks.request('ddResults',commit):commit()
   }catch{
+   award?.()
    Daily.record(historyLog,game)
    return false
   }
  }
- return {load,history,save,finish}
+ return {load,history,save,finish,mergeAwards,saveAwards}
 })()

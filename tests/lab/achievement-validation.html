@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Defence · Achievement validation</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1160px;padding:36px 4%;font:16px/1.5 system-ui;background:#101d28;color:#fcf6e6}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;margin:.1em 0}h2{font-size:22px;margin:26px 0 8px}
+b{color:#f3c474}p{color:#b7cbd3;margin:8px 0 18px;max-width:86ch}
+table{width:100%;border-spacing:4px;font-variant-numeric:tabular-nums;text-align:center}th{font-size:14px;font-weight:500;color:#c1d3d9}th:first-child{text-align:left}td{padding:0}
+button,select{font:inherit;color:inherit;border:1px solid #476071;background:#203645;border-radius:5px;padding:7px 10px;cursor:pointer}
+td button{background:#1a534c;color:#b8f8d7;border:2px solid transparent;min-width:56px;width:100%;font-weight:700}
+td button.over{background:#59392c;color:#ffcd9a}button:hover,button[aria-pressed=true]{border-color:#fff}button:focus-visible{outline:3px solid #eab354}
+.scroll{overflow-x:auto}.toolbar{display:flex;gap:1em;flex-wrap:wrap;align-items:center;justify-content:space-between}.toolbar h2{margin:0}
+#details{border-top:1px solid #405361;padding-top:22px;margin-top:18px}#detail{margin-top:8px}
+.key span{white-space:nowrap;margin-right:15px}.key i{margin-right:5px}
+i{display:inline-block;width:12px;height:12px;border-radius:2px}
+#chart{display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:2px}
+#chart button{min-width:0;border-radius:2px;aspect-ratio:1;padding:0;border:0}#chart button:hover,#chart button:focus{outline:2px solid white;z-index:1}
+#inspection{background:#203646;border-left:3px solid #f3c474;padding:12px;margin-top:10px;min-height:75px}
+#quarters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}#quarters div{border-bottom:4px solid #365366;padding-bottom:5px}#quarters strong{color:#a9e5cd}
+footer{margin-top:24px;font-size:14px;color:#94b0bc}small{color:#b5c9d0}
+@media(max-width:650px){body{padding:18px 3%}#chart{gap:1px}#quarters{gap:4px;font-size:13px}th{font-size:12px}}
+</style>
+<b>DAILY DEFENCE &nbsp; / &nbsp; 0.4.0</b>
+<h1>How long between rewards?</h1>
+<p id="intro"></p>
+<div class="toolbar"><h2>Longest stretch without an unlock</h2><select id="mode" aria-label="Measure"><option value="playedGap">Played days</option><option value="calendarGap">Calendar days</option><option value="oldGap">Earlier schedule · played days</option><option value="rewardDays">Reward days</option><option value="unlocks">Total unlocks</option></select></div>
+<p id="hint"></p>
+<div class="scroll"><table id="matrix"></table></div>
+<section id="details">
+<h2 id="title"></h2><p id="detail"></p>
+<div id="quarters"></div>
+<p class="key" id="legend"></p>
+<div id="chart"></div><div id="inspection" aria-live="polite"></div>
+<footer>Each column is a week from the start of the simulation. Read down, then across. Hover or select a day to inspect it. The outlined interval is the longest gap in played days with the current schedule. Each year starts with empty progress. Replays count for practice and tactical challenges only. The earlier schedule has both 12-tier participation achievements, before the four cumulative achievements and milestone changes.</footer>
+</section>
+<script>
+const results=/*RESULTS*/[], days=/*DAYS*/{}
+if(!results.length)document.body.textContent='Generate the report with tests/lab/achievement-validation.cjs.'
+else {
+const el=id=>document.getElementById(id)
+const profiles=[...new Set(results.map(r=>r.profile))]
+const years=[...new Set(results.map(r=>r.year))]
+const colours=['#213444','#526674','#49aa9e','#a9e5cd','#efbf70']
+const passes=results.filter(r=>r.playedGap<=14).length
+el('intro').textContent=passes+' of '+results.length+' profile runs met the target of at most 14 consecutive played days without a reward. Each column covers a fresh 365-day map sequence shared by all five profiles.'
+el('legend').innerHTML=['Absent','Played, no unlock','1 unlock','2–3 unlocks','4+ unlocks'].map((s,i)=>'<span><i style="background:'+colours[i]+'"></i>'+s+'</span>').join('')
+let selected=results.reduce((a,b)=>a.playedGap>=b.playedGap?a:b)
+function draw(){
+ const key=el('mode').value,gaps=key==='playedGap'||key==='oldGap'
+ el('mode').previousElementSibling.textContent=key==='rewardDays'?'Days with an unlock':key==='unlocks'?'Total unlocks':'Longest stretch without an unlock'
+ el('hint').textContent=(gaps?'Amber marks gaps longer than 14 played days. ':'')+'Select a cell to see the current schedule for that run.'
+ el('matrix').innerHTML='<thead><tr><th>Profile</th>'+years.map(y=>'<th>Year '+y+'</th>').join('')+'<th>Mean</th></tr></thead><tbody></tbody>'
+ for(const p of profiles){
+  const list=results.filter(r=>r.profile===p)
+  const tr=el('matrix').tBodies[0].insertRow()
+  tr.innerHTML='<th>'+p+'</th>'
+  for(const r of list){
+   const btn=document.createElement('button')
+   btn.textContent=r[key]
+   if(gaps&&r[key]>14)btn.className='over'
+   btn.setAttribute('aria-pressed',r===selected)
+   btn.setAttribute('aria-label',p+', year '+r.year+', '+r[key])
+   btn.onclick=()=>{selected=r;draw();el('matrix').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+   tr.insertCell().append(btn)
+  }
+  tr.insertCell().textContent=(list.reduce((n,r)=>n+r[key],0)/list.length).toFixed(1)
+ }
+ const r=selected
+ const series=days[r.year+'-'+r.profile]
+ el('title').textContent=r.profile+' · Year '+r.year+' · '+r.first+' to '+r.last
+ el('detail').textContent=r.unlocks+' unlocks across '+r.rewardDays+' reward days. Longest gap of '+r.playedGap+' played days, compared with '+r.oldGap+' previously. '+r.longGaps+' gaps exceeded 14 played days. The longest calendar gap lasted '+r.calendarGap+' days.'
+ el('quarters').innerHTML=[r.q1,r.q2,r.q3,r.q4].map((v,i)=>'<div>Q'+(i+1)+' · <strong>'+v+'</strong> reward days</div>').join('')
+ const chart=el('chart')
+ chart.replaceChildren()
+ let active=0
+ series.forEach(([date,life,practice,count,total,events],i)=>{
+  const b=document.createElement('button')
+  if(life!==null)active++
+  const inGap=active>=r.start&&active<=r.end
+  b.style.background=colours[life===null?0:count===0?1:count===1?2:count<=3?3:4]
+  if(inGap)b.style.boxShadow='inset 0 0 0 1px #ffc46c'
+  const description='Day '+(i+1)+' · '+date+' · '+(life===null?'Absent':life+' lives remaining')+' · '+practice+' replays · '+total+' total unlocks'
+  b.setAttribute('aria-label',description)
+  b.tabIndex=i===0?0:-1
+  b.onkeydown=e=>{
+   const delta={ArrowRight:7,ArrowLeft:-7,ArrowUp:-1,ArrowDown:1}[e.key]
+   if(delta){e.preventDefault();chart.children[i+delta]?.focus()}
+  }
+  b.onclick=b.onfocus=b.onmouseenter=()=>{el('inspection').textContent=description+' — '+(events||'No unlocks')}
+  chart.append(b)
+  if(active===r.start&&life!==null)b.onclick()
+ })
+}
+el('mode').onchange=draw
+draw()
+}
+</script>
+</html>

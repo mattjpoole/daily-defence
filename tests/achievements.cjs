@@ -1,0 +1,153 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {Simulation:S,Actions:A,Achievements:M,Daily}=require('./engine.cjs')
+const {policies}=require('./lab/achievement-pacing.cjs')
+const clone=x=>JSON.parse(JSON.stringify(x))
+const day=20813
+function start(history={},profile=M.fresh(),practice=false,version=3){
+ const g=S.createGame(day,2,version)
+ g.practice=practice
+ const t=M.attach(g,history,profile)
+ assert(A.selectSquad(g,'mage',['meteor','slam']).success)
+ assert(A.buildTower(g,g.spot===0?1:0,'archer').success)
+ return {g,t,profile,history}
+}
+const find=(t,id)=>t.collection().find(x=>x.id===id)
+function finish({g,t,history},life){
+ g.life=life
+ g.stage=life?'won':'lost'
+ t.finish()
+ Daily.record(history,g)
+ t.refresh()
+}
+test('44 stable achievement IDs match all 198 simulated thresholds',()=>{
+ const actual=Object.fromEntries(Object.entries(M.definitions).map(([k,d])=>[k,clone(d[3])]))
+ assert.deepEqual(actual,policies.combined)
+ assert.equal(Object.values(actual).flat().length,198)
+})
+test('first wave discovers named content, checkpoint restores without repeating awards',()=>{
+ const {g,t,profile}=start()
+ assert.equal(t.run.events.length,0)
+ assert(find(t,'flood').hidden)
+ assert(find(t,'wolf').hidden)
+ assert.equal(find(t,'single').name,'Secret challenge')
+ assert.match(find(t,'single').desc,/one tower/)
+ assert(A.startWave(g).success)
+ assert.deepEqual(clone(t.run.events.map(e=>e.id)),['marshlands','flood'])
+ S.step(g,1/30)
+ assert(!find(t,g.queues[0][0]).hidden)
+ const resumed=clone(g),p=clone(profile)
+ const restored=M.attach(resumed,{},p)
+ assert.equal(restored.run.events.length,2)
+ assert.equal(find(restored,'archer').value,1)
+ assert.equal(find(restored,'legion').name,'Undiscovered')
+ assert(!find(restored,'flood').hidden)
+})
+test('historical records restore known counts and retain higher earned ranks after rebalancing',()=>{
+ const history={}
+ for(let i=1;i<=4;i++)history[day-i]={win:true,life:10,kills:250,stars:[true,true,true,true,true]}
+ const p=M.fresh()
+ p.ranks.kills=3
+ const {t}=start(history,clone(p))
+ assert.equal(find(t,'kills').value,1000)
+ assert.equal(find(t,'kills').rank,3)
+ assert.equal(find(t,'kills').goal,20000)
+ assert.equal(find(t,'waves').value,20)
+ assert.equal(find(t,'flawless').rank,1)
+ assert.equal(find(t,'wolf').value,0)
+ assert.equal(t.run.events.length,0)
+})
+test('earned tiers survive a threshold increase, checkpoint replay and stale storage writes',()=>{
+ const localStorage={}
+ const storage=require('node:vm').runInNewContext(require('node:fs').readFileSync('js/storage.js','utf8')+'\nGameStorage',{Daily,localStorage})
+ const history={[day-1]:{life:7,win:true,kills:1000,stars:[]}}
+ const {profile}=start(history)
+ assert.equal(profile.ranks.kills,1)
+ assert(storage.saveAwards(profile))
+ const levels=M.definitions.kills[3],original=levels[0]
+ try{
+  levels[0]=1500
+  const stale=M.fresh()
+  assert(storage.saveAwards(stale))
+  const restored=M.fresh()
+  storage.mergeAwards(restored)
+  const {t}=start(history,restored)
+  assert.equal(find(t,'kills').rank,1)
+  assert.equal(find(t,'kills').goal,5000)
+  assert.equal(t.run.events.length,0)
+ }finally{levels[0]=original}
+})
+test('a checkpoint before wave one retains purchases without double counting',()=>{
+ const {g,profile}=start()
+ const saved=clone(g)
+ const tracker=M.attach(saved,{},profile)
+ assert.equal(find(tracker,'towers').value,0)
+ assert(A.startWave(saved).success)
+ assert.equal(find(tracker,'towers').value,1)
+})
+test('practice awards tactics and improvements only, each improvement once per day',()=>{
+ const history={[day]:{win:false,life:0,stars:[],kills:1}},profile=M.fresh()
+ for(let i=0;i<2;i++){
+  const run=start(history,profile,true)
+  S.launch(run.g)
+  run.g.observe('kill','wolf',6)
+  finish(run,10)
+  run.t.finish()
+  assert.equal(find(run.t,'practice').value,i+1)
+  assert.equal(find(run.t,'comeback').value,1)
+  assert.equal(find(run.t,'improve').value,1)
+  assert.equal(find(run.t,'kills').value,1)
+  assert.equal(find(run.t,'mage').value,0)
+  assert.equal(find(run.t,'towers').value,0)
+  assert.equal(find(run.t,'single').rank,1)
+  assert.equal(find(run.t,'noMagic').rank,1)
+  assert.equal(find(run.t,'flood').rank,0)
+  if(i)assert.equal(run.t.run.events.length,0)
+ }
+})
+test('daily results count successful purchases, level three, earned gold and hero outcomes once',()=>{
+ const run=start(),{g,t,history,profile}=run
+ const site=g.buildings.findIndex(Boolean)
+ g.gold=500
+ assert(A.upgradeTower(g,site).success)
+ assert(A.upgradeTower(g,site).success)
+ assert(!A.upgradeTower(g,site).success)
+ assert(A.sellTower(g,site).success)
+ assert(A.buildTower(g,site,'fort').success)
+ assert(A.startWave(g).success)
+ g.points=4
+ for(const i of [0,0,1,1])assert(A.upgradeSkill(g,'mage',i).success)
+ S.hit(g,{id:'goblin',hp:1},{type:0,power:10})
+ g.stars.push(true)
+ g.observe('clear',25)
+ finish(run,10)
+ const restored=start(history,clone(profile),true).t
+ for(const [id,value] of Object.entries({towers:2,archer3:1,kills:1,goblin:1,skills:1,gold:30,waves:1,mage:1,mageW:1,mageP:1,single:0,played:1,perfect:1})){
+  assert.equal(find(restored,id).value,value,id)
+ }
+ assert.equal(history[day].unlocks.length,t.run.events.length)
+})
+for(const v of [1,2,3])for(const spell of ['slam','meteor']){
+ test('v'+v+' '+spell+' counts five kills on one impact, including a restored projectile',()=>{
+  const {g,profile}=start({},M.fresh(),false,v)
+  S.launch(g)
+  g.mobs=Array.from({length:5},(_,key)=>({id:'goblin',key,hp:1,p:[10,10],progress:0}))
+  assert(A.castSpell(g,spell,[10,10]).success)
+  assert(!A.castSpell(g,spell,[10,10]).success)
+  const saved=clone(g),t=M.attach(saved,{},profile)
+  if(spell==='meteor'){
+   assert.equal(find(t,'crowd').rank,0)
+   if(v===1)S.advanceEffects(saved,1)
+   else{
+    saved.queues[0]=[]
+    saved.mobs.forEach(m=>{m.p=saved.route[0]})
+    saved.attacks[0].p=saved.route[0]
+    saved.attacks[0].left=0
+    S.step(saved,1/30)
+   }
+  }
+  assert.equal(find(t,spell).value,1)
+  assert.equal(find(t,'crowd').rank,1)
+  assert.equal(find(t,'goblin').value,5)
+ })
+}

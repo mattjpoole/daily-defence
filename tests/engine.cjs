@@ -15,7 +15,8 @@ function engine(schedule,fixtures={},preview=false){
  if(preview)script('dev/catalog.js')
  run('const Releases=createReleases({read},schedule)')
  for(const file of ['js/engine/maps.js','game.js','js/daily.js','js/storage.js','js/diagnostics.js'])script(file)
- const api=run('({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog,Releases,createReleases,manifest,applicationVersion})')
+ script('js/achievements.js')
+ const api=run('({Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog,Achievements,Releases,createReleases,manifest,applicationVersion})')
  api.modules=modules
  api.loadArt=()=>{if(!api.art){script('art.js');api.art=run('GameArt')}return api.art}
  return api

@@ -51,6 +51,7 @@ function launch(g){
  if(g.stage!=='build')return
  delete g.remaining
  g.stage='fight';g.spawn=0;g.next=0;g.before=g.life
+ g.observe?.('launch')
 }
 function damage(mob,s){
  const info=enemies[mob.id]
@@ -61,17 +62,21 @@ function hit(g,mob,s){
  mob.hp-=damage(mob,s)
  mob.flash=.09
  if(mob.hp<=0){g.gold+=enemies[mob.id][3];g.kills++}
+ if(mob.hp<=0)g.observe?.('kill',mob.id,enemies[mob.id][3])
 }
 function cast(g,id,p){
  if(g.stage!=='fight'||g.cool[id]>0)return
  const s=stats(g,id)
  g.cool[id]=s.delay
+ g.observe?.('cast',id)
  if(id==='slam'){
+  const before=g.kills
   const targets=[]
   for(const m of g.mobs)if(m.hp>0&&dist(m.p,p)<=s.reach){
    targets.push(m.p)
    hit(g,m,s)
   }
+  g.observe?.('impact',g.kills-before)
   g.recovery=Math.max(g.recovery,rules.slamRecovery)
   effect(g,'slam',1.15,p,{r:s.reach,targets})
   return
@@ -97,12 +102,14 @@ function advanceAttacks(g,dt){
    }
   }else{
    const targets=[]
+   const before=g.kills
    for(const m of g.mobs){
     if(m.hp<=0||dist(m.p,attack.p)>attack.r)continue
     hit(g,m,attack)
     targets.push(m.p)
     effect(g,'impact',.18,m.p)
    }
+   g.observe?.('impact',g.kills-before)
    if(attack.id==='volley'){
     const volley=g.fx?.findLast(f=>f.kind==='volley')
     if(volley)volley.targets=targets
@@ -246,6 +253,7 @@ function tick(g,dt){
  if(g.next<q.length&&(g.spawn-=dt)<=0){
   const id=q[g.next++],hp=enemies[id][1]*healthScale(g)
   g.mobs.push({id,key:g.next,hp,max:hp,progress:0,flash:0,p:g.entrances[0].position})
+  g.observe?.('seen',id)
   g.spawn=rules.spawnSeconds-rules.spawnReduction*g.wave
  }
  const held=deploy(g,dt)
@@ -273,6 +281,7 @@ function tick(g,dt){
   g.attacks=[]
   if(g.fx)g.fx=[]
   g.stars.push(g.life===g.before)
+  g.observe?.('clear',g.wave===g.queues.length-1?0:rules.waveGold)
   if(g.wave===g.queues.length-1)g.stage='won'
   else {g.wave++;g.stage='build';g.remaining=breakSeconds;g.points++;g.gold+=rules.waveGold;g.cool={}}
  }
@@ -315,6 +324,7 @@ function actions({units,towers,heroes,spells,rules,skillPaths}){
   if(g.gold<cost)return reject('Need '+(cost-g.gold)+' more gold')
   g.gold-=cost
   g.buildings[j]={id,level:1}
+  g.observe?.('build',id)
   return ok
  }
  function upgradeTower(g,j){
@@ -326,6 +336,7 @@ function actions({units,towers,heroes,spells,rules,skillPaths}){
   if(g.gold<cost)return reject('Not enough gold')
   g.gold-=cost
   tower.level++
+  if(tower.level===3)g.observe?.('upgrade',tower.id)
   return ok
  }
  function sellTower(g,j){
@@ -345,6 +356,7 @@ function actions({units,towers,heroes,spells,rules,skillPaths}){
   if(ranks[path]>=rules.maxRank)return reject('Max rank')
   ranks[path]++
   g.ranks[id]=ranks
+  if(g.ranks[id].every(rank=>rank===rules.maxRank))g.observe?.('skills')
   g.points--
   return ok
  }

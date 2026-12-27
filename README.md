@@ -22,9 +22,19 @@ Only the first result each UTC day counts. A victory extends the **win streak**.
 
 The game uses the device clock and browser local storage. Saves and records are local to the browser and origin. Some browsers restrict storage for local files. There is no server-side score verification or account sync.
 
+### Achievements & Discovery · v0.4.0
+
+Open the header trophy to see the [44 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
+
+Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Practice runs can earn tactical and practice medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
+
+The game stores permanent ranks and practice progress in `ddAchievements`, active progress in `ddGame` and completed daily counts in `ddResults`. Earlier results contribute recorded plays, wins, perfect defences, streaks, kills and cleared waves. Missing details such as individual enemy kills and spell casts cannot be inferred. Raising a threshold never removes an earned rank.
+
+Use **Share your result → Copy text** to copy the full message or **Copy link** for the game URL. Devices with supported native sharing also offer **More…**.
+
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, currently `0.3.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application uses a manually assigned semantic version in `js/releases.js`, currently `0.4.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
@@ -52,7 +62,7 @@ To publish a challenge change, keep the original files and add a self-contained 
 
 ### Reporting a gameplay defect
 
-Open **Pause**, **Statistics** or the results screen and choose **Copy gameplay log**. Paste the JSON into a bug report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
+Open **Settings** from the header, pause menu or results screen, then choose **Diagnostics → Copy gameplay log**. Paste the JSON into a bug report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
 
 ## Development
 
