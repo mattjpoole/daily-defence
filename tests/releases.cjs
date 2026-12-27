@@ -12,6 +12,19 @@ test('the application has a semantic version independent of the build',()=>{
  assert.match(applicationVersion,/^\d+\.\d+\.\d+$/)
 })
 
+test('0.4.0 activates generator v3 at midnight on 28 December UTC and honours pinned results',()=>{
+ const {Daily,Simulation}=engine()
+ const launch=Date.UTC(2026,11,28)
+ const today=Daily.dayAt(launch-1),tomorrow=Daily.dayAt(launch)
+ for(const [day,version,name] of [[today,2,'Stillwater Causeway'],[tomorrow,3,'Howling Marsh']]){
+  const g=Simulation.createGame(day)
+  assert.deepEqual([g.generatorVersion,g.rulesetVersion,g.name],[version,3,name])
+ }
+ const pinned={day:tomorrow,generatorVersion:2,rulesetVersion:3}
+ assert.equal(Daily.plan(tomorrow,{},pinned,true).generatorVersion,2)
+ assert.equal(Daily.plan(tomorrow,{[tomorrow]:pinned},null,false).generatorVersion,2)
+})
+
 test('25 December 2026 switches new games to v2 and preserves same-day v1 saves and results',()=>{
  const {Daily}=engine()
  const day=Date.UTC(2026,11,25)/86400000

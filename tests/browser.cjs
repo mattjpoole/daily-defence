@@ -386,7 +386,7 @@ test('filesystem game',async t=>{
   await page.locator('#biomeArt').evaluate(img=>img.decode())
   const samples=await page.evaluate(()=>{
    const data=[]
-   for(let day=20814;day<21179;day++){
+   for(let day=20815;day<21180;day++){
     const map=GameMap.daily(day,3)
     data.push({day,name:map.name,title:map.encounterName,...BattlefieldStories.describe({...map,day})})
    }
@@ -425,7 +425,7 @@ test('filesystem game',async t=>{
    if(file==='favicon.ico')return route.fulfill({status:204})
    return route.fulfill({path:asset(file)})
   })
-  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20816,'classic','The Thornwood Raiders'],[20823,'classic','The Lantern Court'],[20826,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
+  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20815,'causeway','The Flood Pack'],[20816,'classic','The Thornwood Raiders'],[20823,'classic','The Lantern Court'],[20826,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
    await page.clock.setFixedTime(new Date(day*86400000))
    await page.goto('https://daily.test/?seed=0&playtest=1')
    await page.waitForSelector('#chooseSquad')
@@ -440,8 +440,8 @@ test('filesystem game',async t=>{
    const story=await page.textContent('#biomeDescription')
    const line=await page.textContent('#encounterLine')
    assert.ok(story.trim()&&!story.includes('{'))
-   assert.equal(!!line,!!encounter)
-   assert.equal(await page.isVisible('#encounterLine'),!!encounter)
+   assert.equal(!!line,day>=20815&&!!encounter)
+   assert.equal(await page.isVisible('#encounterLine'),day>=20815&&!!encounter)
    await page.click('#chooseSquad')
    await page.click('#backToBriefing')
    assert.equal(await page.textContent('#biomeDescription'),story)
@@ -461,12 +461,47 @@ test('filesystem game',async t=>{
    await page.click('#ready')
    await page.waitForSelector('#start')
    const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
-   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20814?2:3,3,false])
+   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20815?2:3,3,false])
    assert.equal(heading,g.name)
    await page.reload()
    await page.waitForSelector('#start')
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddGame).pads),g.pads)
   }
+  assert.deepEqual(errors,[])
+ })
+ await t.test('the hosted game switches from Stillwater to 0.4.0 at midnight UTC without a manual reload',async t=>{
+  const page=await browser.newPage({viewport:{width:375,height:667}})
+  t.after(()=>page.close())
+  page.setDefaultTimeout(6000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('https://daily.test/**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   return route.fulfill({path:asset(file)})
+  })
+  await page.clock.setFixedTime(new Date('2026-12-27T23:59:59Z'))
+  await page.goto('https://daily.test/')
+  await page.waitForSelector('#chooseSquad')
+  assert.equal(await page.textContent('#battlefield'),'Stillwater Causeway')
+  assert.match(await page.textContent('#version'),/^v0[.]3[.]0 /)
+  assert.match(await page.textContent('#biomeDescription'),/^Narrow causeways/)
+  assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),0)
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ddAchievements')),null)
+  await page.clock.setFixedTime(new Date('2026-12-28T00:00:00Z'))
+  await page.locator('#battlefield').filter({hasText:'Howling Marsh'}).waitFor()
+  assert.match(await page.textContent('#version'),/^v0[.]4[.]0 /)
+  assert.equal(await page.textContent('#encounterTitle'),'The Flood Pack')
+  assert.ok(await page.isVisible('#encounterLine'))
+  assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),3)
+  await prepareDefence(page)
+  await page.click('[data-action="tower archer"]')
+  await page.click('[data-site="0"]')
+  await page.click('#start')
+  await page.waitForFunction(()=>JSON.parse(localStorage.ddGame).medals.events.length===2)
+  const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
+  assert.deepEqual([g.day,g.generatorVersion,g.rulesetVersion],[20815,3,3])
+  assert.deepEqual(g.medals.events.map(e=>e.id),['marshlands','flood'])
   assert.deepEqual(errors,[])
  })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{

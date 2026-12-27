@@ -7,7 +7,10 @@
 - [x] Keep simulation tools, manual overrides and the comparison encounter local. Test the production build independently of the picker.
 - [x] Activate generator v2 and ruleset v3 on 26 December 2026 UTC (day 20813). Cover new daily games, existing saves and same-day practice in the release tests.
 
-## v0.4.0 · Achievements & Discovery
+## v0.4.0 · Achievements & Discovery · 28 December 2026
+
+- [x] Schedule the hosted release for 00:00 UTC on day 20815. Keep Stillwater Causeway on v0.3.0 until the reset, then open Howling Marsh under generator v3 and ruleset v3.
+- [x] Add seeded stories, atmospheric encounter descriptions and dynamic battlefield names with shared themes. Check the [release playtest](dev/playtest-0.4.0.html), mobile layouts and a year of names.
 
 - [x] Agree the [starting catalogue and milestones](ACHIEVEMENTS.md) after [five years of simulation](tests/lab/achievement-study.md).
 - [x] Implement the 44 starting achievements and preserve progress as new content adds achievements.
@@ -19,6 +22,11 @@
 
 ## Backlog
 
+- [ ] Add sound effects.
+- [ ] Add biome-specific music.
+- [ ] Improve enemy sprites.
+- [ ] Introduce aerial enemies.
+- [ ] Increase the detail of in-game pixel art.
 - [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
 - [ ] Decide whether to improve the simulator, introduce a new biome or try a seeded battlefield condition. Keep these separate experiments so their effects can be measured.
 - [ ] For simulator work, compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Investigate the Ranger and Mage results before changing balance.
@@ -40,6 +48,16 @@ Compare ordinary wins, perfect defences and how often a different plan beats the
 - [x] Pilot seeds 20812–20819. Starting gold 100–150 changed purchase timing but no final lives in 360 matched plans per setting. On the two new encounters, reducing resisted damage from 60% to 45% reduced perfect runs from 205 to 181 of 240. The best fixed plan still perfected 15 of 16 maps. Avoid treating difficulty alone as a reason to change balance.
 - [ ] Compare starting gold, enemy health, speed and resistances, tower costs and stats, Garrison control, hero progression and spells. Vary one factor at a time before combining changes. Check opening affordability and early pressure alongside final results.
 - [ ] Repeat the comparison with multiple entrances when a compatible generator and ruleset support them.
+
+### Simulator follow-up · Stillwater and hero movement
+
+- [ ] Add Stillwater as the fifth player strategy. First replay the recorded actions from Stillwater Causeway, seed 20814, generator v2 and ruleset v3. Verify 91 kills, 10 lives and 47 gold. At 197.58 seconds the Mage moved from site 5 to site 1 (zero-based) with six enemies left. No enemy reached her new position. Use this as a check that the simulator recognises an unused reserve.
+- [ ] Generalise the opening to other maps. Start with two Arcane towers and a Mage near the entrance, take Meteor and Quake, and train Power, Haste, Power, Haste. Layer two Garrisons and two Archers along the route. Upgrade broadly before specialising. Reserve a site near the keep for the hero and choose sites by road coverage rather than fixed indices.
+- [ ] Make squad selection, construction and reserved sites, hero movement, and spell casting independently configurable. Apply movement policies to any strategy and hero. Keep the existing static results as a baseline.
+- [ ] Compare four movement policies. **Static** stays put. **Reactive** moves after enemies pass the main defence. **Anticipatory** moves ahead of survivors when the current position has little work left. **Adaptive** periodically reassesses vacant sites, hero range, surviving threats, existing tower coverage and the risk of abandoning the current position.
+- [ ] Use only player-visible information and legal moves. Model reaction delays and a minimum time between moves. Keep hidden spawn queues and future results out of decisions.
+- [ ] On matched seeds compare seven towers with a static hero, six with a static hero, and six with reactive or anticipatory movement. Hold the squad, spell policy and shared purchase priorities constant. Compare the two static runs to price the spare site, then compare each mobile run with the six-tower static run to isolate movement.
+- [ ] Record wins, perfect defences, lives gained or lost, damage after moving and enemies intercepted beyond the main defence. Replay with individual moves omitted to identify helpful, neutral and harmful moves. Repeat across heroes, layouts and threat mixes before drawing conclusions about hero balance.
 
 ## Win and perfect defence streaks
 

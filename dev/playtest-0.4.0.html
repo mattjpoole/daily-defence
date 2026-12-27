@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Defence · 0.4.0 playtest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:740px;padding:24px 16px 60px;background:#101421;color:#f6f5ec;font:16px/1.5 "Segoe UI",sans-serif;color-scheme:dark}
+header{display:flex;align-items:center;gap:15px}img{width:56px;image-rendering:pixelated}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,5vw,30px)}h2{font-size:20px;margin:28px 0 6px}
+small,output{color:#ffce57;font-weight:700}p{color:#bdc8de;margin-bottom:14px}
+a{color:#99e6da;text-underline-offset:3px;font-weight:600}a:focus-visible,input:focus-visible{outline:2px solid #ffce57}
+nav{position:sticky;top:0;display:flex;align-items:center;gap:14px;background:#101421;padding:14px 0;z-index:1}
+progress{flex:1;min-width:60px;accent-color:#ffce57;height:12px}
+article{display:flex;align-items:flex-start;gap:10px;padding:12px;background:#1b2234;border:1px solid #37415c;border-radius:9px;margin:7px 0}
+input{width:21px;height:21px;accent-color:#93e3cc;flex:none;margin:2px 0;cursor:pointer}
+label{cursor:pointer;flex:1}article:has(:checked){border-color:#43756d;background:#162e32}
+textarea{display:block;width:100%;padding:12px;font:inherit;color:inherit;background:#1b2234;border:1px solid #566481;border-radius:8px}
+footer{color:#adbad1;font-size:14px;margin-top:8px}
+@media print{body,article,article:has(:checked),nav,textarea{background:white;color:black}p,small,a,footer,output{color:#333}nav{position:static}article,h2{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<header><img src="../crest.png" alt=""><div><small>DAILY DEFENCE · 0.4.0</small><h1>Release playtest</h1></div></header>
+<nav><output id="count" aria-live="polite"></output><progress aria-label="Checks completed"></progress></nav>
+<p>Tick a check once it passes. Record problems below. Try a desktop browser and the smallest real phone available. Use an isolated browser profile for a fresh daily run so your usual streak stays safe.</p>
+<main>
+<h2>1 · First daily defence</h2>
+<p>Use the <a href="../index.html" target="_blank" rel="noopener">normal daily game</a> for sections 1–3. Local builds show developer links. Use the <a href="../dist/index.html" target="_blank" rel="noopener">built game</a> for a clean screen check. Stay on the same URL for saves and practice.</p>
+<section>
+<article>Read the briefing on a phone in portrait with the browser bars visible. Check the full illustration, name, story, streaks and squad button fit. Look for awkward wrapping or text that gives away the solution.</article>
+<article>Choose a hero and two spells. Go back to the briefing and return. Check the text and selections stay the same. Build a tower and try to start with one hand.</article>
+<article>On a fresh profile, check the biome unlocks at wave one, never at briefing. A named encounter should also award its medal. Mixed waves should have no encounter panel or extra discovery medal.</article>
+<article>Scroll the header out of view. Notice the trophy by the wave controls. Open it during combat. Check the latest unlock appears first, the unread indicator clears and enemies stand still until you close it.</article>
+<article>During a wave break, open the collection for longer than the countdown. Check the timer resumes where it stopped. Open Settings while already paused, then close it. The battle should stay paused.</article>
+<article>Inspect Within reach, a hidden achievement and an earned medal. Check the hints, icons and progress are understandable. Confirm you can return to the battle without an accidental cast or purchase.</article>
+<article>Place and upgrade towers, move the hero, cast both spells and change speed. Reload mid-wave. Check the game resumes paused with the same squad, board and earned medals. Finish all five waves if possible.</article>
+</section>
+<h2>2 · Results, sharing and practice</h2>
+<section>
+<article>Check the result matches lives, stars and streaks. With 1–3 unlocks look for named cards. With 4 or more look for compact icons. Tap a medal and return. Check hover labels on desktop.</article>
+<article>Share a result. Paste Copy text and Copy link into a draft and compare them with the game. Cancel the native share sheet if available. Confirm nothing was sent and the result remains open.</article>
+<article>Find Settings → Diagnostics → Copy gameplay log. Paste locally and check the seed and versions. Confirm the results screen has no separate copy buttons.</article>
+<article>Reload the result, then start practice. Confirm the same title, story, map and opponents, with an empty run trophy. Complete practice and check Practitioner advances without changing daily totals, discovery awards or streaks.</article>
+<article>On a returning profile, check old results, streaks and earned ranks survive reload. If a prior-version save is available, resume it and verify the original battlefield and progress.</article>
+</section>
+<h2>3 · Real device checks</h2>
+<section>
+<article>On touch, try the smallest medal, close buttons and a tower near the edge. Rotate and return to portrait. No overlapping controls, trapped dialogs or unwanted page movement.</article>
+<article>Switch apps during a wave, return and check for unexpected jumps or lost input. On desktop, use the keyboard to open and close dialogs and check focus returns to a useful control.</article>
+</section>
+<h2>4 · Seeded encounters</h2>
+<p>Open these links from the local checkout. They use generator v3 and ruleset v3 in unranked playtest mode. They have separate saves and do not award achievements. On each map, check whether the title, story, enemy icon and actual waves agree.</p>
+<div id="seeds"></div>
+<h2>5 · Before publishing</h2>
+<section>
+<article>Review the notes. Resolve any lost progress, duplicate daily credit, stuck controls or blocked squad button. Keep subjective balance feedback separate from reproducible bugs.</article>
+<article>Confirm the UTC activation day in js/releases.js matches the intended push date. If it changes, update the release fixtures and rerun both suites and the build. Check one daily game either side of the cutoff.</article>
+</section>
+</main>
+<h2><label for="notes">Playtest notes</label></h2>
+<textarea rows="6" id="notes" placeholder="Device and browser, seed, hero, towers, spells, wave, lives, expected and actual behaviour…"></textarea>
+<footer id="save"></footer>
+<script>
+const seeds=[
+ [20939,'The Broken Wagon','Thornwood Raiders','Play through waves 4 and 5. Do the extra Wolves add pressure? Try the Mage with two Arcane towers and note whether a perfect defence feels earned.'],
+ [21156,'Moonlit Crossing','Lantern Court','Try a magic-heavy opening, then bring an Archer on a replay. Can you discover a counter to the Wisps from what you see?'],
+ [20826,'The Forester’s Way','Mixed Woodland','Check the story works alone and the briefing has no empty encounter box. Compare the difficulty with the two named Woodland battles.'],
+ [20817,'The Silent Reeds','Flood Pack','Priority balance check. Try holding the narrow approach. Only one of five scripted strategies won, with two lives. Note the first leak and whether you can recover.'],
+ [20818,'The Drowned Road','Drowned Legion','Check the armoured columns are readable on the Long Road. Try moving the hero or changing tower coverage after a leak.'],
+ [20819,'The Rising Tide','Mixed Marshlands','Priority balance check. The best scripted run had two lives. Try a different opening on a replay and note whether the defeat felt avoidable.']
+]
+for(const [day,name,enemy,task] of seeds){
+ const row=document.createElement('article')
+ row.innerHTML='<div><a target="_blank" rel="noopener" href="../index.html?seed='+day+'&amp;generator=3&amp;playtest=3">'+name+'</a> · '+day+'<br><strong>'+enemy+'</strong> — '+task+'</div>'
+ document.querySelector('#seeds').append(row)
+}
+const notes=document.querySelector('#notes'),statusText=document.querySelector('#save'),key='daily-defence-playtest-0.4.0'
+const checks=Array.from(document.querySelectorAll('article'),(row,i)=>{
+ const box=document.createElement('input')
+ box.type='checkbox'
+ box.id='task'+i
+ if(row.parentNode.id==='seeds')box.setAttribute('aria-label','Passed '+row.querySelector('a').textContent)
+ else{
+  const label=document.createElement('label')
+  label.htmlFor=box.id
+  label.textContent=row.textContent
+  row.replaceChildren(label)
+ }
+ row.prepend(box)
+ return box
+})
+let state={}
+try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+checks.forEach((box,i)=>box.checked=!!state?.passed?.[i])
+notes.value=state?.notes||''
+function refresh(write){
+ const passed=checks.map(box=>box.checked),n=passed.filter(Boolean).length
+ document.querySelector('progress').max=checks.length
+ document.querySelector('progress').value=n
+ document.querySelector('#count').textContent=n+' / '+checks.length+' passed'
+ if(write){
+  try{
+   localStorage.setItem(key,JSON.stringify({passed,notes:notes.value}))
+   statusText.textContent='Saved in this browser only.'
+  }catch{statusText.textContent='Storage unavailable. Copy your notes before closing.'}
+ }
+}
+document.addEventListener('input',()=>refresh(true))
+refresh(false)
+</script>
+</html>

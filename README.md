@@ -24,6 +24,8 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Achievements & Discovery · v0.4.0
 
+The hosted game switches at 00:00 UTC on 28 December 2026 (day 20815). Until then it retains v0.3.0 and Stillwater Causeway. New challenges from that reset use v0.4.0, starting with Howling Marsh. A battle already underway keeps its original version. Opening the local files directly previews the new interface, including on older challenges.
+
 Open the header trophy to see the [46 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
 
 Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Practice runs can earn tactical and practice medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
@@ -46,11 +48,11 @@ Open [playtest.html](playtest.html) from disk or select **Choose seed** in the l
 
 **Battlefield names · v0.4.0** use independent seeded choices in generator v3. On named days the weights are 60% geographical, 25% atmospheric and 15% encounter-inspired. Mixed days keep the first two weights in the ratio 60 to 25. Geographical titles match the biome and road. Atmospheric and encounter titles share a theme with the story opening. Repeats are allowed. See the [title catalogue](js/generators/names.js) and [story openings](js/stories.js).
 
-Run `node tests/lab/names.cjs battlefield-names.csv 20814 365` for a year of old and new titles, themes, stories and encounter lines. The first 365 days produced 239 distinct titles, up from 65, with one consecutive repeat.
+Run `node tests/lab/names.cjs battlefield-names.csv 20814 365` for a year of old and new titles, themes, stories and encounter lines. The 365-day preview sample produced 239 distinct titles, up from 65, with one consecutive repeat.
 
 **Battlefield stories · v0.4.0** replace the static biome description. The finished layout supplies the setting and entrance, and the encounter supplies signs of the threat. Each named encounter has ten possible atmospheric lines. Mixed waves get a story without an encounter panel. The UTC day selects the wording independently of gameplay and player history, including in practice. Edit [the story catalogue](js/stories.js) to add variations.
 
-**Woodland encounters · v0.4.0** uses generator v3 with ruleset v3 from 27 December 2026 UTC (day 20814). The same seeds still pick Woodland 40% of the time and Marshlands 60%. Woodland now uses the Marshlands encounter draw. Half of Woodland days keep the original mixed waves. A quarter feature goblin groups in [The Thornwood Raiders](playtest.html?seed=20816&generator=3&playtest=3) and a quarter feature wisps in [The Lantern Court](playtest.html?seed=20823&generator=3&playtest=3). Each has a one-time daily discovery medal when wave one starts. Spawn intervals and Marshlands waves are unchanged.
+**Woodland encounters · v0.4.0** uses generator v3 with ruleset v3 from 28 December 2026 UTC (day 20815). The same seeds still pick Woodland 40% of the time and Marshlands 60%. Woodland now uses the Marshlands encounter draw. Half of Woodland days keep the original mixed waves. A quarter feature goblin groups in [The Thornwood Raiders](playtest.html?seed=20816&generator=3&playtest=3) and a quarter feature wisps in [The Lantern Court](playtest.html?seed=20823&generator=3&playtest=3). Each has a one-time daily discovery medal when wave one starts. Spawn intervals and Marshlands waves are unchanged.
 
 **Battlefields · v0.3.0** pairs generator v2 and ruleset v3 for new daily games from 26 December 2026 UTC (day 20813).
 
@@ -66,7 +68,7 @@ The challenge for 25 December 2026 UTC (day 20812) uses generator v1 and ruleset
 
 When an idle hosted tab enters a new UTC day, it checks the application version and schedule in a temporary Web Worker. A change reloads the page before starting the new day. Active waves and between-wave breaks stay on their original day. Local files skip the check. Offline tabs and failed checks use the loaded schedule and can continue with available modules. A tab running an application older than 0.2.0 needs a refresh to acquire this behaviour.
 
-To publish a challenge change, keep the original files and add a self-contained `js/generators/vN.js` or `js/rulesets/vN.js` file. Register version N inside the file and append its version and first UTC day to the matching schedule. Include the new file in `.assetsignore`. During early development, use the UTC day of the push and test both sides of the change. Each ruleset includes its own balance, starting state, combat mechanics and player actions. Preserve the original generator's random draw order, including the stream passed to scenery.
+To publish a challenge change, keep the original files and add a self-contained `js/generators/vN.js` or `js/rulesets/vN.js` file. Register version N inside the file and append its version and first UTC day to the matching schedule. Include the new file in `.assetsignore`. For scheduled releases, set the first UTC day to the intended daily reset and test both sides of the change. Each ruleset includes its own balance, starting state, combat mechanics and player actions. Preserve the original generator's random draw order, including the stream passed to scenery.
 
 ### Reporting a gameplay defect
 

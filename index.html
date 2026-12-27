@@ -35,9 +35,9 @@
 <button id="shareGame" aria-label="Share Daily Defence" title="Share Daily Defence" aria-haspopup="dialog">
 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="var(--gold)"><path stroke="currentColor" stroke-width="2.5" d="M18 5 5 12l13 7" fill="none"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="5" r="4"/><circle cx="18" cy="19" r="4"/></svg>
 </button>
-<button id="cup" aria-label="Achievements" title="Achievements" aria-haspopup="dialog"></button>
+<button hidden id="cup" aria-label="Achievements" title="Achievements" aria-haspopup="dialog"></button>
 <button id="stats" aria-label="Statistics" title="Statistics"><i data-art="chart"></i></button>
-<button id="settings" aria-label="Settings" title="Settings" aria-haspopup="dialog"></button>
+<button hidden id="settings" aria-label="Settings" title="Settings" aria-haspopup="dialog"></button>
 <button id="help" aria-label="How to play" title="How to play">?</button></div>
 </nav></header>
 <main>
@@ -52,7 +52,7 @@
 <div class="layout">
 <section class="board">
 <div id="field"><canvas id="map" width="400" height="260" aria-label="Battlefield. Select a tower and a stone build site."></canvas><div id="sites"></div><div id="hint" hidden></div></div>
-<div class="forecast"><div id="incoming"></div><div class="controls"><button id="session" aria-haspopup="dialog" aria-live="polite"></button><button id="pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button><button id="speed" title="Change speed">1×</button></div></div>
+<div class="forecast"><div id="incoming"></div><div class="controls"><button hidden id="session" aria-haspopup="dialog" aria-live="polite"></button><button id="pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button><button id="speed" title="Change speed">1×</button></div></div>
 </section>
 <aside>
 <div id="shop"></div>

@@ -25,7 +25,9 @@ $('.brand span').innerHTML=pixel('Daily',99,gold)+' '+pixel('Defence',140,'#fff6
 document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=icon(el.dataset.art))
 const dialog=$('dialog'),map=$('#map'),dayNow=()=>Daily.dayAt(Date.now())
 const draw=createRenderer(map)
-$('#version').prepend('v'+applicationVersion+' · ')
+const versionLabel=document.createTextNode('')
+$('#version').prepend(versionLabel)
+let discovery
 const dateText=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const {historyLog,saved}=storage.load()
 const {copyText,openShare,shareScreen}=Sharing
@@ -36,14 +38,14 @@ const log=(event,details)=>journal.record(event,currentState(),details)
 const track=(name,details,execute)=>journal.action(g,selection,name,details,execute)
 const profile=Achievements.fresh()
 let tracker,resultView,awardDirty=false
+function copyLog(control){
+ const context={version:$('#version').textContent,userAgent:navigator.userAgent,
+  viewport:[window.innerWidth,window.innerHeight],devicePixelRatio:window.devicePixelRatio}
+ copyText(journal.report(context,currentState()),control)
+}
 const medals=achievementUI({
- tracker:()=>tracker,game:()=>g,save,
- active:()=>g.stage==='fight'||betweenWaves(g),
- copyLog(control){
-  const context={version:$('#version').textContent,userAgent:navigator.userAgent,
-   viewport:[window.innerWidth,window.innerHeight],devicePixelRatio:window.devicePixelRatio}
-  copyText(journal.report(context,currentState()),control)
- }
+ tracker:()=>tracker,game:()=>g,save,copyLog,
+ active:()=>g.stage==='fight'||betweenWaves(g)
 })
 const settingsButton=()=>'<button class="link settingsLink" data-go="settings" aria-label="Settings" title="Settings">'+medals.gear+'</button>'
 function saveProfile(){
@@ -54,6 +56,7 @@ function saveProfile(){
 }
 const price=n=>'<span class="price">'+icon('coin')+n+'</span>'
 const button=(act,label,cls='',disabled=false)=>'<button data-action="'+act+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const legacyLog=()=>discovery?'':button('copy-log','Copy gameplay log','secondary')
 const typeText=i=>'<span class="'+types[i]+'">'+types[i][0].toUpperCase()+types[i].slice(1)+'</span>'
 function save(resultSaved=true){
  const awardsSaved=!awardDirty||saveProfile()
@@ -89,8 +92,15 @@ async function init(resume=false){
  loading=false
  const {game,previous}=Daily.create(plan)
  g=game
+ // Enable the whole release together when a new UTC challenge starts.
+ // Files opened from disk can preview the new UI against historical seeds.
+ discovery=location.protocol==='file:'||day>=woodlandRelease
+ versionLabel.data='v'+(discovery?applicationVersion:'0.3.0')+' · '
+ $('#settings').hidden=!discovery
+ $('#cup').hidden=$('#session').hidden=!discovery||storage!==GameStorage
  resultView=null
- if(storage===GameStorage){
+ tracker=null
+ if(discovery&&storage===GameStorage){
   storage.mergeAwards(profile)
   tracker=Achievements.attach(g,historyLog,profile,()=>{
    awardDirty=true
@@ -105,8 +115,6 @@ async function init(resume=false){
    storageOK=false
    $('#mode').textContent='Storage unavailable • session only'
   }
- }else{
-  $('#cup').hidden=$('#session').hidden=true
  }
  ;({rules,types,units,enemies,towers,heroes,spells,skillPaths}=GameConfig.forGame(g))
  breakSeconds=rules.breakSeconds
@@ -234,7 +242,8 @@ function site(j,source){
 }
 function show(title,html,withSettings=false){
  resultView=null
- $('#modal').innerHTML='<div class="row"><h2>'+title+'</h2><div class="tools">'+(withSettings?settingsButton():'')+button('close','✕','link')+'</div></div>'+html
+ $('#modal').innerHTML='<div class="row"><h2>'+title+'</h2><div class="tools">'+(withSettings&&discovery?settingsButton():'')+button('close','✕','link')+'</div></div>'+html
+ if(!discovery&&$('[data-action="copy-log"]'))$('[data-action="copy-log"]').onclick=e=>copyLog(e.currentTarget)
  if(!dialog.open)dialog.showModal()
 }
 $('#modal').addEventListener('click',e=>{
@@ -245,7 +254,7 @@ function pause(){
  paused=true
  log('paused')
  show('Paused','<p>Your defence is on hold.</p>'+button('close',betweenWaves(g)?'Resume countdown':'Resume wave','primary')+
-  (tracker?'<button class="secondary" data-go="session">Unlocked this run</button><button class="secondary" data-go="home">All achievements</button>':''),true)
+  (tracker?'<button class="secondary" data-go="session">Unlocked this run</button><button class="secondary" data-go="home">All achievements</button>':legacyLog()),true)
 }
 dialog.onclose=()=>{if(paused)log('resumed');paused=false}
 $('#pause').onclick=pause
@@ -265,7 +274,7 @@ $('#stats').onclick=()=>{
  const {played,wins,perfect}=Daily.totals(historyLog)
  show('Daily record','<p>'+played+' played · '+wins+' wins · '+perfect+' perfect</p>'+streakPanel(Daily.streaks(historyLog,dayNow()))+
   '<small>Win on consecutive UTC days to build your win streak. Keep every life to extend your perfect streak. Only the first daily result counts.</small>'+
-  (historyLog[g.day]?button('today','Daily result','primary'):''))
+  (historyLog[g.day]?button('today','Daily result','primary'):'')+legacyLog())
 }
 function skills(){
  const team=[g.hero,...Actions.equipped(g)]
@@ -295,7 +304,9 @@ function showBriefing(){
  const date=new Date(g.day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
  $('#biomeLabel').textContent=briefingLabel?briefingLabel(g):biome+' · '+date
  $('#battlefield').textContent=g.name
- const {story,line}=BattlefieldStories.describe(g)
+ const {story,line}=discovery?BattlefieldStories.describe(g):{line:'',story:id==='woodland'?
+  'The timber road winds through stands of pine and oak. In the clearings, sunlight catches the red flags of the keep.':
+  'Narrow causeways link the islands of the marsh. At high water, only the tops of the reeds mark the old paths between them.'}
  $('#biomeDescription').textContent=story
  $('#encounterLine').textContent=line
  $('#encounter').hidden=!g.encounterName
@@ -351,7 +362,9 @@ function results(r){
  const score='Daily Defence · '+dateText(r.day)+(r.practice?' (Practice)':'')+'\n'+blocks+'\n'+r.life+'/'+rules.lives+' lives · '+r.kills+' kills'
  show(r.life===rules.lives?'Perfect defence!':r.win?'Keep defended!':'Keep overrun', '<p>'+(r.practice?'Practice':'Daily result')+' · '+dateText(r.day)+'</p><h3>'+blocks+'</h3><p>'+r.stars.length+'/'+g.queues.length+' waves cleared · '+r.life+(r.life===1?' life':' lives')+' · '+r.kills+(r.kills===1?' kill':' kills')+'</p>'+
   (r.practice?'<small>Practice leaves both streaks unchanged.</small>':streakPanel(Daily.streaks(historyLog,r.day),true))+
-  medals.summary(r)+button('share','Share your result','primary')+button('practice','Play again in practice','secondary'),true)
+  medals.summary(r)+button('share','Share your result','primary')+
+  (discovery?'':button('copy','Copy result','secondary'))+button('practice','Play again in practice','secondary')+legacyLog(),true)
+ if(!discovery)$('[data-action="copy"]').onclick=e=>copyText(score+'\n\n'+Sharing.gameURL,e.currentTarget)
  resultView=r
  if(g.practice===r.practice||!g.squadReady)medals.read()
  const shareButton=$('[data-action="share"]')
