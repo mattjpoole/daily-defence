@@ -272,7 +272,8 @@ function heroSprite(id,time,attack){
   box(-pull-2,-1,4,4,'#c48353');c.restore()
  }
 }
-function drawHero(g,scale){
+const heroFacings=new WeakMap()
+function drawHero(g,scale,reduce){
  const base=g.pads[g.spot]
  const attack=g.fx?.findLast(f=>f.kind==='hero'&&dist(base,f.p)<1)
  const [x,y]=base
@@ -288,6 +289,12 @@ function drawHero(g,scale){
  oval(x+dx,y+dy+4,Math.round(9*scale),3,'#24233788')
  const face=attack?.face??g.heroFace??(x>200?-1:1)
  animatedSprite(x+dx,y+dy+4-10*scale,()=>{
+  if(updatedDefenders){
+   if(attack)heroFacings.set(g,{base,dir:DefenderArt.facing(attack.to[0]-x,attack.to[1]-y)})
+   const last=heroFacings.get(g)
+   DefenderArt.paint(c,g.hero,last?.base===base?last.dir:'down',reduce?0:Math.floor(g.time*4)&3,attack)
+   return
+  }
   c.scale(face,1)
   heroSprite(g.hero,g.time,attack)
  },scale)
@@ -424,7 +431,11 @@ function sprite(type,x,y,level=1){
  }else if(type==='volley'){
   volleyIcon()
  }else if(['knight','ranger','mage'].includes(type)){
-  c.translate(0,3);heroSprite(type,0)
+  c.translate(0,3)
+  if(updatedDefenders)DefenderArt.paint(c,type,'down',0)
+  else heroSprite(type,0)
+ }else if(type==='soldier'){
+  c.translate(0,8);drawInfantry({face:1},0,0)
  }else{
   let [a,b]=({goblin:['#618930','#a9dc4d'],wolf:['#954223','#ee8942'],guard:['#505269','#b0aebe'],wisp:['#7844b9','#d79aff'],ogre:['#972939','#eb5454']})[type]
   box(-6,1,13,8,ink);box(-5,2,11,5,a);box(-1,7,3,2,'#486031')
@@ -443,8 +454,16 @@ function sprite(type,x,y,level=1){
 }
 // Use the same full-detail source for the loadout, shop and battlefield.
 const spriteCache=new Map()
-function artwork(name,level=1){
- const key=name+':'+level
+let updatedEnemies=false
+let updatedDefenders=false
+let updatedTowers=false
+function useTowerArt(enabled){updatedTowers=!!enabled}
+function useDefenderArt(enabled){updatedDefenders=!!enabled}
+function useEnemyArt(enabled){updatedEnemies=!!enabled}
+function artwork(name,level=1,frame=0){
+ if(updatedTowers&&towers.includes(name))return TowerArt.draw(name,level,frame)
+ if(updatedEnemies&&EnemyArt.has(name))return EnemyArt.draw(name)
+ const key=name+':'+level+(updatedDefenders&&heroes.includes(name)?':new':'')
  if(!spriteCache.has(key)){
   const size=towers.includes(name)?38:heroes.includes(name)?34:28
   const el=canvas(size),old=c
@@ -512,7 +531,7 @@ function paintScene(trees,actors){
 }
 const terrainPainters=new Map()
 function registerTerrain(kind,paint){terrainPainters.set(kind,paint)}
-function woodland({w,h,scale,terrain,rand,road,distance,pads,flags,cx,cy}){
+function woodland({w,h,scale,terrain,rand,road,distance,pads,flags,cx,cy,largeKeep}){
  box(0,0,w,h,'#82bd4c')
  for(let j=0;j<1800;j++)oval(rand(w),rand(h),3+rand(10),2+rand(5),['#8bc451','#77b547','#85be49'][rand(3)])
  for(let j=0;j<4200;j++){
@@ -540,6 +559,7 @@ function woodland({w,h,scale,terrain,rand,road,distance,pads,flags,cx,cy}){
   }
   if(flags.some(([a,b])=>Math.abs(x-a)<22&&Math.abs(y-b+24)<20))continue
   if(Math.abs(x-cx)<30&&Math.abs(y-cy+20)<32)continue
+  if(largeKeep&&Math.abs(x-cx)<52&&y>cy-86&&y<cy+43)continue
   if((terrain.river&&Math.abs(x-river(y))<21)||d<22||pads.some(([a,b])=>Math.hypot(a-x,b-y)<22))continue
   if(y<34||y>h-29||x<31||x>w-29||j<115){
    if(distance(x,y-10)<26||pads.some(([a,b])=>Math.hypot(a-x,b-y+10)<23))continue
@@ -574,11 +594,14 @@ function woodland({w,h,scale,terrain,rand,road,distance,pads,flags,cx,cy}){
  }
  return forest
 }
-function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random}){
+function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random},paintKeep){
  // One terrain pixel is about the same size as a tower pixel on desktop.
  const scale=1.35,w=Math.round(width*scale),h=Math.round(height*scale)
  const grid=p=>p.map(n=>Math.round(n*scale))
  const roads=routes.map(route=>route.map(grid)),pads=sites.map(grid)
+ // Let each biome paint its own road surface beneath the gate. This last
+ // stretch belongs to the scenery only, beyond the combat endpoint.
+ if(paintKeep)roads[0].push(grid(keep))
  const flags=entrances.map(entry=>grid(entry.flag))
  const el=canvas(w,h);c=el.getContext('2d')
  const rand=n=>Math.floor(random()*n)
@@ -602,10 +625,16 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
  }
  const [cx,cy]=grid(keep)
  const paint=terrainPainters.get(terrain.kind)??woodland
- el.trees=paint({w,h,scale,grid,terrain,rand,box,oval,road,distance,pads,flags,cx,cy})??[]
+ el.trees=paint({w,h,scale,grid,terrain,rand,box,oval,road,distance,pads,flags,cx,cy,largeKeep:!!paintKeep})??[]
  for(const [x,y] of flags)flag(x,y-31,red)
- oval(cx,cy+8,22,8,'#567537')
- c.save();c.translate(cx,cy);turret(0,-4,'keep');flag(-2,-39,blue);turret(-8,5,'keep');turret(7,5,'keep');oval(0,1,5,6,ink);box(-5,0,11,7,ink);c.restore()
+ if(!paintKeep)oval(cx,cy+8,22,8,'#567537')
+ c.save();c.translate(cx,cy)
+ if(paintKeep)paintKeep(c)
+ else{
+  turret(0,-4,'keep');flag(-2,-39,blue);turret(-8,5,'keep');turret(7,5,'keep')
+  oval(0,1,5,6,ink);box(-5,0,11,7,ink)
+ }
+ c.restore()
  const pad=scenery(29,26,()=>{
   const x=14,y=12
   oval(x,y+2,14,11,'#506735');oval(x,y,13,11,'#645849');oval(x,y-1,12,10,'#fff1c0');oval(x,y,11,9,'#c3ae88');oval(x,y-1,10,8,'#978563')
@@ -616,8 +645,19 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
 }
 
 
-function drawSoldier(u,time,scale){
+function drawSoldier(u,g,j,scale,reduce){
+ const time=g.time
  const [x,y]=u.p
+ if(updatedDefenders){
+  const target=u.target==null?null:g.mobs.find(m=>m.key===u.target)
+  const [tx,ty]=target?.p??g.pads[j]
+  const dir=DefenderArt.facing(tx-x,ty-y)
+  const frame=reduce?0:Math.floor(time*(u.moving?12:4))&3
+  const attack=u.hold&&u.cool>.36?{duration:.29,left:u.cool-.36,aim:u.angle,face:u.face}:null
+  oval(x,y+2,Math.round(6*scale),2,'#41292066')
+  animatedSprite(x,y+2-6*scale,()=>DefenderArt.paint(c,'soldier',dir,frame,attack,u.moving),.6*scale)
+  return
+ }
  const stride=u.moving?Math.sin(time*24):0
  const swing=u.hold?Math.max(0,(u.cool-.36)/.29):0
  oval(x,y+2,Math.round(6*scale),2,'#41292066')
@@ -855,7 +895,8 @@ function drawAttack(f,mobs,scales){
  }else if(f.r)ring(f.p,f.r*(1-f.left),['#ff9056','#fff6c6','#d89aff'][f.type])
 }
 
-function createRenderer(map){
+function createRenderer(map,towerPreview){
+let towerFrame=0
 function ring(p,r,color){
  c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fillStyle=color+'33';c.fill();c.strokeStyle=color;c.stroke()
 }
@@ -879,7 +920,9 @@ function resizeMap(){
 }
 new ResizeObserver(resizeMap).observe(map)
 window.addEventListener('resize',resizeMap)
-function draw(g,terrain,selection,hover,aim){
+function draw(g,terrain,selection,hover,aim,paused=false){
+ if(updatedTowers&&!paused)towerFrame=Math.floor(performance.now()/170)&7
+ if(terrain.siege)g=terrain.siege.update(paused)
  if(worldWidth!==g.width||worldHeight!==g.height){
   worldWidth=g.width
   worldHeight=g.height
@@ -891,6 +934,7 @@ function draw(g,terrain,selection,hover,aim){
  c.setTransform(map.width/worldWidth,0,0,map.height/worldHeight,0,0)
  c.imageSmoothingEnabled=false
  c.drawImage(terrain,0,0,worldWidth,worldHeight)
+ terrain.siege?.paint(c,reducedMotion.matches,spriteScale.enemy)
  for(const f of g.fx??[])if(f.kind==='slam')drawFaults(f,terrain,reducedMotion.matches,g)
  const j=typeof selection==='number'?selection:hover
  if(aim&&spells.includes(selection))ring(aim,stats(g,selection).reach,'#ffed99')
@@ -905,22 +949,32 @@ function draw(g,terrain,selection,hover,aim){
   const t=g.buildings[i]
   if(t){
    oval(x,y,7,5,'#88765b')
-   blit(artwork(t.id,t.level),x,y+4-16*spriteScale.tower,spriteScale.tower)
-   drawTowerLevel(x,y,t.level)
-  }else if(i===g.spot)drawHero(g,spriteScale.hero)
+   const frame=reducedMotion.matches?0:(towerFrame+i*3)&7
+   const sprite=towerPreview?.draw(t.id,t.level)??artwork(t.id,t.level,frame)
+   blit(sprite,x,y+4-16*spriteScale.tower,spriteScale.tower)
+   if(towerPreview?.markers??!updatedTowers)drawTowerLevel(x,y,t.level)
+  }else if(i===g.spot)drawHero(g,spriteScale.hero,reducedMotion.matches)
  }}))
  for(const m of g.mobs)actors.push({depth:m.p[1],paint(){
   const [x,y]=m.p
-  const s=spriteScale.enemy*(m.id==='ogre'?1.3/.75:1),cy=y-4+Math.sin(m.progress*.52)
-  oval(x,y+2,Math.round(9*s),3,'#36292369')
-  blit(artwork(m.id),x,cy,s)
+  const approach=m.approach??0
+  const s=spriteScale.enemy*(m.id==='ogre'?1.3/.75*(1-.25*approach**2):1)
+  const feet=y+3-7*approach**4
+  const cy=updatedEnemies?feet-12*s:y-4+Math.sin(m.progress*.52)
+  oval(x,feet-1,Math.round(9*s),3,'#36292369')
+  if(updatedEnemies){
+   const frame=reducedMotion.matches?0:enemyFrame(m,g.time)
+   const facing=m.eta<.19?'up':EnemyArt.facing(g.route,m.progress)
+   blit(EnemyArt.draw(m.id,frame,facing,m.flash>0),x,cy,s)
+  }else blit(artwork(m.id),x,cy,s)
   const w=15*s
-  box(x-w/2,cy-w,w,3*s,ink)
-  box(x-w/2+s,cy-w+s,Math.ceil(13*m.hp/m.max)*s,s,m.flash>0?'white':red)
+  const top=cy-w-(updatedEnemies?s:0)
+  box(x-w/2,top,w,3*s,ink)
+  box(x-w/2+s,top+s,Math.ceil(13*m.hp/m.max)*s,s,m.flash>0?'white':red)
  }})
  g.buildings.forEach((tower,j)=>{
   for(const u of tower?.squad||[]){
-   if(dist(u.p,g.pads[j])>2)actors.push({depth:u.p[1],paint:()=>drawSoldier(u,g.time,spriteScale.hero)})
+   if(dist(u.p,g.pads[j])>2)actors.push({depth:u.p[1],paint:()=>drawSoldier(u,g,j,spriteScale.hero,reducedMotion.matches)})
   }
  })
  paintScene(terrain.trees,actors)
@@ -929,5 +983,9 @@ function draw(g,terrain,selection,hover,aim){
 
  return draw
 }
-return {createRenderer,landscape,registerTerrain,icon,gold,paintScene}
+function enemyFrame(m,time){
+ if(m.id==='wisp')return Math.floor(time*6+(m.key??0))&3
+ return Math.floor(m.progress/(m.id==='ogre'?4:3))&3
+}
+return {createRenderer,landscape,registerTerrain,icon,gold,paintScene,useEnemyArt,useDefenderArt,useTowerArt}
 })()

@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const {readFileSync,mkdtempSync,rmSync}=require('node:fs')
 const {build}=require('../scripts/version.cjs')
-const {applicationVersion}=require('./engine.cjs')
+const {Releases}=require('./engine.cjs')
 const saved=require('./saved-wave.json')
 const url=pathToFileURL(path.join(__dirname,'../index.html')).href
 
@@ -98,6 +98,7 @@ test('filesystem game',async t=>{
   await page.click('[data-go="copy-log"]')
   const copied=JSON.parse(await page.evaluate(()=>window.copied))
   assert.equal(copied.context.version,await page.textContent('#version'))
+  assert.deepEqual(copied.context.release,{application:'0.5.0',generator:1,ruleset:1})
   await page.evaluate(()=>{window.copied=null})
   const pending=page.waitForEvent('download')
   await page.getByRole('button',{name:'Download JSON'}).click()
@@ -347,7 +348,7 @@ test('filesystem game',async t=>{
   await t.test('footer fits both local and deployed versions at '+width+'px',async t=>{
    const {page}=await open(t,{},width)
    await prepareDefence(page)
-   assert.equal(await page.textContent('#version'),'v'+applicationVersion+' · Local build')
+   assert.equal(await page.textContent('#version'),'v'+Releases.applicationForDay(saved.day,true).version+' · Local build')
    await page.locator('#version').evaluate(el=>el.textContent=el.textContent.replace('Local build','v2026.12.24.184512 · abcdef0'))
    const boxes=await page.locator('footer span').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
    for(const [i,a] of boxes.entries()){
@@ -449,8 +450,8 @@ test('filesystem game',async t=>{
    const story=await page.textContent('#biomeDescription')
    const line=await page.textContent('#encounterLine')
    assert.ok(story.trim()&&!story.includes('{'))
-   assert.equal(!!line,day>=20815&&!!encounter)
-   assert.equal(await page.isVisible('#encounterLine'),day>=20815&&!!encounter)
+   assert.equal(!!line,!!encounter)
+   assert.equal(await page.isVisible('#encounterLine'),!!encounter)
    await page.click('#chooseSquad')
    await page.click('#backToBriefing')
    assert.equal(await page.textContent('#biomeDescription'),story)
@@ -487,19 +488,19 @@ test('filesystem game',async t=>{
   await page.route('https://daily.test/**',route=>{
    const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
    if(file==='favicon.ico')return route.fulfill({status:204})
+   if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.applications.at(-1).from=20815'})
    return route.fulfill({path:asset(file)})
   })
   await page.clock.setFixedTime(new Date('2026-12-27T23:59:59Z'))
   await page.goto('https://daily.test/')
   await page.waitForSelector('#chooseSquad')
   assert.equal(await page.textContent('#battlefield'),'Stillwater Causeway')
-  assert.match(await page.textContent('#version'),/^v0[.]3[.]0 /)
-  assert.match(await page.textContent('#biomeDescription'),/^Narrow causeways/)
-  assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),0)
-  assert.equal(await page.evaluate(()=>localStorage.getItem('ddAchievements')),null)
+  assert.match(await page.textContent('#version'),/^v0[.]4[.]1 /)
+  assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),3)
   await page.clock.setFixedTime(new Date('2026-12-28T00:00:00Z'))
   await page.locator('#battlefield').filter({hasText:'Howling Marsh'}).waitFor()
-  assert.equal((await page.textContent('#version')).split(' · ')[0],'v'+applicationVersion)
+  assert.equal((await page.textContent('#version')).split(' · ')[0],'v0.5.0')
   assert.equal(await page.textContent('#encounterTitle'),'The Flood Pack')
   assert.ok(await page.isVisible('#encounterLine'))
   assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),3)
@@ -511,6 +512,31 @@ test('filesystem game',async t=>{
   const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
   assert.deepEqual([g.day,g.generatorVersion,g.rulesetVersion],[20815,3,3])
   assert.deepEqual(g.medals.events.map(e=>e.id),['marshlands','flood'])
+  assert.deepEqual(errors,[])
+ })
+ await t.test('the production schedule activates Sound & Spectacle on 29 December UTC',async t=>{
+  const page=await browser.newPage({viewport:{width:375,height:667}})
+  t.after(()=>page.close())
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(10000)
+  await page.route('https://daily.test/**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   return route.fulfill({path:asset(file)})
+  })
+  await page.clock.setFixedTime(new Date('2026-12-28T23:59:59Z'))
+  await page.goto('https://daily.test/')
+  await page.waitForSelector('#chooseSquad')
+  assert.equal(await page.textContent('#battlefield'),'Howling Marsh')
+  assert.match(await page.textContent('#version'),/^v0[.]4[.]1 /)
+  await page.clock.setFixedTime(new Date('2026-12-29T00:00:00Z'))
+  await page.locator('#battlefield').filter({hasText:'Silverleaf Bend'}).waitFor()
+  assert.match(await page.textContent('#version'),/^v0[.]5[.]0 /)
+  await prepareDefence(page)
+  await page.click('#settings')
+  assert.equal(await page.inputValue('#musicVolume'),'30')
+  assert.equal(await page.inputValue('#combatVolume'),'40')
   assert.deepEqual(errors,[])
  })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
@@ -551,6 +577,7 @@ test('filesystem game',async t=>{
  await t.test('filesystem rollover loads only the new local ruleset at the v2 cutoff',async t=>{
   const {page,state}=await open(t)
   await prepareDefence(page)
+  await page.waitForLoadState('networkidle')
   const requests=[]
   page.on('request',r=>requests.push(r.url()))
   await page.clock.setFixedTime(new Date((saved.day+1)*86400000))
@@ -572,7 +599,7 @@ test('filesystem game',async t=>{
    requests.push(file+url.search)
    if(file==='favicon.ico')return route.fulfill({status:204})
    if(file==='js/releases.js'&&!deployed)return route.fulfill({contentType:'text/javascript',
-    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.splice(1)'})
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.splice(1);manifest.applications.at(-1).from='+(saved.day+1)})
    return route.fulfill({path:asset(file)})
   })
   await page.goto('https://daily.test/')
@@ -588,6 +615,7 @@ test('filesystem game',async t=>{
   if(scenario==='active'){
    await page.waitForFunction(()=>JSON.parse(localStorage.ddGame).time>1)
    assert.equal((await page.evaluate(()=>JSON.parse(localStorage.ddGame))).day,saved.day)
+   assert.match(await page.textContent('#version'),/^v0[.]4[.]1 /)
    assert.ok(!requests.some(file=>file.includes('?check=')))
   }else{
    await page.waitForSelector('#chooseSquad:visible')

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower upgrades · Daily Defence</title>
+<link rel="stylesheet" href="sounds.css">
+<style>
+main{max-width:890px;--tower-size:57px;--hero-size:48px;--enemy-size:32px}
+header{padding:14px 22px}
+h1{font-size:30px}
+button{padding:6px 12px;min-height:36px}
+section{padding:14px}
+#study{display:grid;grid-template-columns:100px repeat(3,minmax(0,1fr));align-items:center;gap:7px;text-align:center;margin:12px 0}
+#study strong{text-align:left}
+#study div{border-radius:10px;background:#293851;padding:6px}
+#study canvas,#study img{display:block;margin:auto;width:100%;height:auto;max-width:114px;max-height:none;image-rendering:pixelated}
+#study i,#study.original canvas{display:none}
+#study.original i{display:block}
+.row{flex-wrap:wrap}
+#board{margin:12px auto 0}
+#board.phone{max-width:365px;--enemy-size:23px;--tower-size:43px;--hero-size:35px}
+#map{width:100%;height:auto;display:block;border-radius:8px}
+a{color:var(--gold)}
+label{font-size:14px}
+#markers{accent-color:var(--gold);width:16px;height:16px}
+select{padding:7px;background:#26324a;color:white;border:1px solid #526586;border-radius:6px}
+@media(max-width:610px){
+ main{padding:6px;--enemy-size:23px;--tower-size:43px;--hero-size:35px}
+ #study{grid-template-columns:62px repeat(3,minmax(0,1fr));font-size:13px;gap:3px}
+ #study div{padding:3px}
+ #study b{font-size:10px;letter-spacing:1px}
+ .master{margin:0;display:flex;align-items:center;gap:6px}
+ #phone{display:none}
+ button{font-size:13px;padding:5px 7px}
+ section{padding:8px}
+}
+</style>
+<main>
+<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.5.0</b><h1>Tower upgrades</h1></header>
+<section class="transport">
+ <div class="pair"><button data-art="old" aria-pressed="false">Original</button><button data-art="new" aria-pressed="true">v0.5.0</button></div>
+ <button id="pause">Pause</button>
+ <label class="master"><input type="checkbox" id="markers"> Show level markers on map</label>
+</section>
+<div id="study"><span></span><b>LEVEL 1</b><b>LEVEL 2</b><b>LEVEL 3</b></div>
+<section>
+ <div class="row">
+  <div class="pair"><button data-day="20816" aria-pressed="true">Woodland</button><button data-day="20815" aria-pressed="false">Marshlands</button></div>
+  <select id="type" aria-label="Map towers"><option value="">All towers</option><option value="archer">Archer</option><option value="fort">Garrison</option><option value="spire">Arcane</option></select>
+  <select id="level" aria-label="Map levels"><option value="0">Mixed levels</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select>
+  <button id="phone" aria-pressed="false">Phone size</button>
+ </div>
+ <div id="board"><canvas id="map" aria-label="Towers at battlefield scale"></canvas></div>
+</section>
+<footer><a href="defenders.html">Defenders &amp; castle</a> · <a href="../index.html">Play Daily Defence</a></footer>
+</main>
+<script src="../js/releases.js"></script>
+<script>
+const Releases=createReleases({load:path=>new Promise((resolve,reject)=>{
+ const script=document.createElement('script')
+ script.src='../'+path
+ script.onload=resolve
+ script.onerror=reject
+ document.head.append(script)
+})})
+</script>
+<script src="../js/engine/maps.js"></script>
+<script src="../game.js"></script>
+<script src="../js/enemy-art.js"></script>
+<script src="../art.js"></script>
+<script src="../js/defender-art.js"></script>
+<script src="../js/castle-art.js"></script>
+<script src="../js/tower-art.js"></script>
+<script>
+const $=s=>document.querySelector(s)
+const ids=['archer','fort','spire'],cards=[]
+let game,terrain,day,frame=0,original=false
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+const preview={
+ markers:false,
+ draw(id,level){return original?null:TowerArt.draw(id,level,frame)}
+}
+const draw=GameArt.createRenderer($('#map'),preview)
+GameArt.useDefenderArt(true)
+GameArt.useEnemyArt(true)
+ids.forEach((id,i)=>{
+ const label=document.createElement('strong')
+ label.textContent=['Archer','Garrison','Arcane'][i]
+ $('#study').append(label)
+ for(let level=1;level<=3;level++){
+  const cell=document.createElement('div')
+  cell.innerHTML=GameArt.icon(id,level)+'<canvas width="38" height="38" aria-label="'+label.textContent+' level '+level+'"></canvas>'
+  $('#study').append(cell)
+  cards.push({id,level,ctx:cell.querySelector('canvas').getContext('2d')})
+ }
+})
+function paint(){
+ for(const {id,level,ctx} of cards){
+  ctx.clearRect(0,0,38,38)
+  ctx.drawImage(TowerArt.draw(id,level,frame),0,0)
+ }
+ if(game)draw(game,terrain,null,null,null)
+}
+function populate(){
+ if(!game)return
+ let n=0
+ game.buildings=game.pads.map((p,i)=>{
+  if(i===game.spot)return null
+  const id=$('#type').value||ids[n%3]
+  const level=+$('#level').value||1+(n+Math.floor(n/3))%3
+  n++
+  return {id,level}
+ })
+ paint()
+}
+async function battlefield(seed){
+ day=seed
+ await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:3})
+ if(day!==seed)return
+ game=Simulation.createGame(seed)
+ terrain=CastleArt.board(game)
+ populate()
+}
+for(const button of document.querySelectorAll('.pair button'))button.onclick=()=>{
+ for(const other of button.parentElement.children)other.setAttribute('aria-pressed',button===other)
+ if(button.dataset.day)battlefield(+button.dataset.day)
+ else{
+  original=button.dataset.art==='old'
+  $('#study').classList.toggle('original',original)
+  paint()
+ }
+}
+$('#type').onchange=$('#level').onchange=populate
+$('#markers').onchange=()=>{preview.markers=$('#markers').checked;paint()}
+$('#phone').onclick=()=>$('#phone').setAttribute('aria-pressed',$('#board').classList.toggle('phone'))
+$('#pause').textContent=paused?'Play':'Pause'
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
+new ResizeObserver(()=>requestAnimationFrame(paint)).observe($('#map'))
+setInterval(()=>{
+ if(!paused&&!original&&!document.hidden){frame=(frame+1)%8;paint()}
+},170)
+paint()
+battlefield(20816)
+</script>
+</html>

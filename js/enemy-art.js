@@ -1,0 +1,228 @@
+// Pixel stamps use a 28 × 28 grid. Keep the outline solid
+// at phone scale and leave the top two rows clear for the health bar.
+const EnemyArt=(()=>{
+ const ink='#201c32'
+ const common={x:ink,w:'#fff6d8',y:'#ffd04d',o:'#de8532',r:'#c73340',R:'#ff6650',
+  b:'#603239',l:'#a75a36',s:'#676580',t:'#b0b6cb',u:'#edf5ff'}
+ const colours={
+  goblin:{g:'#548130',G:'#95cb36',h:'#d2f568',d:'#305139',p:'#ed956b'},
+  wolf:{x:'#101114',d:'#292b30',a:'#505258',f:'#878b91',h:'#c2c6c9',c:'#f9fbfc'},
+  guard:{d:'#32364e',m:'#454966',v:'#ff7848',a:'#8a3847'},
+  wisp:{d:'#42207b',p:'#7936c9',P:'#be62ff',h:'#efabff',c:'#80ffff',i:'#397bd4'},
+  ogre:{d:'#702338',a:'#ae3037',f:'#e24a3b',h:'#ff8255',c:'#ffdb9c',m:'#39344b'}
+ }
+ const cache=new Map()
+ function facing(route,progress){
+  let direction='right'
+  for(let j=1;j<route.length;j++){
+   const dx=route[j][0]-route[j-1][0],dy=route[j][1]-route[j-1][1]
+   if(!dx&&!dy)continue
+   direction=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')
+   progress-=Math.hypot(dx,dy)
+   if(progress<0)break
+  }
+  return direction
+ }
+ function draw(id,frame=0,direction=id==='wolf'?'right':'down',hit=false){
+  const key=[id,frame,direction,+hit].join('/')
+  if(cache.has(key))return cache.get(key)
+  const el=document.createElement('canvas')
+  el.width=el.height=28
+  const c=el.getContext('2d'),palette={...common,...colours[id]}
+  const sideView=direction==='left'||direction==='right',back=direction==='up'
+  if(direction==='left'){c.translate(28,0);c.scale(-1,1)}
+  function stamp(x,y,rows){
+   rows.split('/').forEach((line,j)=>{
+    for(let i=0;i<line.length;i++){
+     const colour=palette[line[i]]
+     if(colour){c.fillStyle=colour;c.fillRect(x+i,y+j,1,1)}
+    }
+   })
+  }
+  const step=[-1,0,1,0][frame],lift=frame%2
+  function boots(w){
+   for(const side of [-1,1]){
+    const x=12+side*(sideView?2*step+1:w)
+    const rise=sideView?(frame===(side===1?1:3)?1:0):1+side*step
+    const swing=!sideView&&frame===3?side:0
+    stamp(x+swing,21-rise,'xxxx/xlbx/xbbxx/xbbbx/xxxxx')
+   }
+  }
+  if(id==='goblin'){
+   boots(3)
+   if(sideView){
+    stamp(1,14-lift+step,'.....xxxxxxx/..xxxRRRRrrx/xxRrrrrxxxxx/.xrrxxx/..xx')
+    stamp(9,13-lift,'..xxxxxxxx/..xRRRrrrx/.xrrllbbxx/xgGgxlbbgx/xGGdxlbxgx/xggdxooyxx/.xxxbblbx/..xllbbbx/..xxxxxxx')
+    stamp(18,13+step-lift,'.....xx/....xux/...xutx/..xutx/.xttx/xgxyox/xggox/.xxx')
+    stamp(4,4-lift,[
+     '.......xxxxxxxx','.....xxhhGGGGGgx','....xhhGGGGGGGGgx',
+     'xxx.xhGGGGGGGGGGx','xGGxxGGGGGGggGGGx','.xphGGGGGGggxxxxx',
+     '..xppggGGGgxyyyx','...xggggGggxyyxxx','....xxgdGGGddGhhGx',
+     '......xddgggggGGgx','.......xgGGGwwxxx','........xggggggx','.........xxxxxx'
+    ].join('/'))
+   }else if(back){
+    stamp(2,12+step-lift,'xx/xux/xutx/.xutx/..xttx/..xoyxx/...xogx/....xxx')
+    stamp(6,13-lift,'..xxxxxxxxxx/.xrrRRRRRRrrx/xgGlbRRrrblGgx/xGGbxrrrxlbGGx/xggxbrrxllbxgx/.xxxrrxbblbxx/..xrrxbboobx/.xrrxllbbbbx/..xxxxxxxxxx')
+    stamp(3,4-lift,[
+     '.......xxxxxxx','.....xxhhGGGGGxx','....xhhGGGGGGGGgx',
+     'xx..xhGGGGGGGGGGgx..xx','xGxxxGGGGGGGGGGGGxxxGx',
+     '.xhGGGGGGGGGGGGGGGGhx','.xgggGGGGGGGGGGGggggx',
+     '..xggggGGGGGGGGggggx','...xxdggggggggggdxx','.....xddggggggddx',
+     '......xddddddddx','.......xxxxxxxx'
+    ].join('/'))
+   }else{
+    // Loose red scarf, leather jerkin and a chipped knife.
+    stamp(2,15-lift+step,'.....xxxxx/..xxxRRrrx/xxRrrrxxxx/.xrrxx/..xx')
+    stamp(6,13-lift,'...xxxxxxxx/..xrrRRRRrrx/.xgxxxxrrxxx/xhGgxllxbxGgx/xGGdxbllyxdgx/.xdxxbbxbbxx/..xxxooyyox/...xlllbbbxx/...xxxxxxxx')
+    stamp(17,16-lift+step,'xxxx/xGGxx/xgggx/.xxxx')
+    stamp(20,12-lift+step,'....xx/...xux/..xutx/.xutx/xttx/.xxox/xyox/.xbx/..x')
+    stamp(3,4-lift,[
+     '.......xxxxxxx','.....xxhhGGGGGxx','....xhhGGGGGGGGgx',
+     'xx..xhGGGGGGGGGGgx..xx','xGxxxGGGGGGGGGGGGxxxGx',
+     '.xhpGGGggGGGGGggGGphx','.xgpggxxxxGGGxxxxgpgx',
+     '..xggdxyyyxxxyyyxdgx','...xxdxyyxxGxxyyxxx',
+     '.....xgddgGhGGddx','.....xgGwxgggxwGx','......xggwxxxwgx','.......xxxxxxxx'
+    ].join('/'))
+   }
+  }
+  if(id==='wolf'&&sideView){
+   // Opposing paws stretch apart on the gallop, then tuck below the chest.
+   const reach=[1,3,0,-2][frame]
+   for(const side of [-1,1]){
+    const base=side<0?8:17
+    for(const near of [false,true]){
+     const stride=side*reach*(near?1:-1)
+     for(let k=0;k<5;k++){
+      const x=base-2+Math.round(stride*k/4)
+      stamp(x,17-lift+k,near?'xafx':'xadx')
+     }
+     const rise=frame===(near?3:1)?2:0
+     stamp(base-2+stride,21-lift-rise,near?'xacx/.xcxx/.xccx/.xxxx':'xadx/.xdxx/.xxxx')
+    }
+   }
+   stamp(0,13+step,'.....xxxxx/....xaafax/...xaafax/..xdfafx/.xdffax/.xffax/xhfax/xfax/xxx')
+   stamp(4,9-lift,[
+    '.........xxxxxx','....xxxxxddaffax','..xxaadddddddafx',
+    '.xffaaadddddaafhx','xfffaaaddddaafffx','xfaafaaadaaffffhx',
+    'xaafffaaaaaffhhcx','xaaffffffffffhhcx','xdaaffhhhhhcccchx',
+    'xdaaaxxxxxxhchhx','.xafx......xhfx','..xx........xx'
+   ].join('/'))
+   stamp(12,4-lift,[
+    '...xx....xx','...xax..xax','..xxdfxxfax','..xafaaaadx',
+    '.xxfafhaffax','xafffaafhhax','.xafhfaxxxxx',
+    'xxffhaaxccxxxx','xafhhfffxxffhhxx','xfhhchhfffhccxxx',
+    '.xhccchhhcccccx','xxhccccxxxxxxx','xhhchhccxcxcx',
+    '.xhhchhccxxx','..xhchhxx','...xhcx','....xx'
+   ].join('/'))
+  }
+  if(id==='wolf'&&!sideView){
+   for(const side of [-1,1]){
+    const stride=[-1,-2,1,2][frame]
+    stamp(12+side*4,17+side*stride,'xxxx/xfax/xfax/xhfx/xcchx/xcccx/xxxxx')
+   }
+   if(back){
+    stamp(6,4-lift,[
+     '..xx........xx','..xax......xax','..xafxxxxxxfax',
+     '.xxafffaaaaffxx','xhhffaadddaaffhx','.xhhfaadddaafhx','xhhcchfaaafhchhx',
+     '.xhhhfaaaafhhhx','..xhfaaaaaafhx','..xffaadddaffx',
+     '..xhfaddddafhx','..xffaadddaffx','..xaffaaaaffax','..xaafffffaaax',
+     '..xdafhhhhfadx','...xxxffffffxx','.....xxxxxx'
+    ].join('/'))
+    stamp(11+step,17-lift,'xxxxxx/xdaafx/xdaafx/.xafhx/.xfhx/.xfcx/..xx')
+   }else{
+    stamp(6,10-lift,'..xxxxxxxxxxxx/.xfffaaddaffffx/xhfffaaddaafffhx/xaafhhhhhhhhfaax/xafhhcccccchhfax/xafhhcccccchhfax/.xffhhcccchhffx/.xaffhcccchffax/..xxfhcchhffxx/...xxfhchhfxx/.....xxhhxx/.......xx')
+    stamp(5,4-lift,[
+     '..xx..........xx','..xax........xax','..xfax.xxxx.xafx','..xafxxffffxxfax',
+     '.xxaaffaaaaffaaxx','xfffhhfaaddafhhffx','.xfaaxxfaafxxaafx',
+     'xxhaxccxxxxccxahxx','xfhhfxxfhhfxxfhhfx','.xhchhhfcchfhhchx',
+     'xxhchhcxxxxchhchxx','.xhhcccxxxxccchhx','..xhcccchhcccchx',
+     '...xxhcxxxxchxx','.....xxccccxx','.......xxxx'
+    ].join('/'))
+   }
+  }
+  if(id==='guard'){
+   boots(3)
+   if(sideView){
+    stamp(8,13-lift,'..xxxxxxxxxx/.xuuttttsttsx/xuttstsssssmx/xstmstststmmx/.xxmmstttstx/..xssmmsmmmx/..xooyyyooox/..xmtmssmmdx/..xxxxxxxxxx')
+    stamp(19,7+step-lift,'...x/..xux/..xutx/..xutx/..xutx/..xutx/..xutx/..xutx/..xstx/.xyyyox/..xbxx/.xssx/..xx')
+    stamp(4,2-lift,'...xxxxxxxx/.xxRRRRRRrrx/xRRrrxxxrrax/xrxxx...xrax/xx.......xx')
+    stamp(7,6-lift,[
+     '....xxxxxxx','..xxuttuuttxx','.xuuttttttutsx','xuttsssssttstx',
+     'xtssmmsmsstssx','xoooooyyyyooyyyx','xsmmstttmxxxxxx',
+     'xmmmststmxxvvx','xdddmsstmxxxxx','.xxdmmsmstsx','...xxdmmstsx','.....xxxxxx'
+    ].join('/'))
+    stamp(9+step,14-lift,'...xxxxxx/.xxoyyyyox/xoyaaraaaox/xyaryyyaaox/xyaaryaarox/xoaryyyaoox/.xoaryyaox/..xoaayox/...xooyx/....xxx')
+   }else if(back){
+    stamp(6,13-lift,'.xxxxxxxxxxxxxx/xuttttttttttttsx/xstsmrrrrramstsx/xmsxRRrrrraaxsmx/.xxRrrrrrraaaxx/..xrrrarrraax/..xrrarraraax/.xrrarrrraaaax/.xraarraaaraax/..xxxxxxxxxxx')
+    stamp(2,6-step-lift,'..x/.xux/.xutx/.xutx/.xutx/.xutx/.xutx/.xutx/.xstx/xyyyyox/.xxoxx/..xbx/.xstx/.xssx/..xx')
+    stamp(19,14+step-lift,'..xxxx/.xoyyox/xoyssox/xostsox/xosmmox/xosmmox/.xomox/.xoox/..xx')
+    stamp(6,5-lift,'.....xxxxxx/...xxttuuttxx/..xttuuttuttsx/.xuttuuttuttssx/xuttsssttsssttsx/xtsssssttsssstsx/xooooooyyoooooox/xmsmmmmssmmmmmsx/xmdssssmmssssdmx/.xmmmmmmmmmmmmx/..xxxxxxxxxxxx')
+    stamp(10,2-lift,'..xxxx/.xRRRRx/xRRRRrrx/xRrrrrrx/.xrrrax/.xraaax/..xaax/...xx')
+   }else{
+    stamp(7,13-lift,'..xxxxxxxxxxx/.xuttsttttsstx/xuttsttustsssx/xstsdstsmtmdsx/.xxmdmtstdmxx/..xssmmsmmmx/..xooyyyooox/..xmtmssmmdx/..xxxxxxxxxx')
+    stamp(20,6+step-lift,'...x/..xux/..xutx/..xutx/..xutx/..xutx/..xutx/..xutx/..xutx/x.xstx/xyyyyox/.xxoxx/..xbx/.xstx/.xssx/..xx')
+    stamp(7,2-lift,'..xxxxxxx/.xRRRRrrrx/xRrrxxrrax/xrxx..xrax/xx.....xx')
+    stamp(7,6-lift,[
+     '....xxxxxxx','..xxuttuttxx','.xuutttutttsx','xuttsssyssttmx',
+     'xttssmmymmmmsx','xoooyyyyyyyyoox','xmsxxxxxxxxxxsx',
+     'xmsxxvvvxvvvxsx','xdsxxxxxxxxxxmx','.xmtststststmx','..xmmsmsmsmmx','...xxxxxxxxx'
+    ].join('/'))
+    stamp(3,14+step-lift,'..xxxxxx/xxoyyyyox/xoyaaaraox/xyaaryaaox/xyaryyyaox/xoaryyyaox/.xoaryyox/.xoaayoox/..xoyoox/...xox/....x')
+   }
+  }
+  if(id==='wisp'){
+   const bob=[0,-1,0,1][frame]
+   stamp(11+step*2,2,'..x/.xPx/.xPx/xPhPx/xPhpPx/xhPpx')
+   stamp(4,6+bob,[
+    '.......xpPhPpx...x','..x...xpPhhcpPx.xPx','..xPxxpPhhhhpPx.xPx',
+    '..xpPpPhhwwhhPxxPpx','...xPPhwwwwhhhPPpx','.xxxphwwhhhwhhPpx',
+    'xpPPhhhpdddddhhPpx','.xpPhhpddxxxddhPpx','..xppdxxccxxccxPpx',
+    '..xpPdxxwcxxwcxPpx','.xPphhdxxxxxxdhpx','.xppPhhdddddhhPpx',
+    'xpxxpPPhhhhhPPpx','....xppPPPPppdx','.....xdppppddx','......xxddxx'
+   ].join('/'))
+   stamp(10-step,21+bob,'...xppdx/..xPpxx/.xpx/..x')
+   stamp(3,9+step*3,'P/hP/P')
+   stamp(24,15-step*3,'P/Ph/P')
+   if(back){
+    stamp(8,11+bob,'PhhwwwwhhhPP/PhhwwwwwhhhP/hhwwwccwwhhP/hhwwccccwhhP/PhhwwccwwhhP/PPhhwwwwhhPp/ppPPhhhhPPpd/pdpPPPPppdd')
+   }else if(sideView){
+    stamp(8,11+bob,'hhwwwPhhhPP/hhwwhhhpdddx/hhhhphpdxxxx/PPhhhpdxxccx/PPhhhpdxxwcx/phhhppddxxxx/pPPhhhppdddx')
+   }
+  }
+  if(id==='ogre'){
+   boots(4)
+   if(sideView){
+    stamp(5,10-lift,'....xxxxxxxxxxxx/...xhhfffffaaffax/..xhhffaaaaaafffax/.xhfaaaammmxffaafx/.xfaaammsstmxaadax/xhffamxttssmxssstx/xfffaxmmmmsmmxmmmx/xaadaxfffffafxaaax/xxxxxxbbbbbyyxaffx/xtsssxbbbooyyxxxx/xsmmmxddaaaddx/xxxxxxdddddddx/xfffaxxxxxxxxx/xaaax/.xxx')
+    stamp(6,3-lift,[
+     '........xxxx..xx','xx....xxhfffx.xcx','xcxxxxhhhhhfaxcwx',
+     'xwcxxhhfffffaacx','.xcwwxxaaaaffaxx','..xcccxfaaxxxxxx',
+     '...xxxaaaxxyyyxx','...xaaffaaxyyxhhx','...xdaafffaaffffax',
+     '....xdafaxxxxxxcx','....xdfacxbbbbcwx','.....xaffwxxxxwfx',
+     '......xafcwwwwffx','.......xxxxxxxxx'
+    ].join('/'))
+    stamp(4+step,11-lift,'..xx..xx/.xutxxutx/xxssoossxx/xyommmssox/xommttmmox/.xxxxxxxx')
+   }else if(back){
+    stamp(3,11-lift,'...xxxxxxxxxxxxxxxxx/..xhhhffffaaaffffhhxx/.xafffaaxxfffaafffffax/xafffxaassxxaffffxaffax/xfffaxffammsxffaaxaffax/xaadaxaaaffmmxaffxaadax/xxxxxxffffffssxxaxxxxxx/xtsssxaaaaafffssaxssstx/xsmmmxooobbooooooxmmmsx/xxxxxxbbbxssxbbbbxxxxxx/xfffaxddaxssxadddxafffx/xaaaxxdadxxxxdadaxxaadx/.xxx..xxx....xxxx..xxx')
+    stamp(4,3-lift,'xx......xxxx......xx/xcx..xxxfffaxxx..xcx/xwxxxhhhhhffffxxxwwx/xcwwxhhffffafffxwwcx/.xccxhaafffffaaxccx/..xxffaffffffaafxx/...xfaaaffffaaaax/...xafaaaaaaaafax/...xdaaaffffaaadx/....xdaaaaaaaadx/.....xxddddddxx/.......xxxxxx')
+    stamp(16,12-step,'..xx..xx/.xutxxutx/xxssoossxx/xyommmssox/xommttmmox/.xxxxxxxx')
+   }else{
+    stamp(3,11-lift,'...xxxxxxxxxxxxxxxxx/..xhhhffffaaaffffhhxx/.xhfffaxxxffxxxfafffax/xhfffaxttsxaxfffxafffax/xfffaxssmxaaaxfffxaffax/xaadaxmmxahfffxffxaadax/xxxxxxmxaahhfffxaxxxxxx/xtsssxaaafffffaaaxssstx/xsmmmxoooyyyyyoooxmmmsx/xxxxxxbbbxyyyxbbbx/xfffaxaaaxxxxxaaaxafffx/xaaaxxdddxx.xxdddxaaadx/.xxx..xxxx...xxxx..xxx')
+    stamp(4,3-lift,[
+     'xx......xxxx.....xx','xcx..xxxfffaxxx.xcx','xwxxxhhhhhffffxxxwx',
+     'xcwwxhhfffafffxwwcx','.xccxaaafffaaaxccx','..xxfxxxaffaxxxfxx',
+     '...xaxyxxxxxyyxaax','...xaxyyxhhxyyxaax','...xfaaafffaaaaafx',
+     '...xhwaxxxxxxxawhx','...xfwcxxbbxxcwffx','....xaccxxxxccfax','.....xaaffffffax','......xxxxxxxxx'
+    ].join('/'))
+    stamp(2,12+step,'..xx..xx/.xutxxutx/xxssoossxx/xyommmssox/xommttmmox/.xxxxxxxx')
+   }
+  }
+  if(hit){
+   c.globalCompositeOperation='source-atop'
+   c.fillStyle='#fff3d973'
+   c.fillRect(0,0,28,28)
+  }
+  cache.set(key,el)
+  return el
+ }
+ return {draw,facing,has:id=>Object.hasOwn(colours,id)}
+})()

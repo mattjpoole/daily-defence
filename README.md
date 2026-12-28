@@ -24,8 +24,6 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Achievements & Discovery · v0.4.0
 
-The hosted game switches at 00:00 UTC on 28 December 2026 (day 20815). Until then it retains v0.3.0 and Stillwater Causeway. New challenges from that reset use v0.4.0, starting with Howling Marsh. A battle already underway keeps its original version. Opening the local files directly previews the new interface, including on older challenges.
-
 Open the header trophy to see the [46 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
 
 Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Practice runs can earn tactical and practice medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
@@ -36,7 +34,9 @@ Use **Share your result → Copy text** to copy the full message or **Copy link*
 
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, currently `0.4.1`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application schedule in `js/releases.js` starts at v0.4.1. Hosted games select the latest release whose first UTC day has arrived. Its version and features stay together until the next challenge opens. An active battle continues across midnight. The footer and gameplay log include the build identifier.
+
+Opening the files directly previews the last application entry even on historical seeds. From v0.5.0, copied and downloaded gameplay logs include the application, generator and ruleset versions in `context.release`. Keep each entry’s full set of enabled features when adding a new version.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
@@ -45,6 +45,54 @@ The browser requests the selected pair in parallel and reuses loaded scripts for
 Open [playtest.html](playtest.html) from disk or select **Choose seed** in the local briefing or below the game. Enter a seed or pick its UTC date, then choose the generator and ruleset. The picker defaults to generator v3 and ruleset v3. Each combination has a separate unranked checkpoint. Reloading the URL keeps the same challenge across midnight. For example, `index.html?seed=20812&generator=1&playtest=2` opens 25 December 2026 using generator v1 and ruleset v2. Hosted games ignore these options.
 
 [playtest-v2.html](playtest-v2.html) remains a shortcut for today's v1 map with ruleset v2 and its existing `ddPlaytestV2` checkpoint. Open `index.html` normally to return to daily play.
+
+## Sound & Spectacle · v0.5.0
+
+Sound & Spectacle activates on 29 December 2026 at 00:00 UTC (day 20816) with Silverleaf Bend. This update keeps generator v3, ruleset v3 and the existing daily and practice saves.
+
+### Enemy sprites
+
+Open [the sprite comparison](dev/enemies.html) from disk for animated close-ups and a moving column on both battlefields. Select Right, Front, Left or Back for the close-ups. On the map, enemies turn automatically at corners. Switch between Original and Updated, pause the column, preview hits or check the phone layout. The comparison uses fixed spacing to show all five enemies together. In combat, footfalls follow distance travelled and the Wisp floats with the game clock. Reduced motion keeps the poses still.
+
+### Defenders and castle
+
+The Knight, Ranger, Mage and Garrison soldiers turn to face their targets. As enemies approach the castle, its banners turn red and warning beacons light up. Enemies that cost you lives pass under the portcullis and fade into the shadow of the gatehouse. The heart shows how many lives the breach costs. Reduced motion keeps the warning and damage cues still.
+
+Open [the defender playground](dev/defenders.html) to compare attack poses or [jump to the castle](dev/defenders.html#castle) to replay a breach from each direction. Woodland approaches from the left. The other directions use Marshlands maps.
+
+The castle and its approach are drawn on a copy of the route. The simulation and saved games use the original coordinates. Spell clicks near the road are mapped back to those coordinates. Run `node --test tests/defender-art.cjs` with Playwright available to check placement and combat rendering.
+
+### Tower upgrades
+
+The shop, upgrade cards and battlefield share the nine tower sprites. Select a tower to read its level. Flags and crystals animate unless reduced motion is enabled. The [tower playground](dev/towers.html) compares both sets of artwork on Woodland and Marshlands and can show the old level markers for comparison.
+
+### Adaptive music
+
+The first click starts loading the music. You can choose a squad, build towers and start combat while it downloads. On a slow connection the first wave may begin before you hear the score. Combat effects are synthesised separately.
+
+Woodland plays *Under the Rowan* and Marshlands plays *The Sunken Road*. The music joins the current stage of the battle when ready. Instruments enter as each wave starts, ease back between waves and return to the planning arrangement on the results screen. Music continues quietly during pauses, suspends in a hidden tab and keeps its tempo at 2× combat speed.
+
+Settings has independent Music and Sound effects sliders and mute switches. Music starts at 30% and stores its preferences in `ddMusic`. Muted music skips loading the samples on a fresh visit. The game and playgrounds share the scores and player in [js/music](js/music). Run `node --test tests/game-music.cjs` to check the built game with Chrome and Playwright.
+
+### Music playgrounds
+
+Open [The Sunken Road](dev/marshlands.html) for Marshlands. A 125-second tour in D minor and 4/4 opens with bassoon, flute and sustained strings. Wave 1 introduces plucked double bass, Wave 2 adds marching drums, and the later waves bring short bows, horn calls and a gong. Each stage lasts eight bars. Choose a wave to audition it indefinitely.
+
+Open [Under the Rowan](dev/woodland.html) from disk and press Play for a 76-second tour from planning to Wave 5. Click a stage to stay there, or use Between waves to let the rhythm recede. The seven parts share a 48-bar score in 6/8. You can solo, mute and adjust each part independently. Wave 5 adds the Finale part with horn calls, high violins and extra cello and drum strokes. Enable Combat to audition the music with attacks and spells. Switching combat to 2× leaves the score at its original tempo.
+
+The [instrument samples](dev/woodland-samples.md) are bundled for offline playback. Both playgrounds are separate from the game and excluded from the hosted build. Run `node --test tests/woodland-music.cjs` with Chrome and Playwright to check both scores and their shared controls.
+
+### Combat sound
+
+Open [index.html](index.html) from disk to play with sound. Tower attacks, hero attacks, spells and successful tower placements use the playground’s default Mix A settings. Menus have no sound effects. Settings → Sound effects starts at 40% and remembers mute and volume in `ddCombatSound`. Effects pause with combat and skip attacks already in a loaded save.
+
+Open [dev/sounds.html](dev/sounds.html) from disk. Keys 1–6 play the three tower attacks and three spells. Keys 7–9 play Knight, Ranger and Mage. Press 0 for tower placement. Choose a hero to hear alongside the towers during a simulated busy wave. Compare mixes A and B, switch between 1× and 2×, or press Space to stop. Copy and Reset affect one sound at a time. Variation controls random pitch, level and duration changes. Stereo controls the spread of attacks across the battlefield.
+
+Press 3 for Arcane or 9 for Mage to hear the in-game beam duration (360 ms at 1× or 180 ms at 2×). Hold H or the continuous beam button to sustain the selected beam. Decay adjusts the fade after release.
+
+Web Audio synthesises the effects locally. The loop uses staggered tower attacks and casts a selected spell every five simulated seconds for auditioning. It runs independently of combat and stores edits in `ddSoundPlayground1`. The hosted v0.4.1 game stays silent. Run `node --test tests/sounds.cjs` with the same Chrome and Playwright setup as the browser checks.
+
+## Battlefield generation and release history
 
 **Battlefield names · v0.4.0** use independent seeded choices in generator v3. On named days the weights are 60% geographical, 25% atmospheric and 15% encounter-inspired. Mixed days keep the first two weights in the ratio 60 to 25. Geographical titles match the biome and road. Atmospheric and encounter titles share a theme with the story opening. Repeats are allowed. See the [title catalogue](js/generators/names.js) and [story openings](js/stories.js).
 
@@ -89,7 +137,7 @@ The page loads classic scripts in dependency order so it still works over `file:
 | Local saves and results under `ddGame` and `ddResults` | `js/storage.js` |
 | Local gameplay diagnostic journal under `ddGameplayLog` | `js/diagnostics.js` |
 | Frame scheduling, pause handling and checkpoints | `js/controller.js` |
-| Canvas, sprites, icons and effects | `art.js` |
+| Canvas, sprites, icons and effects | `art.js`, `js/enemy-art.js`, `js/defender-art.js`, `js/castle-art.js`, `js/tower-art.js` |
 | Browser events, menus and sharing | `js/input.js`, `ui.js`, `js/sharing.js` |
 
 Use `Actions` for both browser input and simulated players. A command such as `Actions.upgradeTower(game, site)` checks the rules before modifying the game. A rejected command returns `{success:false, reason}` and leaves the game untouched. The caller handles messages, rendering and saving. The simulation runs without a browser, clock or storage.
@@ -126,6 +174,30 @@ Run `node --test game.test.cjs` from the repository root with a current Node.js 
 Use `node --test --experimental-test-coverage game.test.cjs` for per-file line and branch coverage. This report covers code executed in Node and excludes browser interactions.
 
 For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode. They also check 365 generated briefings at six viewport sizes from 320 × 568 to 768 × 768 for overflow and a fully visible squad button.
+
+### Release candidate checks
+
+With Chrome and Playwright available, run these commands separately from the repository root. The second command runs the network test on its own so the other browser tests do not compete for resources.
+
+```sh
+node --test --test-concurrency=2 game.test.cjs tests/browser.cjs tests/defender-art.cjs tests/enemy-art.cjs tests/tower-art.cjs tests/game-music.cjs tests/woodland-music.cjs tests/sounds.cjs
+node --test tests/music-loading.cjs
+```
+
+The [music loading test](tests/music-loading.cjs) serves a temporary production build on localhost. It activates the candidate only in the test response. Chrome simulates 1.6 Mbps download and 150 ms latency at a 375 × 812 viewport. Each biome gets a fresh browser context, then a second visit with the HTTP cache retained. The server uses gzip and a one-hour cache lifetime for music files.
+
+Times start at the first click. The test measures the first non-silent music layer, verifies that combat can start during a cold download and counts compressed score and sample bytes sent by the server. The warm check expects zero additional score or sample bytes. Actual results depend on the device, connection and hosting cache policy.
+
+#### Music loading results
+
+The isolated v0.5.0 candidate run measured these times from the first click. The automated player selected a squad, placed an Archer and started wave one while the music downloaded.
+
+| Biome | Cold music download | Wave started, cold | First music, cold | First music, cached |
+| --- | ---: | ---: | ---: | ---: |
+| Woodland | 3,755,950 bytes | 435 ms | 19.65 s | 163 ms |
+| Marshlands | 4,930,819 bytes | 275 ms | 25.42 s | 194 ms |
+
+Both repeat visits reused the cached score and samples. Marshlands loads the shared Woodland instruments plus a second sample bank. On this connection, players who start quickly may miss the planning music on a first visit. The test checks that play can continue and the correct score starts, without imposing a maximum acceptable wait for music.
 
 ### Checking upcoming maps
 

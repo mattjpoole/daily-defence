@@ -308,7 +308,7 @@ test('every game script is present and explicitly included in the Worker assets'
   assert.ok(scripts.includes('ui.js'))
   const {manifest,Releases}=require('./tests/engine.cjs')
   const lazy=new Set()
-  for(const [kind,entries] of Object.entries(manifest))for(const {version,dependencies=[],browserDependencies=[]} of entries){
+  for(const kind of ['generators','rulesets'])for(const {version,dependencies=[],browserDependencies=[]} of manifest[kind]){
     for(const path of [Releases[kind].file(version),...dependencies,...browserDependencies]){
       assert.ok(!scripts.includes(path),'Versioned scripts must load on demand')
       lazy.add(path)

@@ -1,0 +1,58 @@
+body{background:radial-gradient(ellipse at top,#213347,#0d1220 80%);min-height:100vh}
+header{padding:26px;background-position:center 46%}
+h1{font:700 clamp(32px,5vw,46px)/1.35 Georgia,serif;letter-spacing:-1px}
+button{padding:7px 12px}
+section:not(.transport){margin-top:14px}
+#play{min-width:96px}
+#bar{font:13px monospace}
+#beats,.desk,#stages,.layer,#spells{display:grid;gap:8px;align-items:center}
+#beats{grid-template-columns:repeat(6,7px);gap:4px;margin:0 6px}
+#beats i{background:#4b5870;width:7px;height:7px;border-radius:50%}
+#beats i:nth-child(3n+1){height:14px;border-radius:4px}
+#beats i.on{background:var(--gold);box-shadow:0 0 7px #ffda8a80}
+#stages{grid-template-columns:repeat(6,1fr);margin:14px 0 10px}
+#stages button{position:relative;overflow:hidden;min-height:46px}
+#stages button:after{content:"";position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:var(--progress,0%)}
+#rest{white-space:nowrap}
+label{font-size:14px;display:flex;align-items:center;gap:7px}
+.desk{grid-template-columns:1.5fr 1fr;gap:14px;align-items:stretch}
+#layers{margin:8px auto 14px}
+.layer{grid-template-columns:104px 1fr 42px 48px 54px;min-height:45px;font-size:14px;font-weight:600}
+.layer button,#reset{min-height:32px;padding:5px 8px;font-size:12px}
+.layer button[aria-pressed=true].mute{color:#ffacac;background:#4f2d3a;border-color:#bc6363}
+.strip{position:relative;min-width:0}
+.strip input{width:100%;display:block}
+.track{height:4px;border-radius:3px;background:#101827;margin-top:6px;overflow:hidden}
+.track div{background:linear-gradient(90deg,#3fbd9e,#9ff9d4);height:100%;transform-origin:left;transform:scaleX(0)}
+#battle{display:flex;flex-direction:column;gap:14px}
+#battle .master{margin:0}
+.master input{flex:1;min-width:0}
+.master output{min-width:4ch}
+select{border-radius:7px;padding:6px 12px;background:#293754;color:inherit;font:inherit}
+#spells{grid-template-columns:repeat(3,1fr)}
+#spells button{padding:6px}
+#battle b{color:var(--muted)}
+a{color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+@media(max-width:820px){
+ .desk{grid-template-columns:1fr;gap:0}
+ #stages{grid-template-columns:repeat(3,1fr)}
+ .layer{grid-template-columns:90px 1fr 40px 43px 48px;gap:5px}
+ .master{flex-basis:100%}
+}
+@media(max-width:460px){
+ .layer{grid-template-columns:78px 1fr 38px 42px;font-size:13px}
+ .layer output{display:none}
+ .layer button{padding:5px 2px}
+ #stages button{padding:6px}
+ #beats{display:none}
+ #bar{margin-left:auto}
+ h2{font-size:17px}
+ .row p{font-size:12px}
+}
+
+body.marsh{background:radial-gradient(ellipse at top,#244854,#0b1520 80%);--gold:#ffc697}
+.marsh header{background:linear-gradient(90deg,#102430 3%,#142838d9 37%,#1428380d 80%),url(../marshlands.png) center 54%/cover}
+.marsh #beats{grid-template-columns:repeat(8,7px)}
+.marsh #beats i{height:7px}
+.marsh #beats i:nth-child(2n+1){height:14px;border-radius:4px}

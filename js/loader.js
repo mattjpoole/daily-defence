@@ -1,13 +1,14 @@
 // Classic script tags also work when index.html is opened directly from disk.
-const Releases=createReleases({
- load:path=>new Promise((resolve,reject)=>{
+function loadGameScript(path){
+ return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.src=path
   script.onload=resolve
   script.onerror=()=>reject(new Error('Could not load '+path))
   document.head.append(script)
  })
-})
+}
+const Releases=createReleases({load:loadGameScript})
 
 // Recheck only when entering another UTC day. Offline tabs use their local schedule.
 async function releaseChanged(){
@@ -21,8 +22,7 @@ async function releaseChanged(){
    worker.onerror=e=>{e.preventDefault();clearTimeout(timeout);resolve(null)}
    worker.postMessage('check')
   })
-  return !!fresh&&(fresh.applicationVersion!==applicationVersion||
-   JSON.stringify(fresh.manifest)!==JSON.stringify(manifest))
+  return !!fresh&&JSON.stringify(fresh.manifest)!==JSON.stringify(manifest)
  }catch{return false}
  finally{worker?.terminate()}
 }

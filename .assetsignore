@@ -46,3 +46,17 @@
 !/js/sharing.js
 !/js/input.js
 !/js/controller.js
+!/js/sound-engine.js
+!/js/battle-sound.js
+!/js/enemy-art.js
+!/js/defender-art.js
+!/js/castle-art.js
+!/js/tower-art.js
+!/js/music/
+/js/music/*
+!/js/music/music-player.js
+!/js/music/soundtrack.js
+!/js/music/woodland-score.js
+!/js/music/marshlands-score.js
+!/js/music/woodland-samples.js
+!/js/music/marshlands-samples.js

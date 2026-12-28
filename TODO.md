@@ -24,18 +24,37 @@
 
 - [x] Add Download JSON alongside Copy gameplay log in Settings → Diagnostics. Save a timestamped file and verify that it contains the same report without changing the clipboard.
 
-## v0.5.0
+## v0.5.0 · Sound & Spectacle · 29 December 2026
 
-- [ ] Add an application version schedule alongside the generator and ruleset schedules. Use the active UTC release to select the displayed version and enable features together. Test midnight rollover without interrupting active battles.
-- [ ] Remove the temporary v0.4.0 release conditions, including the `discovery` flag, hard-coded v0.3.0 footer and legacy UI branches. Preserve local previews and compatibility with earlier saves.
+- [x] Add an application version schedule alongside the generator and ruleset schedules. Use the active UTC release to select the displayed version and enable features together. Test midnight rollover without interrupting active battles.
+- [x] Remove the temporary v0.4.0 release conditions, including the `discovery` flag, hard-coded v0.3.0 footer and legacy UI branches. Preserve local previews and compatibility with earlier saves.
+- [x] Add procedural combat audio for Archer, Garrison, Arcane, Meteor, Volley and Quake. Include persistent mute and volume controls and a [local sound playground](dev/sounds.html).
+- [x] Give each hero a distinct attack sound and play a soft cue on successful tower placement.
+- [x] Add adaptive Woodland and Marshlands soundtracks with separate music and sound effects controls in Settings.
+- [x] Give the five enemies distinct silhouettes and movement. Compare both biomes in the [sprite preview](dev/enemies.html).
+- [x] Add directional poses and attacks for the Knight, Ranger, Mage and Garrison soldiers. Check the Ranger’s front-facing bow in the [defender playground](dev/defenders.html).
+- [x] Give each tower three distinct silhouettes. Remove battlefield level markers and retain the level in the selected tower’s details. Compare all nine designs in the [tower playground](dev/towers.html).
+- [x] Fit the castle to all four approaches. Extend the road into the gatehouse shadow and show beacons, banners, portcullis entry and lost lives during a [siege](dev/defenders.html#castle).
+
+### Release checks
+
+- [x] Run the [release candidate checks](README.md#release-candidate-checks). All 201 gameplay, build, browser, artwork and audio tests passed, including a year of castle layouts and live breaches from four directions.
+- [x] Check the loss sequence in a manual playthrough, including the enemy and castle animations.
+- [x] Verify cold and cached music loading on both biomes at 1.6 Mbps with 150 ms latency. The separate network test passed. See [the measurements](README.md#music-loading-results).
+- [x] Schedule the application for 29 December 2026 at 00:00 UTC (day 20816). Test the switch from Howling Marsh to Silverleaf Bend with generator v3 and ruleset v3.
+- [ ] Review the release files, commit and push to `main` for the Cloudflare build.
+- [ ] Verify the deployed build identifier and check the hosted version, audio controls and battlefield after activation.
+
+## v0.6.0
+
+- [ ] Review difficulty progression across all five waves, especially **waves 2 and 3**. Wave 1 should reward sensible placement, wave 2 should encourage spending earned gold and wave 3 should put an unchanged opening at risk. Wave 4 should require a developed defence and wave 5 should test mastery.
+  - [ ] Use the [Howling Marsh loss test](dev/balance-2026-12-28.md) as a baseline. Compare unchanged openings, one upgrade and active play across both biomes. Test spawn spacing and enemy composition separately in waves 2 and 3, especially for The Flood Pack. Track lives lost by wave, wins and perfect defences.
+- [ ] Let each Garrison soldier engage the same enemy once, one soldier at a time, while the enemy remains in range. Keep the three-second hold per soldier for up to six seconds at levels 1–2 and nine seconds at level 3. Test the final ogre on Elderwood Crossing (seed 20815, generator v1) and compare wins and perfect defences against ruleset v2.
 
 ## Backlog
 
-- [ ] Add sound effects.
-- [ ] Add biome-specific music.
-- [ ] Improve enemy sprites.
 - [ ] Introduce aerial enemies.
-- [ ] Increase the detail of in-game pixel art.
+- [ ] Explore a smaller initial instrument download so music starts sooner on a slow first visit.
 - [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
 - [ ] Decide whether to improve the simulator, introduce a new biome or try a seeded battlefield condition. Keep these separate experiments so their effects can be measured.
 - [ ] For simulator work, compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Investigate the Ranger and Mage results before changing balance.

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defenders · Daily Defence</title>
+<link rel="stylesheet" href="sounds.css">
+<style>
+main{max-width:900px;--tower-size:57px;--hero-size:48px;--enemy-size:32px}
+header{padding:14px 22px}
+h1{font-size:30px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+article{background:#232f49;text-align:center;border-radius:10px;padding:10px 0}
+article i,article canvas{display:block;margin:auto;width:100%;max-width:192px;height:auto;image-rendering:pixelated}
+.grid canvas{margin-block:-8px}
+article i{max-width:102px}
+article strong{color:var(--gold)}
+article small{display:block}
+article img{max-height:none;width:100%}
+section{padding:12px}
+.row{flex-wrap:wrap;justify-content:space-between}
+button{min-height:36px;padding:6px 11px}
+#castles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#castles canvas{max-width:396px;margin-top:6px}
+#approach{margin:10px 0;flex-wrap:wrap}
+#siege{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#siege input{flex:1;min-width:100px;accent-color:var(--gold)}
+#siege button{min-width:80px}
+#assault,select{background:#26324a;color:white;border:1px solid #526586;padding:7px;border-radius:6px}
+#map{width:100%;height:auto;border-radius:8px;display:block;margin-top:12px}
+@media(max-width:620px){
+ main{padding:8px;--hero-size:35px;--tower-size:43px;--enemy-size:23px}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ button{font-size:13px;padding:4px}
+}
+</style>
+<main>
+<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.5.0</b><h1>Heroes &amp; Garrison</h1></header>
+<section class="transport">
+ <button id="pause" class="gold">Pause</button>
+ <div class="pair"><button data-dir="right" aria-pressed="false">Right</button><button data-dir="down" aria-pressed="true">Front</button><button data-dir="left" aria-pressed="false">Left</button><button data-dir="up" aria-pressed="false">Back</button></div>
+ <button id="attack" aria-pressed="false">Loop attacks</button>
+</section>
+<div class="grid"></div>
+<section id="castle">
+ <div class="row"><h2>Castle study</h2><div class="pair"><button data-day="20816" aria-pressed="true">Woodland</button><button data-day="20815" aria-pressed="false">Marshlands</button></div></div>
+ <div class="pair" id="approach" role="group" aria-label="Enemy approach">
+  <span>Approach from</span>
+  <button data-from="left" aria-pressed="true">Left →</button>
+  <button data-from="right" aria-pressed="false">Right ←</button>
+  <button data-from="above" aria-pressed="false">Above ↓</button>
+  <button data-from="below" aria-pressed="false">Below ↑</button>
+ </div>
+ <div id="siege">
+  <button class="gold" id="playSiege">Pause</button>
+  <button id="restart">Replay</button>
+  <select id="assault" aria-label="Siege preview"><option value="goblin">Goblin</option><option value="ogre">Ogre</option><option value="wolf,guard,goblin">Raiding party</option></select>
+  <input type="range" min="-2.5" max="2" value="-2.5" step=".01" aria-label="Siege timeline">
+ </div>
+ <div id="castles">
+  <article><strong>Current</strong><canvas width="166" height="144"></canvas></article>
+  <article><strong>Proposed</strong><canvas width="166" height="144"></canvas></article>
+ </div>
+ <div class="row"><div class="pair"><button data-keep="0" aria-pressed="false">Current castle</button><button data-keep="1" aria-pressed="true">Proposed castle</button></div>
+ <label>Map hero <select id="hero" aria-label="Hero on map"><option value="knight">Knight</option><option value="ranger">Ranger</option><option value="mage">Mage</option></select></label></div>
+ <canvas id="map" aria-label="Defenders on the battlefield"></canvas>
+</section>
+<footer><a href="towers.html">Tower upgrades</a> · <a href="enemies.html">Enemy sprites</a> · <a href="../index.html">Play Daily Defence</a></footer>
+</main>
+<script src="../js/releases.js"></script>
+<script>
+const Releases=createReleases({load:path=>new Promise((resolve,reject)=>{
+ const script=document.createElement('script')
+ script.src='../'+path
+ script.onload=resolve
+ script.onerror=reject
+ document.head.append(script)
+})})
+</script>
+<script src="../js/engine/maps.js"></script>
+<script src="../game.js"></script>
+<script src="../js/enemy-art.js"></script>
+<script src="../art.js"></script>
+<script src="../js/defender-art.js"></script>
+<script src="../js/castle-art.js"></script>
+<script src="castle.js"></script>
+<script>
+const $=s=>document.querySelector(s),draw=GameArt.createRenderer($('#map'))
+const ids=['knight','ranger','mage','soldier']
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,attacks=false,dir='down'
+let clock=0,last=0,game,terrain,day,keep=1
+const timeline=$('#siege input'),zooms=Array.from(document.querySelectorAll('#castles canvas'),el=>el.getContext('2d'))
+let siegeTime=-2.5,raiders=['goblin'],playing=!paused
+function play(on){
+ playing=on
+ $('#playSiege').textContent=on?'Pause':'Play'
+}
+play(playing)
+$('#playSiege').onclick=()=>play(!playing)
+$('#restart').onclick=()=>{siegeTime=+timeline.min;play(true)}
+$('#assault').onchange=()=>{
+ raiders=$('#assault').value.split(',')
+ timeline.max=raiders.length+1
+ siegeTime=+timeline.min
+}
+timeline.oninput=()=>{play(false);siegeTime=+timeline.value}
+const cards=ids.map(id=>{
+ const cell=document.createElement('article')
+ cell.innerHTML='<strong>'+id[0].toUpperCase()+id.slice(1)+'</strong><canvas width="64" height="64"></canvas><small>Original</small>'+GameArt.icon(id)
+ $('.grid').append(cell)
+ return cell.querySelector('canvas').getContext('2d')
+})
+GameArt.useDefenderArt(true)
+GameArt.useEnemyArt(true)
+const approaches={left:20815,right:20829,above:20856,below:20821}
+async function battlefield(seed){
+ day=seed
+ await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:3})
+ if(day!==seed)return
+ game=Simulation.createGame(seed)
+ const proposal=CastleArt.layout(Simulation.createGame(seed))
+ terrain=[siegePreview({...game,from:proposal.from},GameArt.landscape(game),false),
+  siegePreview(proposal,GameArt.landscape(proposal,CastleArt.castle),true)]
+ for(const button of document.querySelectorAll('[data-from]'))button.setAttribute('aria-pressed',button.dataset.from===proposal.from)
+ for(const button of document.querySelectorAll('[data-day]'))button.setAttribute('aria-pressed',+button.dataset.day===(game.biome==='woodland'?20816:20815))
+ timeline.min=proposal.from==='above'||proposal.from==='right'?-5:-2.5
+ siegeTime=+timeline.min
+ timeline.value=siegeTime
+ game.spot=2
+ game.buildings[1]={id:'fort',level:1,squad:[{},{}]}
+}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000)
+ if(!paused)clock+=dt
+ if(playing&&game){
+  siegeTime+=dt
+  if(siegeTime>+timeline.max)siegeTime=+timeline.min
+  timeline.value=siegeTime
+ }
+ last=now
+ const [dx,dy]=({down:[0,1],up:[0,-1],right:[1,0],left:[-1,0]})[dir]
+ const aim=Math.atan2(dy,Math.abs(dx)),face=dx||1
+ const age=clock%1.4
+ cards.forEach((ctx,i)=>{
+  const duration=i===3 ? .29:.46
+  const attack=attacks&&age<duration?{duration,left:duration-age,aim,face}:null
+  ctx.setTransform(1,0,0,1,32,33)
+  ctx.clearRect(-32,-33,64,64)
+  DefenderArt.paint(ctx,ids[i],dir,Math.floor(clock*(i===3?12:4))&3,attack,i===3&&!attack)
+ })
+ if(game){
+  game.time=clock
+  game.hero=$('#hero').value
+  const p=game.pads[2],to=[p[0]+dx*40,p[1]+dy*40]
+  game.fx=attacks&&age<.46?[{kind:'hero',p,to,type:ids.indexOf(game.hero),duration:.46,left:.46-age,aim,face}]:[]
+  game.mobs=game.buildings[1].squad.map((u,key)=>{
+   const [x,y]=GameMap.position(game.route,55+key*64)
+   Object.assign(u,{p:[x-14*dx,y-14*dy],target:key,hold:true,face,angle:aim,cool:attacks ? .65-age:0})
+   return {id:key?'guard':'goblin',key,p:[x,y],progress:55+key*64,hp:80,max:100}
+  })
+  const scenes=terrain.map((render,i)=>render(siegeTime,raiders,zooms[i]))
+  draw(game,scenes[keep],null,null,null)
+ }
+ requestAnimationFrame(frame)
+}
+$('#pause').textContent=paused?'Play':'Pause'
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Play':'Pause'}
+$('#attack').onclick=()=>{
+ attacks=!attacks
+ clock=paused ? .14:0
+ $('#attack').setAttribute('aria-pressed',attacks)
+}
+for(const button of document.querySelectorAll('.pair button'))button.onclick=()=>{
+ for(const other of button.parentElement.children)other.setAttribute('aria-pressed',other===button)
+ if(button.dataset.dir)dir=button.dataset.dir
+ else if(button.dataset.from)battlefield(button.dataset.from==='left'&&day===20816?20816:approaches[button.dataset.from])
+ else if(button.dataset.day)battlefield(+button.dataset.day)
+ else keep=+button.dataset.keep
+}
+battlefield(20816)
+requestAnimationFrame(frame)
+</script>
+</html>

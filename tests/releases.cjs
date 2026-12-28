@@ -1,6 +1,6 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const {engine,createReleases,applicationVersion}=require('./engine.cjs')
+const {engine,createReleases,Releases}=require('./engine.cjs')
 const saved=require('./saved-wave.json')
 const first={version:1,from:-Infinity}
 const schedule={
@@ -8,8 +8,32 @@ const schedule={
  rulesets:[first,{version:2,from:saved.day+1}]
 }
 
-test('the application has a semantic version independent of the build',()=>{
- assert.match(applicationVersion,/^\d+\.\d+\.\d+$/)
+test('application releases switch features and version together and preview undated builds only on request',()=>{
+ const day=20816
+ const applications=[{version:'0.4.1',from:-Infinity},{version:'0.5.0',from:day,releaseDetails:true},
+  {version:'0.6.0',from:null}]
+ const {applicationForDay}=createReleases({},{...schedule,applications})
+ assert.equal(applicationForDay(day-1),applications[0])
+ assert.equal(applicationForDay(day),applications[1])
+ assert.equal(applicationForDay(Number.MAX_SAFE_INTEGER),applications[1])
+ assert.equal(applicationForDay(day-1,true),applications[2])
+ assert.equal(Releases.applicationForDay(20815).version,'0.4.1')
+ const release=Releases.applicationForDay(20816)
+ assert.equal(release.version,'0.5.0')
+ for(const feature of ['releaseDetails','combatSounds','music','enemyArt','defenderArt','castleArt','towerArt']){
+  assert.ok(!Releases.applicationForDay(20815)[feature])
+  assert.equal(release[feature],true)
+ }
+ assert.equal(Releases.applicationForDay(20815,true).version,'0.5.0')
+ assert.throws(()=>applicationForDay(NaN),/UTC day/)
+})
+
+test('reject malformed application schedules',()=>{
+ const base={version:'0.4.1',from:-Infinity}
+ const next={version:'0.5.0',from:20816}
+ for(const applications of [[],[next],[base,base],[base,{...next,version:'beta'}],
+  [base,next,{version:'0.6.0',from:20816}],[base,{version:'0.4.2',from:null},next]])
+  assert.throws(()=>createReleases({},{...schedule,applications}),/application/i)
 })
 
 test('0.4.0 activates generator v3 at midnight on 28 December UTC and honours pinned results',()=>{

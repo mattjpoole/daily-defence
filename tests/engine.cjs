@@ -17,7 +17,7 @@ function engine(schedule,fixtures={},preview=false){
  for(const file of ['js/engine/maps.js','game.js','js/daily.js','js/storage.js','js/diagnostics.js'])script(file)
  script('js/achievements.js')
  script('js/stories.js')
- const api=run('({BattlefieldStories,Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog,Achievements,Releases,createReleases,manifest,applicationVersion})')
+ const api=run('({BattlefieldStories,Simulation,GameMap,GameConfig,Actions,Daily,GameStorage,GameplayLog,Achievements,Releases,createReleases,manifest})')
  api.modules=modules
  api.loadArt=()=>{if(!api.art){script('art.js');api.art=run('GameArt')}return api.art}
  return api

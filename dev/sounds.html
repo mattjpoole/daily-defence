@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound playground · Daily Defence</title>
+<link rel="stylesheet" href="sounds.css">
+<main>
+ <header>
+  <b>DAILY DEFENCE <span>/</span> V0.5.0</b>
+  <h1>Sound playground</h1>
+  <p>Play attacks with keys 1–9 or press 0 for placement. Space stops playback.</p>
+ </header>
+ <section class="transport">
+  <button id="wave" class="gold">▶ &nbsp; Busy wave</button>
+  <button id="stop">■ &nbsp; Stop</button>
+  <div class="pair" aria-label="Wave speed">
+   <button aria-pressed="true" data-speed="1">1×</button><button aria-pressed="false" data-speed="2">2×</button>
+  </div>
+  <label class="master">Master <input type="range" id="volume" value="40" aria-label="Master volume"><output for="volume">40%</output></label>
+  <button id="mute" aria-pressed="false">Mute</button>
+ </section>
+ <div class="columns">
+  <section class="bank">
+   <div class="row"><h2>Tower attacks</h2><small>In wave</small></div>
+   <div id="attacks"></div>
+   <div class="row"><h2>Spells</h2><small>Up to two</small></div>
+   <div id="casts"></div>
+   <div class="row"><h2>Hero attacks</h2><small>Choose one</small></div>
+   <div id="heroes"></div>
+   <div class="row"><h2>Building</h2><small>Manual only</small></div>
+   <div id="building"></div>
+   <p>Tick sounds to include them in the loop. Play any spell over the wave to hear the attacks dip.</p>
+  </section>
+  <section class="editor">
+   <div class="row">
+    <h2 id="title"></h2>
+    <div class="pair"><button data-bank="A" aria-pressed="true">A</button><button data-bank="B" aria-pressed="false">B</button></div>
+   </div>
+   <div class="scope"><canvas width="820" height="160" aria-label="Live master output"></canvas><small id="status" role="status">Ready</small></div>
+   <div id="knobs"></div>
+   <button id="beam" aria-pressed="false" hidden>Hold for continuous beam · H</button>
+   <div class="row"><button id="preview" class="gold">▶ &nbsp; Listen</button><button id="copy">Copy A → B</button><button id="reset">Reset A</button></div>
+   <p>A is crisp and close. B starts deeper with more room. Switching changes the whole mix. Copy and Reset affect only the selected sound.</p>
+  </section>
+ </div>
+ <section class="mix">
+  <h2>Battle mix</h2>
+  <div id="mix"></div>
+  <p>Repeated attacks share a short cooldown. At 2×, attacks arrive faster and spells land sooner. Pitch and decay stay natural.</p>
+ </section>
+ <footer id="storage">Settings saved in this browser · No game saves affected</footer>
+</main>
+<script src="../js/releases.js"></script>
+<script src="../js/loader.js"></script>
+<script src="../js/engine/maps.js"></script>
+<script src="../game.js"></script>
+<script src="../art.js"></script>
+<script src="../js/sound-engine.js"></script>
+<script src="sounds.js"></script>
+</html>

@@ -85,6 +85,10 @@ main #session{pointer-events:auto;position:relative;width:auto;height:40px;paddi
  font-size:13px;line-height:1.3;pointer-events:none;z-index:1
 }
 #artboard[data-view=settings]{width:min(454px,95vw)}
+#artboard .soundVolume{display:flex;align-items:center;gap:12px;margin-top:12px}
+#artboard .soundVolume input{flex:1;min-width:0;height:32px}
+#artboard .soundVolume output{min-width:4ch;text-align:right}
+#artboard input{accent-color:var(--gold);cursor:pointer}
 #artboard .panel p{margin-bottom:10px}
 #artboard .sessionTitle{margin-right:35px}
 #artboard .banner{padding-right:44px}

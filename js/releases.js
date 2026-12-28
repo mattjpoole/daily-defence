@@ -1,8 +1,12 @@
-// Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.4.1'
 const battlefieldRelease=20813 // 26 December 2026 UTC
 const woodlandRelease=20815 // 28 December 2026, 00:00 UTC · Achievements & Discovery
+const spectacleRelease=20816 // 29 December 2026, 00:00 UTC · Sound & Spectacle
+// A final undated release previews only on disk.
 const manifest={
+ applications:[
+  {version:'0.4.1',from:-Infinity},
+  {version:'0.5.0',from:spectacleRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true}
+ ],
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
@@ -15,7 +19,7 @@ const manifest={
 // A hosted tab can check a fresh copy in isolation without running new code
 // against the current game or loading any generator or ruleset.
 if(typeof DedicatedWorkerGlobalScope!=='undefined'){
- self.onmessage=()=>self.postMessage({applicationVersion,manifest})
+ self.onmessage=()=>self.postMessage({manifest})
 }
 
 function createReleases({load,read},schedule=manifest){
@@ -26,6 +30,22 @@ function createReleases({load,read},schedule=manifest){
    Object.freeze(value)
   }
   return value
+ }
+ function forDay(entries,day){
+  if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
+  return entries.findLast(entry=>entry.from!==null&&entry.from<=day)
+ }
+ const applications=schedule.applications??manifest.applications
+ if(applications[0]?.from!==-Infinity)throw new Error('Expected an application baseline')
+ const versions=new Set()
+ for(const [i,{version,from}] of applications.entries()){
+  if(!/^\d+\.\d+\.\d+$/.test(version)||versions.has(version))throw new Error('Invalid or duplicate application version')
+  versions.add(version)
+  const candidate=from===null&&i===applications.length-1
+  if(i&&!candidate&&(!Number.isSafeInteger(from)||from<=applications[i-1].from))throw new Error('Application dates must increase')
+ }
+ function applicationForDay(day,preview=false){
+  return preview?applications.at(-1):forDay(applications,day)
  }
  function registry(kind,entries){
   const files=new Map(),loaded=new Map(),pending=new Map(),definitions=new Map()
@@ -41,8 +61,7 @@ function createReleases({load,read},schedule=manifest){
    files.set(version,{path,dependencies:read?dependencies:[...dependencies,...browserDependencies],base,rules})
   }
   function versionForDay(day){
-   if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
-   return entries.findLast(entry=>entry.from!==null&&entry.from<=day).version
+   return forDay(entries,day).version
   }
   function file(version){
    if(!files.has(version))throw new UnsupportedVersionError('Unsupported '+kind+' version: '+version)
@@ -114,5 +133,5 @@ function createReleases({load,read},schedule=manifest){
   await Promise.all([generators.ensure(generatorVersion),rulesets.ensure(rulesetVersion)])
   if(day!==undefined)await generators.get(generatorVersion).prepare?.(day,options)
  }
- return {generators,rulesets,prepare,UnsupportedVersionError}
+ return {applicationForDay,generators,rulesets,prepare,UnsupportedVersionError}
 }

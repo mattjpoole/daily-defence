@@ -1,0 +1,97 @@
+const musicScores={}
+function musicPlayer(ctx,{musicScore,musicParts,musicStages}){
+ const {bar,bars}=musicScore
+ const samples={}
+ const bank=typeof marshSamples==='undefined'?woodlandSamples:{...woodlandSamples,...marshSamples}
+ for(const part of new Set(musicParts.flatMap(([, ...parts])=>parts))){
+  const notes=bank[part]
+  samples[part]=Object.entries(notes).map(([key,pcm])=>{
+   const raw=atob(pcm),bytes=new Uint8Array(raw.length)
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+   const words=new Int16Array(bytes.buffer)
+   const buffer=ctx.createBuffer(1,words.length,22050)
+   const data=buffer.getChannelData(0)
+   for(let i=0;i<words.length;i++)data[i]=words[i]/32768
+   return {key:Number(key),buffer}
+  })
+ }
+ const master=ctx.createGain(),mix=ctx.createDynamicsCompressor()
+ mix.threshold.value=-14
+ mix.knee.value=8
+ mix.ratio.value=4
+ mix.connect(master).connect(ctx.destination)
+ master.gain.value=.44
+ const room=ctx.createConvolver()
+ const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.85),ctx.sampleRate)
+ for(let side=0;side<2;side++){
+  const data=impulse.getChannelData(side)
+  for(let j=0;j<data.length;j++){
+   const t=j/ctx.sampleRate
+   if(t>.024)data[j]=(Math.random()*2-1)*Math.exp(-4*t)
+  }
+ }
+ room.buffer=impulse
+ const wet=ctx.createGain()
+ wet.gain.value=musicScore.room
+ room.connect(wet).connect(mix)
+ const routes={}
+ const layers=musicParts.map(([name,...parts])=>{
+  const level=ctx.createGain(),trim=ctx.createGain(),meter=ctx.createAnalyser()
+  meter.fftSize=1024
+  level.connect(trim).connect(meter)
+  meter.connect(mix)
+  meter.connect(room)
+  const finale=name==='Finale'
+  for(const part of parts){
+   const pan=ctx.createStereoPanner()
+   const position=({bassoon:-.16,bass:.18,gong:-.28,harp:-.24,flute:.15,cello:.32,violin:-.22,bow:.14,horn:-.14,snare:.23,jingle:-.36})[part]||0
+   pan.pan.value=finale?-position:position
+   pan.connect(level)
+   routes[finale?'finale-'+part:part]=pan
+  }
+  return {level:level.gain,trim:trim.gain,meter,finale}
+ })
+ const voices=new Set()
+ function note({part,pitch,time,length,level,finale},start){
+  const sample=samples[part].reduce((a,b)=>Math.abs(pitch-a.key)<=Math.abs(pitch-b.key)?a:b)
+  const source=ctx.createBufferSource(),env=ctx.createGain()
+  source.buffer=sample.buffer
+  const sustained=['violin','cello','flute','horn','bassoon'].includes(part)
+  const when=start+time+Math.random()*.009
+  const rate=2**((pitch-sample.key+(Math.random()-.5)*.045)/12)
+  source.playbackRate.value=rate
+  const release=sustained ? .19:.09
+  const end=when+Math.min(length+release,sample.buffer.duration/rate-.002)
+  const peak=level*(.95+Math.random()*.1)
+  const attack=sustained?Math.min(.086,length*.24):.002
+  env.gain.setValueAtTime(0,when)
+  env.gain.linearRampToValueAtTime(peak,when+attack)
+  env.gain.setValueAtTime(peak,Math.max(when+attack,end-release))
+  env.gain.linearRampToValueAtTime(0,end)
+  source.connect(env).connect(routes[finale?'finale-'+part:part])
+  voices.add(source)
+  source.onended=()=>voices.delete(source)
+  source.start(when)
+  source.stop(end)
+ }
+ function schedule(index,time){
+  for(const event of bars[index%bars.length])note(event,time)
+ }
+ function stage(index,time,duration,breakTime=false,solo=-1){
+  layers.forEach(({level,finale},i)=>{
+   const reduction=breakTime&&i>=3 ? (finale?0:.18):1
+   const value=solo===i?1:musicStages[index][i+1]*reduction
+   const current=level.value
+   level.cancelScheduledValues(time)
+   if(duration){
+    level.setValueAtTime(current,time)
+    level.linearRampToValueAtTime(value,time+(finale?Math.min(.24,duration):duration))
+   }else level.setValueAtTime(value,time)
+  })
+ }
+ function stop(){
+  for(const source of voices)source.stop()
+  voices.clear()
+ }
+ return {layers,stage,schedule,stop,volume:master.gain,bar}
+}
