@@ -38,13 +38,23 @@ const log=(event,details)=>journal.record(event,currentState(),details)
 const track=(name,details,execute)=>journal.action(g,selection,name,details,execute)
 const profile=Achievements.fresh()
 let tracker,resultView,awardDirty=false
-function copyLog(control){
+function gameplayReport(){
  const context={version:$('#version').textContent,userAgent:navigator.userAgent,
   viewport:[window.innerWidth,window.innerHeight],devicePixelRatio:window.devicePixelRatio}
- copyText(journal.report(context,currentState()),control)
+ return journal.report(context,currentState())
+}
+function copyLog(control){
+ copyText(gameplayReport(),control)
+}
+function downloadLog(){
+ const file=new Blob([gameplayReport()],{type:'application/json'})
+ const link=document.createElement('a')
+ link.download='daily-defence-log-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json'
+ link.href=URL.createObjectURL(file)
+ try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(link.href),60000)}
 }
 const medals=achievementUI({
- tracker:()=>tracker,game:()=>g,save,copyLog,
+ tracker:()=>tracker,game:()=>g,save,copyLog,downloadLog,
  active:()=>g.stage==='fight'||betweenWaves(g)
 })
 const settingsButton=()=>'<button class="link settingsLink" data-go="settings" aria-label="Settings" title="Settings">'+medals.gear+'</button>'

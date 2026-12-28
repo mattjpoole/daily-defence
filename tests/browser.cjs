@@ -96,7 +96,16 @@ test('filesystem game',async t=>{
   await page.click('#modal .settingsLink')
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}))
   await page.click('[data-go="copy-log"]')
-  assert.match(await page.evaluate(()=>window.copied),/Daily Defence|version/)
+  const copied=JSON.parse(await page.evaluate(()=>window.copied))
+  assert.equal(copied.context.version,await page.textContent('#version'))
+  await page.evaluate(()=>{window.copied=null})
+  const pending=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Download JSON'}).click()
+  const download=await pending
+  assert.match(download.suggestedFilename(),/^daily-defence-log-.*\.json$/)
+  const report=JSON.parse(readFileSync(await download.path(),'utf8'))
+  assert.deepEqual(report,{...copied,exportedAt:report.exportedAt})
+  assert.equal(await page.evaluate(()=>window.copied),null)
   await page.keyboard.press('Escape')
   assert.equal(await page.innerText('#modal h2'),'Paused')
   assert.equal((await state()).medals.started,true)
@@ -469,7 +478,7 @@ test('filesystem game',async t=>{
   }
   assert.deepEqual(errors,[])
  })
- await t.test('the hosted game switches from Stillwater to 0.4.0 at midnight UTC without a manual reload',async t=>{
+ await t.test('the hosted game switches from Stillwater Causeway to Howling Marsh at midnight UTC without a manual reload',async t=>{
   const page=await browser.newPage({viewport:{width:375,height:667}})
   t.after(()=>page.close())
   page.setDefaultTimeout(6000)
@@ -490,7 +499,7 @@ test('filesystem game',async t=>{
   assert.equal(await page.evaluate(()=>localStorage.getItem('ddAchievements')),null)
   await page.clock.setFixedTime(new Date('2026-12-28T00:00:00Z'))
   await page.locator('#battlefield').filter({hasText:'Howling Marsh'}).waitFor()
-  assert.match(await page.textContent('#version'),/^v0[.]4[.]0 /)
+  assert.equal((await page.textContent('#version')).split(' · ')[0],'v'+applicationVersion)
   assert.equal(await page.textContent('#encounterTitle'),'The Flood Pack')
   assert.ok(await page.isVisible('#encounterLine'))
   assert.equal(await page.locator('#settings:visible,#cup:visible,#session:visible').count(),3)

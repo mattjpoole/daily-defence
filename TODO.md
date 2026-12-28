@@ -20,6 +20,15 @@
 - [x] Move Copy result into the sharing menu as Copy text on every platform. Keep Copy link separate and offer More… when native sharing is supported.
 - [x] Add Settings from the header, pause menu and results. Move Copy gameplay log from results, pause and Statistics into Settings under Diagnostics. Leave room for future audio settings.
 
+## v0.4.1 · Gameplay log download · 28 December 2026
+
+- [x] Add Download JSON alongside Copy gameplay log in Settings → Diagnostics. Save a timestamped file and verify that it contains the same report without changing the clipboard.
+
+## v0.5.0
+
+- [ ] Add an application version schedule alongside the generator and ruleset schedules. Use the active UTC release to select the displayed version and enable features together. Test midnight rollover without interrupting active battles.
+- [ ] Remove the temporary v0.4.0 release conditions, including the `discovery` flag, hard-coded v0.3.0 footer and legacy UI branches. Preserve local previews and compatibility with earlier saves.
+
 ## Backlog
 
 - [ ] Add sound effects.

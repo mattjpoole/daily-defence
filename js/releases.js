@@ -1,5 +1,5 @@
 // Append each release at its first UTC day. The two schedules are independent.
-const applicationVersion='0.4.0'
+const applicationVersion='0.4.1'
 const battlefieldRelease=20813 // 26 December 2026 UTC
 const woodlandRelease=20815 // 28 December 2026, 00:00 UTC · Achievements & Discovery
 const manifest={

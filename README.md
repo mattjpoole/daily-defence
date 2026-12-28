@@ -36,7 +36,7 @@ Use **Share your result → Copy text** to copy the full message or **Copy link*
 
 ### Application and challenge versions
 
-The application uses a manually assigned semantic version in `js/releases.js`, currently `0.4.0`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
+The application uses a manually assigned semantic version in `js/releases.js`, currently `0.4.1`. Bump it for application releases. The footer and gameplay log also show the automatic build identifier. The current application supplies the interface and artwork for all challenges.
 
 A challenge uses the number of whole UTC days since 1 January 1970 as its seed. The generator and ruleset have independent schedules in `js/releases.js`. New runs select the entry with the latest start day on or before the challenge date. Saved games and practice runs use the versions recorded in the checkpoint or result. Missing versions in older records default to v1. New results include starting lives so statistics can count perfect defences without loading historical rulesets.
 
@@ -72,7 +72,7 @@ To publish a challenge change, keep the original files and add a self-contained 
 
 ### Reporting a gameplay defect
 
-Open **Settings** from the header, pause menu or results screen, then choose **Diagnostics → Copy gameplay log**. Paste the JSON into a bug report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
+Open **Settings** from the header, pause menu or results screen, then under **Diagnostics** choose **Download JSON** to attach a timestamped `.json` file to a bug report or **Copy gameplay log** to paste the same report. It contains the most recent 500 diagnostic events (including across reloads and practice games), the current board, game version, browser and viewport details. Tower actions include before/after gold and tower snapshots, including rejected commands; site indices are zero-based. The log also records input, selection, wave boundaries and browser/canvas errors. It is mirrored to the browser console and stored locally under `ddGameplayLog`, never sent to a server. If storage or clipboard access fails, the log remains available for the current session and the copy control offers selectable text.
 
 ## Development
 

@@ -1,4 +1,4 @@
-function achievementUI({tracker,game,active,copyLog,save}){
+function achievementUI({tracker,game,active,copyLog,downloadLog,save}){
 const $=s=>document.querySelector(s), art=GameArt.icon, dlg=$('#artboard')
 let stack=[],items=[],events=[],shownResult=null
 const cup='<svg class="cup" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d98720" d="M1 4h22v6h-2v2h-4v-2h3V6H4v4h3v2H3v-2H1zM10 13h4v6h4v3H6v-3h4z"/><path fill="#ffcb47" d="M5 2h14v8h-2v3h-2v2H9v-2H7v-3H5zM8 18h8v2H8z"/><path fill="#fff5bb" d="M5 2h14v2H5zM7 5h2v5H7zM10 15h2v3h-2z"/><path fill="#ab6220" d="M16 5h2v5h-2v3h-2v-3h2zM5 21h14v2H5z"/></svg>'
@@ -88,7 +88,7 @@ function session(){
  '<button class="primary" data-go="exit">'+(shownResult?'Back to results':active()?'Back to battle':'Close')+'</button><button class="secondary" data-go="home">View all achievements</button></div>'
 }
 function settings(){
- return '<div class="inside"><div class="sessionTitle">'+gear+'<h2 id="heading">Settings</h2></div><div class="panel"><b class="gold">Diagnostics</b><p>Copy a gameplay log to help explain a bug or unexpected result.</p><button class="secondary" data-go="copy-log">'+art('chart')+'Copy gameplay log</button></div></div>'
+ return '<div class="inside"><div class="sessionTitle">'+gear+'<h2 id="heading">Settings</h2></div><div class="panel"><b class="gold">Diagnostics</b><p>Copy or download the gameplay log to help explain a bug or unexpected result.</p><button class="secondary" data-go="copy-log">'+art('chart')+'Copy gameplay log</button><button class="secondary" data-go="download-log">Download JSON</button></div></div>'
 }
 function render(){
  const [view,id]=stack.at(-1).split(':')
@@ -149,6 +149,7 @@ dlg.onclick=e=>{
  const route=control.dataset.go
  if(route==='exit')return dlg.close()
  if(route==='copy-log')return copyLog(control)
+ if(route==='download-log')return downloadLog()
  if(route==='back'){
   stack.pop()
   if(!stack.length)return dlg.close()
