@@ -8,8 +8,8 @@ function instrument(source){
   if(source.split(anchor).length!==2)throw Error('Check v2 observation point: '+anchor)
   source=source.replace(anchor,()=>text)
  }
- replace('mob.hp-=damage(mob,s)',`observe.damage(mob,s,damage(mob,s))
- mob.hp-=damage(mob,s)`)
+ replace('mob.hp-=amount',`observe.damage(mob,s,amount)
+ mob.hp-=amount`)
  replace('g.cool[id]=s.delay',`s.source=id
  observe.attack(g,s)
  g.cool[id]=s.delay`)
@@ -78,6 +78,8 @@ function apply(config,changes){
 function experimental(changes={}){
  const observe={}
  const api=engine(undefined,{[path]:(context,run)=>{
+  // Cache VM intrinsics in lexical bindings for the tight 60 Hz combat loop.
+  run('const {Math,Set,Number,Object,Array}=globalThis',path)
   context.observe=observe
   context.configure=config=>apply(config,changes)
   run(`((Releases)=>{${source}

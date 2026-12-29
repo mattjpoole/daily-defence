@@ -1,0 +1,61 @@
+day,wave,biome,family,line,n,ogres,chief,hp,ogreHP,weak,ogrePosition,mix
+20821,1,marshlands,longroad,A handprint spans the width of the gatehouse door.,6,0,0,669,0,184,0,wolf=1/guard=3/wisp=2
+20821,2,marshlands,longroad,A handprint spans the width of the gatehouse door.,7,1,0,1688.28,765.6,364.32,1,ogre=1/guard=3/wisp=3
+20821,3,marshlands,longroad,A handprint spans the width of the gatehouse door.,12,1,0,3043.84,951.2,603.5200000000001,8,ogre=1/guard=6/wolf=1/wisp=4
+20821,4,marshlands,longroad,A handprint spans the width of the gatehouse door.,17,1,0,5009.759999999999,1136.8,1297.52,12,ogre=1/elite_wisp=2/wolf=3/guard=5/wisp=4/elite_guard=1/elite_wolf=1
+20821,5,marshlands,longroad,A handprint spans the width of the gatehouse door.,27,1,0,11619.600000000002,1600.8000000000002,2588.88,18,ogre=1/elite_guard=4/elite_wolf=1/wisp=7/guard=7/elite_wisp=2/wolf=5
+20844,1,marshlands,longroad,Each distant footfall shakes loose a little mortar.,8,0,0,556,0,432,0,wolf=2/wisp=2/bat=4
+20844,2,marshlands,longroad,Each distant footfall shakes loose a little mortar.,9,1,0,1459.92,765.6,612.48,2,ogre=1/bat=6/wisp=1/wolf=1
+20844,3,marshlands,longroad,Each distant footfall shakes loose a little mortar.,15,1,0,2620.7200000000003,951.2,1466.1600000000003,10,ogre=1/wisp=5/bat=7/wolf=2
+20844,4,marshlands,longroad,Each distant footfall shakes loose a little mortar.,22,1,0,4294.36,1136.8,1797.3200000000002,15,ogre=1/wisp=5/wolf=8/bat=5/elite_wisp=1/elite_wolf=2
+20844,5,marshlands,longroad,Each distant footfall shakes loose a little mortar.,31,1,1,9960.84,3201.6000000000004,4672.68,21,elite_ogre=1/wolf=9/wisp=11/bat=5/elite_wisp=1/elite_bat=2/elite_wolf=2
+20850,1,woodland,classic,Each distant footfall shakes loose a little mortar.,9,0,0,506,0,506,0,goblin=4/bat=5
+20850,2,woodland,classic,Each distant footfall shakes loose a little mortar.,11,1,0,1481.04,765.6,715.44,11,ogre=1/goblin=6/bat=4
+20850,3,woodland,classic,Each distant footfall shakes loose a little mortar.,17,1,0,2527.2400000000002,951.2,1576.0400000000002,12,ogre=1/elite_goblin=1/bat=5/goblin=9/elite_bat=1
+20850,4,woodland,classic,Each distant footfall shakes loose a little mortar.,28,1,0,4255.16,1136.8,3118.36,19,ogre=1/bat=12/goblin=13/elite_bat=1/elite_goblin=1
+20850,5,woodland,classic,Each distant footfall shakes loose a little mortar.,40,1,0,8274.48,1600.8000000000002,6673.68,27,ogre=1/goblin=16/elite_goblin=3/bat=18/elite_bat=2
+20856,1,marshlands,choke,Each distant footfall shakes loose a little mortar.,8,0,0,694,0,209,0,guard=3/goblin=3/wolf=1/bat=1
+20856,2,marshlands,choke,Each distant footfall shakes loose a little mortar.,10,1,0,1467.84,765.6,211.20000000000002,10,ogre=1/wolf=6/goblin=2/bat=1
+20856,3,marshlands,choke,Each distant footfall shakes loose a little mortar.,14,1,0,3066.7999999999997,951.2,626.48,10,ogre=1/bat=3/guard=6/goblin=2/elite_goblin=1/wolf=1
+20856,4,marshlands,choke,Each distant footfall shakes loose a little mortar.,21,1,0,5184.2,1136.8,991.76,14,ogre=1/bat=5/guard=7/elite_guard=1/goblin=2/wolf=4/elite_goblin=1
+20856,5,marshlands,choke,Each distant footfall shakes loose a little mortar.,32,1,0,10471.440000000002,1600.8000000000002,2724.1200000000003,21,ogre=1/goblin=7/bat=7/elite_goblin=1/elite_wolf=1/wolf=5/guard=6/elite_guard=3/elite_bat=1
+20864,1,woodland,classic,Each distant footfall shakes loose a little mortar.,7,0,0,570,0,288,0,guard=2/goblin=4/wisp=1
+20864,2,woodland,classic,Each distant footfall shakes loose a little mortar.,8,1,0,1696.2000000000003,765.6,372.24,5,ogre=1/wisp=2/goblin=2/guard=3
+20864,3,woodland,classic,Each distant footfall shakes loose a little mortar.,14,1,0,2871.6400000000003,951.2,1226.72,10,ogre=1/guard=3/goblin=4/wisp=6
+20864,4,woodland,classic,Each distant footfall shakes loose a little mortar.,19,1,0,5268.48,1136.8,1838.48,13,ogre=1/guard=6/goblin=3/wisp=7/elite_guard=1/elite_wisp=1
+20864,5,woodland,classic,Each distant footfall shakes loose a little mortar.,31,1,0,10460.400000000001,1600.8000000000002,4347,21,ogre=1/guard=7/wisp=7/goblin=11/elite_guard=2/elite_goblin=1/elite_wisp=2
+20867,1,woodland,classic,Each distant footfall shakes loose a little mortar.,8,0,0,590,0,590,0,goblin=2/bat=2/wisp=4
+20867,2,woodland,classic,Each distant footfall shakes loose a little mortar.,9,1,0,1504.8000000000002,765.6,739.2,4,ogre=1/wisp=3/goblin=2/bat=3
+20867,3,woodland,classic,Each distant footfall shakes loose a little mortar.,19,1,0,2725.6800000000003,951.2,1774.4800000000002,13,ogre=1/goblin=10/wisp=2/bat=5/elite_goblin=1
+20867,4,woodland,classic,Each distant footfall shakes loose a little mortar.,23,1,0,4419.8,1136.8,3283,15,ogre=1/wisp=6/bat=11/goblin=3/elite_wisp=2
+20867,5,woodland,classic,Each distant footfall shakes loose a little mortar.,32,1,0,8961.720000000003,1600.8000000000002,7360.920000000001,21,ogre=1/bat=8/wisp=8/elite_goblin=3/goblin=6/elite_wisp=5/elite_bat=1
+20889,1,marshlands,choke,Each distant footfall shakes loose a little mortar.,7,0,0,701,0,278,0,bat=3/wisp=1/guard=3
+20889,2,marshlands,choke,Each distant footfall shakes loose a little mortar.,7,1,0,1623.6000000000001,765.6,485.76000000000005,1,ogre=1/guard=2/wisp=4
+20889,3,marshlands,choke,Each distant footfall shakes loose a little mortar.,13,1,0,2896.24,951.2,1251.3200000000002,9,ogre=1/guard=3/wisp=4/bat=4/elite_wisp=1
+20889,4,marshlands,choke,Each distant footfall shakes loose a little mortar.,20,1,0,4807.88,1136.8,2289.28,14,ogre=1/wisp=10/guard=5/bat=4
+20889,5,marshlands,choke,Each distant footfall shakes loose a little mortar.,28,1,1,11600.28,3201.6000000000004,4664.4,19,elite_ogre=1/wisp=6/guard=5/elite_bat=2/bat=10/elite_guard=2/elite_wisp=2
+20901,1,marshlands,longroad,Each distant footfall shakes loose a little mortar.,6,0,0,552,0,552,0,wisp=6
+20901,2,marshlands,longroad,Each distant footfall shakes loose a little mortar.,10,0,0,1214.4,0,1214.4,0,wisp=10
+20901,3,marshlands,longroad,Each distant footfall shakes loose a little mortar.,12,1,0,2701.08,951.2,1749.88,8,ogre=1/wisp=10/elite_wisp=1
+20901,4,marshlands,longroad,Each distant footfall shakes loose a little mortar.,18,1,0,4525.639999999999,1136.8,3388.84,12,ogre=1/wisp=14/elite_wisp=3
+20901,5,marshlands,longroad,Each distant footfall shakes loose a little mortar.,27,1,0,8809.920000000002,1600.8000000000002,7209.120000000001,18,ogre=1/wisp=22/elite_wisp=4
+20904,1,marshlands,longroad,A handprint spans the width of the gatehouse door.,8,0,0,586,0,586,0,bat=5/wisp=3
+20904,2,marshlands,longroad,A handprint spans the width of the gatehouse door.,8,1,0,1561.56,765.6,609.84,2,ogre=1/guard=1/bat=3/wisp=3
+20904,3,marshlands,longroad,A handprint spans the width of the gatehouse door.,12,1,0,3214.4000000000005,951.2,806.8800000000001,8,ogre=1/wisp=4/guard=4/bat=2/elite_guard=1
+20904,4,marshlands,longroad,A handprint spans the width of the gatehouse door.,19,1,0,4898.04,1136.8,1826.72,13,ogre=1/wisp=5/bat=4/elite_bat=2/guard=7
+20904,5,marshlands,longroad,A handprint spans the width of the gatehouse door.,30,1,0,11274.600000000002,1600.8000000000002,3488.6400000000003,20,ogre=1/bat=12/guard=9/elite_guard=3/elite_bat=3/wisp=2
+20907,1,marshlands,causeway,Each distant footfall shakes loose a little mortar.,8,0,0,556,0,370,0,wisp=2/wolf=3/bat=3
+20907,2,marshlands,causeway,Each distant footfall shakes loose a little mortar.,9,1,0,1459.9200000000003,765.6,530.6400000000001,8,ogre=1/bat=5/wolf=2/wisp=1
+20907,3,marshlands,causeway,Each distant footfall shakes loose a little mortar.,14,1,0,2530.52,951.2,1010.2400000000001,10,ogre=1/bat=4/wisp=4/wolf=4/elite_wolf=1
+20907,4,marshlands,causeway,Each distant footfall shakes loose a little mortar.,22,1,0,4290.44,1136.8,2473.52,15,ogre=1/wolf=4/bat=7/wisp=9/elite_wolf=1
+20907,5,marshlands,causeway,Each distant footfall shakes loose a little mortar.,34,1,0,8826.48,1600.8000000000002,5583.4800000000005,23,ogre=1/wisp=10/elite_wolf=1/wolf=8/bat=10/elite_bat=3/elite_wisp=1
+20915,1,marshlands,longroad,A handprint spans the width of the gatehouse door.,7,0,0,592,0,310,0,bat=5/guard=2
+20915,2,marshlands,longroad,A handprint spans the width of the gatehouse door.,11,0,0,1317.3600000000001,0,572.88,0,bat=7/guard=4
+20915,3,marshlands,longroad,A handprint spans the width of the gatehouse door.,11,1,0,3304.6000000000004,951.2,203.36,8,ogre=1/bat=2/elite_guard=1/guard=7
+20915,4,marshlands,longroad,A handprint spans the width of the gatehouse door.,20,1,0,4725.5599999999995,1136.8,1654.24,14,ogre=1/guard=7/bat=10/elite_bat=2
+20915,5,marshlands,longroad,A handprint spans the width of the gatehouse door.,31,1,0,10786.080000000002,1600.8000000000002,2842.8,21,ogre=1/bat=13/guard=14/elite_bat=2/elite_guard=1
+20932,1,marshlands,longroad,Each distant footfall shakes loose a little mortar.,6,0,0,767,0,62,0,guard=5/bat=1
+20932,2,marshlands,longroad,Each distant footfall shakes loose a little mortar.,11,0,0,1525.92,0,409.20000000000005,0,bat=5/guard=6
+20932,3,marshlands,longroad,Each distant footfall shakes loose a little mortar.,14,1,0,2743.72,951.2,1098.8000000000002,10,ogre=1/bat=9/guard=3/elite_bat=1
+20932,4,marshlands,longroad,Each distant footfall shakes loose a little mortar.,19,1,0,4913.72,1136.8,1289.6799999999998,13,ogre=1/elite_bat=2/guard=9/bat=7
+20932,5,marshlands,longroad,Each distant footfall shakes loose a little mortar.,30,1,0,10821.96,1600.8000000000002,2605.44,20,ogre=1/elite_bat=4/guard=17/bat=8

@@ -11,9 +11,19 @@ const manifest={
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
  ],browserDependencies:['js/terrain/marshlands.js']},
-  {version:3,from:woodlandRelease,dependencies:['js/generators/names.js']}],
+  {version:3,from:woodlandRelease,dependencies:['js/generators/names.js']},
+  {version:4,from:null,dependencies:['js/generators/names.js']}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
-  {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}}]
+  {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}},
+  {version:4,from:null,base:3,enemies:{bat:['Bat',62,30,6,1,null,0]},
+   elites:{
+    goblin:{name:'Goblin Chieftain',health:2},
+    wolf:{name:'Alpha Wolf',health:1.6,speed:1.25},
+    guard:{name:'Veteran Guard',health:2.3},
+    wisp:{name:'Elder Wisp',health:1.6,resistance:.2},
+    bat:{name:'Dire Bat',health:1.8,speed:1.2},
+    ogre:{name:'Ogre War Chief',health:2}
+   }}]
 }
 
 // A hosted tab can check a fresh copy in isolation without running new code
@@ -55,10 +65,10 @@ function createReleases({load,read},schedule=manifest){
    if(files.has(version))throw new Error('Duplicate '+kind+' version')
    const candidate=from===null&&i===entries.length-1
    if(i&&!candidate&&(!Number.isSafeInteger(from)||from<=entries[i-1].from))throw new Error(kind+' dates must increase')
-   const {base,rules,dependencies=[],browserDependencies=[]}=entries[i]
+   const {base,rules,enemies,elites,dependencies=[],browserDependencies=[]}=entries[i]
    if(base!==undefined&&(kind!=='ruleset'||!files.has(base)))throw new Error('Invalid ruleset base')
    const path=base===undefined?'js/'+kind+'s/v'+version+'.js':files.get(base).path
-   files.set(version,{path,dependencies:read?dependencies:[...dependencies,...browserDependencies],base,rules})
+   files.set(version,{path,dependencies:read?dependencies:[...dependencies,...browserDependencies],base,rules,enemies,elites})
   }
   function versionForDay(day){
    return forDay(entries,day).version
@@ -82,10 +92,17 @@ function createReleases({load,read},schedule=manifest){
    const path=file(version)
    // A balance-only revision can reuse an earlier version's factories.
    // Rebuild both closures so actions and combat share the new settings.
-   const {base,rules}=files.get(version)
+   const {base,rules,enemies,elites}=files.get(version)
    if(!loaded.has(version)&&base!==undefined){
     const original=get(base)
-    register(version,{...definitions.get(base),rules:{...original.rules,...rules}})
+    const roster={...original.enemies,...enemies}
+    for(const [id,elite] of Object.entries(elites??{})){
+     const [,hp,speed,gold,...traits]=roster[id]
+     const unit=[elite.name,Math.round(hp*elite.health),speed*(elite.speed??1),Math.round(gold*1.5),...traits]
+     if(elite.resistance!=null)unit[7]=elite.resistance
+     roster['elite_'+id]=unit
+    }
+    register(version,{...definitions.get(base),rules:{...original.rules,...rules},enemies:roster})
    }
    // The Node simulator can read synchronously. Browsers await ensure before play.
    if(!loaded.has(version)&&read){

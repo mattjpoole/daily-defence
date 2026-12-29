@@ -7,7 +7,7 @@
   knight:['Knight',0,0,18,56,.7],ranger:['Ranger',1,0,10,78,.54],mage:['Mage',2,0,26,68,1.2],
   meteor:['Meteor',2,0,85,55,22],volley:['Volley',1,0,54,85,17],slam:['Quake',0,0,100,45,19]
  }
- // name, health, speed, bounty, weakness, resistance
+ // name, health, speed, bounty, weakness, resistance, optional immunity and resisted damage factor
  const enemies={
   goblin:['Goblin',49,18,5,1,2],wolf:['Wolf',62,30,6,0,1],guard:['Guard',141,14,9,2,0],
   wisp:['Wisp',92,23,8,1,2],ogre:['Ogre',580,12,25,2,1]
@@ -53,13 +53,17 @@ function launch(g){
  g.stage='fight';g.spawn=0;g.next=0;g.before=g.life
  g.observe?.('launch')
 }
+function immune(mob,s){return enemies[mob.id][6]===s.type}
 function damage(mob,s){
+ if(immune(mob,s))return 0
  const info=enemies[mob.id]
- return s.power*(s.type===info[4]?rules.weakness:s.type===info[5] ? rules.resistance : 1)
+ return s.power*(s.type===info[4]?rules.weakness:s.type===info[5] ? (info[7]??rules.resistance) : 1)
 }
 function hit(g,mob,s){
  if(mob.hp<=0)return
- mob.hp-=damage(mob,s)
+ const amount=damage(mob,s)
+ if(!amount)return
+ mob.hp-=amount
  mob.flash=.09
  if(mob.hp<=0){g.gold+=enemies[mob.id][3];g.kills++}
  if(mob.hp<=0)g.observe?.('kill',mob.id,enemies[mob.id][3])
@@ -72,7 +76,7 @@ function cast(g,id,p){
  if(id==='slam'){
   const before=g.kills
   const targets=[]
-  for(const m of g.mobs)if(m.hp>0&&dist(m.p,p)<=s.reach){
+  for(const m of g.mobs)if(m.hp>0&&!immune(m,s)&&dist(m.p,p)<=s.reach){
    targets.push(m.p)
    hit(g,m,s)
   }
@@ -198,7 +202,7 @@ function deploy(g,dt){
     m=null
    }
    if(!m&&!u.rest){
-    m=g.mobs.find(m=>m.hp>(m.pending||0)&&!claimed.has(m.key)&&
+    m=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&
      !m.fought?.includes(j)&&dist(base,m.p)<=s.reach)
     if(m){
      u.target=m.key
@@ -206,7 +210,7 @@ function deploy(g,dt){
     }
    }
    if(!m){walk(u,base,dt);continue}
-   const gap=m.id==='ogre'?16:12
+   const gap=m.id==='ogre'||m.id==='elite_ogre'?16:12
    const dest=m.p.map((x,i)=>x+(base[i]-x)*gap/dist(base,m.p))
    if(!walk(u,dest,dt))continue
    // Leave space on the road for each duel, even when enemies arrive single file.
@@ -254,7 +258,7 @@ function tick(g,dt){
   const id=q[g.next++],hp=enemies[id][1]*healthScale(g)
   g.mobs.push({id,key:g.next,hp,max:hp,progress:0,flash:0,p:g.entrances[0].position})
   g.observe?.('seen',id)
-  g.spawn=rules.spawnSeconds-rules.spawnReduction*g.wave
+  g.spawn=(rules.spawnSeconds-rules.spawnReduction*g.wave)*(g.intervals?.[g.wave]??1)
  }
  const held=deploy(g,dt)
  g.mobs=g.mobs.filter(m=>{
@@ -262,7 +266,7 @@ function tick(g,dt){
   m.flash-=dt
   if(!held.has(m.key))m.progress+=dt*enemies[m.id][2]*(1+rules.speedGrowth*g.wave)
   m.p=position(g.routes[0],m.progress)
-  if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'?rules.ogreDamage:1))
+  if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'||m.id==='elite_ogre'?rules.ogreDamage:1))
   return m.p
  })
  g.mobs.sort((a,b)=>b.progress-a.progress)
@@ -270,7 +274,7 @@ function tick(g,dt){
   const tower=j===g.spot?{id:g.hero,level:1}:g.buildings[j]
   if(!tower||tower.id==='fort'||g.cool[j]>0)return
   const s=stats(g,tower.id,tower.level)
-  const target=g.mobs.find(m=>m.hp>(m.pending||0)&&dist(p,m.p)<=s.reach)
+  const target=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&dist(p,m.p)<=s.reach)
   if(!target)return
   shoot(g,tower.id,p,target,s,tower.level)
   g.cool[j]=s.delay

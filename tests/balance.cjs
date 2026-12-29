@@ -12,8 +12,16 @@ const strategies={
 
 function cast(g,strategy,{Actions:commands=Actions,Simulation:sim=Simulation}={}){
  const mode=strategy.cast
+ const targets=id=>{
+  if(g.rulesetVersion!==4)return g.mobs
+  const {enemies,units}=GameConfig.forGame(g)
+  return g.mobs.filter(m=>enemies[m.id][6]!==units[id][1])
+ }
  if(mode==='group'&&g.mobs.length>=6){
-  for(const id of g.spells)commands.castSpell(g,id,g.mobs[3].p)
+  for(const id of g.spells){
+   const mobs=targets(id)
+   if(mobs.length>=6)commands.castSpell(g,id,mobs[3].p)
+  }
  }
  if(!['cluster','fixed'].includes(mode)||g.mobs.length<3)return
  for(const id of g.spells){
@@ -21,13 +29,14 @@ function cast(g,strategy,{Actions:commands=Actions,Simulation:sim=Simulation}={}
   if(!commands.canCast(g,id).success)continue
   const radius=sim.stats(g,id).reach
   let target,count=0
-  for(const m of g.mobs){
+  const mobs=targets(id)
+  for(const m of mobs){
    if(m.hp<=0)continue
-   const hits=g.mobs.filter(other=>other.hp>0&&GameMap.dist(other.p,m.p)<=radius).length
+   const hits=mobs.filter(other=>other.hp>0&&GameMap.dist(other.p,m.p)<=radius).length
    if(hits>count){count=hits;target=m.p}
   }
   // Hold the firing trigger constant when comparing aim alone.
-  if(count>=3)commands.castSpell(g,id,mode==='fixed'?g.mobs[2].p:target)
+  if(count>=3)commands.castSpell(g,id,mode==='fixed'?mobs[2].p:target)
  }
 }
 

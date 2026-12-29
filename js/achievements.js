@@ -105,6 +105,7 @@ const Achievements=(()=>{
   }
   function count(id,n=1){add(c,id,n);check(id)}
   function observe(event,id,bounty){
+   if(event==='seen'||event==='kill')id=id.replace(/^elite_/,'')
    switch(event){
     case 'launch':
      if(run.started)return

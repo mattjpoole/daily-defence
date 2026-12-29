@@ -346,7 +346,7 @@ function board(game){
   // their final position. Neither saves nor the simulation need cosmetic FX.
   if(game.life<life){
    for(const m of previous)if(!m.p&&m.hp>0){
-    arrivals.push({id:m.id,age:0,damage:m.id==='ogre'?rules.ogreDamage:1})
+    arrivals.push({id:m.id,age:0,damage:m.id==='ogre'||m.id==='elite_ogre'?rules.ogreDamage:1})
    }
   }
   previous=game.mobs.slice()
@@ -373,7 +373,7 @@ function board(game){
   alarm(c,still?0:time)
   for(const hit of arrivals){
    if(hit.age>=.52||still)continue
-   const size=28*scale*enemyScale*(hit.id==='ogre'?1.3:1)
+   const size=28*scale*enemyScale*(hit.id.endsWith('ogre')?1.3:1)*(hit.id.startsWith('elite_')?1.16:1)
    const sprite=EnemyArt.draw(hit.id,Math.floor(hit.age*9)&3,'up')
    enter(c,hit.age/.52,feet=>c.drawImage(sprite,-size/2,feet-size*.91,size,size))
   }

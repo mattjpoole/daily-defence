@@ -2,7 +2,8 @@
 // Purchases reference roles in order of construction, not absolute site IDs.
 const assert=require('node:assert/strict')
 const {Simulation:S,Actions:A,GameMap,GameConfig}=require('../engine.cjs').previewEngine()
-const {geometry}=require('../causeway-placement.cjs')
+// Coverage also applies to roads without a bridge or crossing.
+const roadLength=g=>g.route.slice(1).reduce((n,p,i)=>n+GameMap.dist(p,g.route[i]),0)
 const {cast}=require('../balance.cjs')
 const roles=['archer','spire','fort','archer','fort','archer','spire','mage']
 const original=[7,4,5,0,3,1,2,6]
@@ -21,7 +22,7 @@ const casts=[
  [5,3846,'slam',[76.79,70.14]],[5,4114,'meteor',[79.27,8.14]]
 ]
 function coverage(g,hero='mage'){
- const {length}=geometry(g)
+ const length=roadLength(g)
  const samples=Array.from({length:400},(_,i)=>GameMap.position(g.route,(i+.5)*length/400))
  return [...roles.slice(0,7),hero].map(id=>g.pads.map(p=>{
   const reach=S.stats(g,id).reach
@@ -85,7 +86,7 @@ function assign(g,placement,hero='mage'){
 function aim(g,id,predict){
  // Only use visible targets. Prefer clusters in waves 3–4 and Ogres in wave 5.
  const {rules,enemies}=GameConfig.forGame(g)
- const mobs=g.mobs.filter(m=>m.hp>0).map(m=>{
+ const mobs=g.mobs.filter(m=>m.hp>0&&!(id==='slam'&&enemies[m.id][6]===0)).map(m=>{
   if(!predict||id!=='meteor')return m
   const travel=rules.meteorFlight*enemies[m.id][2]*(1+g.wave*rules.speedGrowth)
   return {id:m.id,p:GameMap.position(g.route,m.progress+travel)??m.p}
@@ -94,19 +95,19 @@ function aim(g,id,predict){
  let point,score=0
  for(const m of mobs){
   const hits=mobs.filter(other=>GameMap.dist(m.p,other.p)<=radius)
-  const value=hits.length+hits.filter(other=>other.id==='ogre').length*100
+  const value=hits.length+hits.filter(other=>other.id==='ogre'||other.id==='elite_ogre').length*100
   if(value>score){point=m.p;score=value}
  }
  return point
 }
-function run(day,{placement='coverage',timing='recorded',aiming='live',generator=2,biome,family='causeway',encounter,fortFirst=false,hero='mage'}={}){
+function run(day,{placement='coverage',timing='recorded',aiming='live',generator=2,biome,family=generator===2?'causeway':undefined,encounter,ogreLimit,fortFirst=false,hero='mage'}={}){
  assert.ok(['coverage','indices','stay'].includes(placement))
  assert.ok(['recorded','affordable'].includes(timing))
  assert.ok(['live','lead','road','cluster'].includes(aiming)||(aiming==='original'&&day===20888&&family==='causeway'))
- const g=S.createGame(day,generator,3,{biome,family,encounter})
+ const g=S.createGame(day,generator,generator===4?4:3,{biome,family,encounter,ogreLimit})
  g.fx=null
  const sites=assign(g,placement,hero)
- const {length}=geometry(g)
+ const length=roadLength(g)
  assert.ok(A.selectSquad(g,hero,['slam','meteor']).success)
  if(sites[7]!==g.spot)assert.ok(A.moveHero(g,sites[7]).success)
  const waves=[],orders=[],spells=[]

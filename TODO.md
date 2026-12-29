@@ -45,20 +45,39 @@
 - [ ] Review the release files, commit and push to `main` for the Cloudflare build.
 - [ ] Verify the deployed build identifier and check the hosted version, audio controls and battlefield after activation.
 
-## v0.6.0
+## v0.6.0 · The Art of Defence
 
+- [x] Add The Clearing and The Forest Edge alongside Classic Woodland in v4. [Compare 120 days](tests/lab/practice-woodland.md) before changing balance.
+- [ ] Reserve The Switchback for Highlands. Revisit repeated tower coverage when designing mountain terrain.
+
+- [x] Introduce the Bat in the [v4 playtest](playtest.html?generator=4&playtest=4&seed=20815). Bats fly over Garrison soldiers, ignore melee damage including Quake, take 60% extra ballistic damage and take normal magic damage.
+  - [x] Replace the Wolf substitution with a shared population generator for both biomes, six named encounters, elite variants and story clues.
+  - [x] Compare v3, v4 and a one-Ogre-per-wave trial on [120 matched days](tests/lab/populations.md).
+  - [x] Give the six elites [individual artwork and strengths](dev/enemies.html). Compare one and two Ogres per wave on 120 matched days. Use one in the preview, including the rare final-wave Ogre War Chief in The Siege Breakers.
+  - [ ] Recheck both biomes on fresh seeds and in human playtests, especially the high Woodland perfect rate and seed 20885.
+- [ ] Make encounter intel influence squad selection and tower investment across **every encounter in the v4 population generator**, in both biomes. Players who act on the clues should have a better chance of a perfect defence while balanced builds remain viable.
+  - [x] [Measure the value of Woodland intelligence](tests/lab/woodland-intel.md) across seeds 20815–20934 played as Woodland. Briefing and preview raised perfect defences from 81.3% with general preparation to 90.7%. The Night Swarm accounted for 102 of 135 net gains. Outside it, adapting gained only 2.8 percentage points. Fixed Ballistic alone reached 91.5%.
+  - [ ] **Give players more reason to adapt in Woodland.** Compare Mixed days (52 of 120, 90.5% → 91.5% perfect) with Thornwood Raiders (18 days, 100% with or without clues, 215/216 perfect even with fixed plans). Separate the effect of Archer coverage from enemy composition on matched roads. Use Night Swarm and Lantern Court as comparisons. Preserve accessible victories and alternative solutions.
+  - [ ] Recheck [strategy diversity](tests/lab/woodland-audit.md) by biome on matched and fresh days. Aim for 65–80% perfect with the best single preference, 95–100% with at least one and 25–40% with all three. Track fixed plans separately from preferences that adapt during play.
+  - [x] Review **Flood Pack composition** after the [signature audit](tests/lab/signature.md). Leave the encounter unchanged for now.
+    - [x] Compare preview and first-sight Archer purchases on [the five Flood Pack days with Bats](tests/lab/flood-audit.md). The preview gave time to respond, with a trade-off against Wolves.
+    - [x] Playtest 20846. All Bats were stopped. Two Wolves escaped in wave five and an earlier Arcane upgrade achieved perfection in replay. No further playtest of 20881 needed for this review.
+  - [x] Prototype elite-led groups and encounter-specific timing. Compare [120 matched days and 120 fresh days](tests/lab/encounters.md) and replay the 15 historical Raiders roads.
+  - [ ] Playtest the Raiders, Lantern Court and Night Swarm. Check whether the Raiders reward too many plans equally and whether the other encounters punish a poor squad choice too severely.
+  - [ ] On matched maps, compare builds that counter the advertised threat, balanced builds and builds that rely on damage the threat resists. Track wins and perfect defences separately for each encounter. Flag any single build that dominates across encounters.
+  - [ ] Check all five waves, especially waves 4–5, for escorts or elites that overturn the briefing. Compare health by weakness and resistance, spawn timing, speed and potential lives lost. Use Silverleaf Bend (v3, seed 20816) as a reference case where magic-weak Guards and Ogres accounted for 61% of the Raiders’ final-wave health.
+- [x] Show the selected enemy’s sprite alongside its details in the pop-up opened from the wave preview.
 - [ ] Review difficulty progression across all five waves, especially **waves 2 and 3**. Wave 1 should reward sensible placement, wave 2 should encourage spending earned gold and wave 3 should put an unchanged opening at risk. Wave 4 should require a developed defence and wave 5 should test mastery.
   - [ ] Use the [Howling Marsh loss test](dev/balance-2026-12-28.md) as a baseline. Compare unchanged openings, one upgrade and active play across both biomes. Test spawn spacing and enemy composition separately in waves 2 and 3, especially for The Flood Pack. Track lives lost by wave, wins and perfect defences.
 - [ ] Let each Garrison soldier engage the same enemy once, one soldier at a time, while the enemy remains in range. Keep the three-second hold per soldier for up to six seconds at levels 1–2 and nine seconds at level 3. Test the final ogre on Elderwood Crossing (seed 20815, generator v1) and compare wins and perfect defences against ruleset v2.
 
+- [ ] Improve the simulator with [the Stillwater strategy and hero movement](#simulator-follow-up--stillwater-and-hero-movement). Compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Model realistic reaction delays, imperfect aim and limited preparation time.
+- [ ] Review hero and tower balance using the improved simulator and recorded player results. Investigate the Ranger and Mage results before changing balance. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
+
 ## Backlog
 
-- [ ] Introduce aerial enemies.
 - [ ] Explore a smaller initial instrument download so music starts sooner on a slow first visit.
-- [ ] Review player results across both encounters. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
-- [ ] Decide whether to improve the simulator, introduce a new biome or try a seeded battlefield condition. Keep these separate experiments so their effects can be measured.
-- [ ] For simulator work, compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Investigate the Ranger and Mage results before changing balance.
-- [ ] For content work, compare Highlands with a Waterlogged Marshlands trial. Retain full scouting, stories and multiple entrances as separate follow-ups below.
+- [ ] Compare Highlands with a Waterlogged Marshlands trial in separate experiments so their effects can be measured. Retain full scouting, stories and multiple entrances as separate follow-ups below.
 
 ## Balance goals for every release
 
@@ -78,6 +97,12 @@ Compare ordinary wins, perfect defences and how often a different plan beats the
 - [ ] Repeat the comparison with multiple entrances when a compatible generator and ruleset support them.
 
 ### Simulator follow-up · Stillwater and hero movement
+
+- [x] Revise how the simulator interprets Siege Breakers. Bring an Ogre counter, use biome weights for escorts and compare against the prior [preview-led policy over 120 days](tests/lab/siege-revision.md). The wider encounter composition review remains open.
+
+- [x] Agree the [player simulator specification](tests/lab/simulator.md) covering all nine areas from squad selection through learning across attempts.
+
+- [x] Audit the fixed and adaptive plans and test changing purchases after the opening or first leak. Keep the [Night Swarm recovery comparison](tests/lab/recovery.md) separate from the original benchmark.
 
 - [ ] Add Stillwater as the fifth player strategy. First replay the recorded actions from Stillwater Causeway, seed 20814, generator v2 and ruleset v3. Verify 91 kills, 10 lives and 47 gold. At 197.58 seconds the Mage moved from site 5 to site 1 (zero-based) with six enemies left. No enemy reached her new position. Use this as a check that the simulator recognises an unused reserve.
 - [ ] Generalise the opening to other maps. Start with two Arcane towers and a Mage near the entrance, take Meteor and Quake, and train Power, Haste, Power, Haste. Layer two Garrisons and two Archers along the route. Upgrade broadly before specialising. Reserve a site near the keep for the hero and choose sites by road coverage rather than fixed indices.

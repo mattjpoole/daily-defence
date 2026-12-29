@@ -1,0 +1,121 @@
+seed,biome,family,encounter,species,casual,competent,adaptive,expert,ballistic,magic,melee,reedwatch,adaptive hero,adaptive moves,first best practice plan
+20815,marshlands,causeway,flood,wolf bat guard ogre,0,10,10,10,0,10,6,10,knight,1,adaptive
+20816,woodland,classic,mixed,guard wisp wolf,0,10,10,10,6,10,10,8,mage,1,adaptive
+20817,marshlands,choke,mixed,wisp bat ogre guard wolf,0,5,9,9,0,2,0,1,mage,2,adaptive
+20818,marshlands,longroad,swarm,bat guard ogre wisp wolf,0,9,10,10,6,10,2,10,ranger,1,adaptive
+20819,marshlands,causeway,flood,wolf guard wisp ogre,0,9,10,10,0,8,2,10,knight,1,adaptive
+20820,marshlands,causeway,swarm,bat wolf wisp guard,0,10,10,10,10,10,7,10,ranger,0,adaptive
+20821,marshlands,longroad,siege,ogre wolf guard wisp,0,4,9,9,2,5,5,4,mage,0,adaptive
+20822,marshlands,choke,flood,wolf guard wisp bat ogre,0,10,10,10,1,10,9,10,knight,0,adaptive
+20823,woodland,classic,mixed,bat goblin guard wisp,0,10,10,10,10,10,10,10,mage,1,adaptive
+20824,woodland,classic,court,wisp goblin guard,0,10,10,10,10,6,10,10,ranger,0,adaptive
+20825,marshlands,longroad,mixed,wisp guard ogre,0,1,10,10,1,4,0,6,mage,1,adaptive
+20826,woodland,classic,swarm,bat guard,0,10,10,10,10,10,0,10,ranger,0,adaptive
+20827,marshlands,longroad,mixed,wisp ogre bat,0,0,10,10,0,9,0,9,mage,1,adaptive
+20828,woodland,classic,mixed,goblin bat guard ogre wolf,0,10,10,10,6,10,9,10,mage,0,adaptive
+20829,marshlands,causeway,swarm,bat guard wisp wolf,0,10,10,10,10,10,6,10,ranger,0,adaptive
+20830,marshlands,choke,mixed,guard wisp wolf goblin,0,10,10,10,10,10,10,10,mage,0,adaptive
+20831,woodland,classic,court,wisp goblin wolf,0,10,10,10,10,10,10,9,ranger,0,adaptive
+20832,marshlands,choke,mixed,guard wisp bat wolf,0,7,8,9,8,6,1,9,mage,1,reedwatch
+20833,woodland,classic,mixed,wolf bat goblin guard,4,10,10,10,10,10,10,10,mage,0,adaptive
+20834,marshlands,causeway,mixed,goblin wisp wolf,0,10,10,10,10,10,10,10,mage,1,adaptive
+20835,marshlands,choke,mixed,bat wisp,0,9,10,10,10,0,5,10,mage,0,adaptive
+20836,woodland,classic,mixed,bat guard goblin wolf,0,10,10,10,10,10,8,10,mage,0,adaptive
+20837,woodland,classic,mixed,wolf bat guard,0,10,10,10,10,10,10,10,mage,1,adaptive
+20838,marshlands,causeway,mixed,bat wisp guard wolf,0,10,10,10,10,10,10,10,mage,0,adaptive
+20839,woodland,classic,raiders,goblin guard wolf,2,10,10,10,10,10,9,10,ranger,1,adaptive
+20840,woodland,classic,swarm,bat goblin wolf guard wisp,0,10,10,10,10,10,8,10,ranger,0,adaptive
+20841,woodland,classic,mixed,bat goblin,0,10,10,10,10,10,8,10,mage,0,adaptive
+20842,marshlands,causeway,legion,guard ogre wolf wisp,0,10,10,10,6,10,0,10,mage,0,adaptive
+20843,marshlands,causeway,mixed,ogre guard bat wisp goblin,0,10,10,10,6,10,10,10,mage,0,adaptive
+20844,marshlands,longroad,siege,ogre wisp bat wolf,0,5,4,5,1,5,5,5,mage,1,competent
+20845,woodland,classic,court,wisp goblin bat wolf,0,10,10,10,10,10,10,10,ranger,1,adaptive
+20846,marshlands,choke,flood,wolf ogre bat guard wisp,0,6,10,10,0,8,5,5,knight,1,adaptive
+20847,woodland,classic,swarm,bat guard goblin wolf,0,10,10,10,10,10,10,10,ranger,1,adaptive
+20848,marshlands,choke,legion,guard wisp,0,7,10,10,8,9,4,8,mage,0,adaptive
+20849,woodland,classic,mixed,wisp guard wolf bat,0,10,10,10,10,9,9,10,mage,1,adaptive
+20850,woodland,classic,siege,ogre bat goblin,0,10,10,10,10,10,10,10,mage,0,adaptive
+20851,woodland,classic,mixed,guard goblin wolf,0,10,10,10,10,10,10,10,mage,0,adaptive
+20852,woodland,classic,mixed,goblin bat guard,0,10,10,10,10,10,7,10,mage,0,adaptive
+20853,woodland,classic,mixed,goblin wolf guard ogre,0,10,10,10,6,10,6,10,mage,0,adaptive
+20854,woodland,classic,swarm,bat wolf goblin guard,0,10,10,10,10,10,2,10,ranger,0,adaptive
+20855,woodland,classic,mixed,wisp goblin wolf bat,0,10,10,10,10,10,4,10,mage,1,adaptive
+20856,marshlands,choke,siege,ogre guard goblin wolf bat,0,5,6,6,0,6,2,5,mage,0,adaptive
+20857,woodland,classic,court,wisp wolf guard goblin,0,10,10,10,10,10,10,10,ranger,1,adaptive
+20858,marshlands,longroad,mixed,guard wisp bat,0,7,7,10,10,3,3,5,mage,0,ballistic
+20859,woodland,classic,swarm,bat wolf guard,0,10,9,10,10,10,6,10,ranger,1,competent
+20860,marshlands,causeway,mixed,wisp goblin guard,8,10,10,10,10,10,10,10,mage,0,adaptive
+20861,marshlands,choke,mixed,guard ogre wisp bat,0,7,7,7,1,5,0,3,mage,0,adaptive
+20862,marshlands,causeway,mixed,wolf bat goblin wisp,0,10,10,10,10,9,8,10,mage,0,adaptive
+20863,marshlands,causeway,mixed,ogre guard wolf,0,10,10,10,0,10,6,10,mage,1,adaptive
+20864,woodland,classic,siege,ogre goblin guard wisp,0,6,10,10,0,10,5,10,mage,1,adaptive
+20865,marshlands,longroad,mixed,wisp wolf guard,0,10,10,10,10,10,10,10,mage,0,adaptive
+20866,marshlands,choke,flood,wolf guard ogre,0,5,10,10,0,10,2,1,knight,0,adaptive
+20867,woodland,classic,siege,ogre goblin bat wisp,0,6,6,10,2,7,4,10,mage,0,reedwatch
+20868,marshlands,causeway,legion,guard wisp goblin,0,10,10,10,10,9,7,10,mage,0,adaptive
+20869,marshlands,choke,mixed,ogre guard wolf,0,6,10,10,0,6,4,6,mage,0,adaptive
+20870,marshlands,causeway,swarm,bat guard ogre wolf,0,10,10,10,10,10,6,10,ranger,0,adaptive
+20871,marshlands,choke,mixed,wisp goblin bat ogre,0,8,10,10,2,7,5,9,mage,0,adaptive
+20872,marshlands,causeway,swarm,bat wisp ogre wolf guard,0,10,10,10,6,10,3,10,ranger,0,adaptive
+20873,woodland,classic,swarm,bat goblin ogre guard,0,10,6,10,6,10,0,10,ranger,1,competent
+20874,marshlands,causeway,swarm,bat wisp ogre goblin,0,10,10,10,10,10,9,10,ranger,1,adaptive
+20875,marshlands,choke,flood,wolf wisp guard bat,0,10,10,10,10,10,6,10,knight,0,adaptive
+20876,woodland,classic,mixed,goblin wolf guard,0,10,10,10,10,10,9,10,mage,1,adaptive
+20877,marshlands,longroad,swarm,bat wisp guard ogre wolf,0,10,10,10,0,10,10,10,ranger,0,adaptive
+20878,marshlands,causeway,flood,wolf wisp guard goblin,5,10,10,10,10,10,10,10,knight,0,adaptive
+20879,woodland,classic,mixed,goblin wolf bat,2,10,10,10,10,10,9,10,mage,0,adaptive
+20880,woodland,classic,swarm,bat wolf goblin ogre guard,0,10,10,10,6,10,10,10,ranger,1,adaptive
+20881,marshlands,choke,flood,wolf bat,0,10,9,10,1,10,10,9,knight,0,competent
+20882,marshlands,choke,legion,guard wolf wisp bat,0,6,8,9,8,9,3,4,mage,1,magic
+20883,marshlands,longroad,legion,guard wisp ogre wolf,0,4,9,9,0,8,0,9,mage,1,adaptive
+20884,marshlands,causeway,legion,guard wisp wolf ogre,0,10,10,10,2,10,1,10,mage,0,adaptive
+20885,marshlands,choke,mixed,wolf guard ogre,0,3,9,9,0,6,0,0,mage,0,adaptive
+20886,marshlands,longroad,mixed,wisp guard wolf ogre,0,0,8,9,0,9,0,8,mage,1,magic
+20887,marshlands,causeway,mixed,ogre guard wolf wisp bat,0,6,10,10,6,10,10,10,mage,1,adaptive
+20888,marshlands,causeway,swarm,bat guard goblin,0,10,10,10,10,10,6,10,ranger,1,adaptive
+20889,marshlands,choke,siege,ogre wisp guard bat,0,5,5,5,0,0,0,0,mage,1,adaptive
+20890,woodland,classic,mixed,wolf goblin bat guard wisp,0,10,10,10,10,10,9,10,mage,1,adaptive
+20891,woodland,classic,swarm,bat wolf guard goblin,0,10,10,10,10,10,8,10,ranger,1,adaptive
+20892,woodland,classic,swarm,bat guard goblin wolf ogre,0,10,10,10,6,10,3,6,ranger,1,adaptive
+20893,marshlands,causeway,flood,wolf ogre guard,0,10,10,10,6,10,2,10,knight,1,adaptive
+20894,woodland,classic,mixed,goblin wolf guard bat wisp,0,10,10,10,10,10,10,10,mage,1,adaptive
+20895,marshlands,longroad,mixed,ogre wisp goblin guard,0,10,10,10,0,10,0,10,mage,3,adaptive
+20896,woodland,classic,court,wisp guard wolf,0,10,10,10,10,10,10,10,ranger,0,adaptive
+20897,woodland,classic,mixed,goblin wolf,9,10,10,10,10,10,10,10,mage,0,adaptive
+20898,marshlands,choke,flood,wolf guard,0,10,10,10,4,10,10,10,knight,0,adaptive
+20899,woodland,classic,mixed,ogre guard bat goblin,0,10,10,10,10,10,6,10,mage,0,adaptive
+20900,woodland,classic,mixed,goblin wolf bat guard,0,10,10,10,10,10,10,10,mage,0,adaptive
+20901,marshlands,longroad,siege,ogre wisp,0,0,10,10,2,0,6,10,mage,1,adaptive
+20902,woodland,classic,swarm,bat goblin wisp,0,10,10,10,10,10,0,10,ranger,0,adaptive
+20903,woodland,classic,swarm,bat guard,0,10,10,10,10,10,2,10,ranger,1,adaptive
+20904,marshlands,longroad,siege,ogre bat guard wisp,0,0,10,10,0,5,0,6,mage,1,adaptive
+20905,marshlands,longroad,swarm,bat wisp guard,0,8,10,10,10,10,1,9,ranger,0,adaptive
+20906,woodland,classic,raiders,goblin wolf wisp bat,1,10,8,10,10,10,10,10,ranger,1,competent
+20907,marshlands,causeway,siege,ogre wisp bat wolf,0,10,10,10,10,10,2,6,mage,0,adaptive
+20908,marshlands,causeway,legion,guard wisp ogre bat,0,10,10,10,10,10,9,10,mage,0,adaptive
+20909,marshlands,longroad,flood,wolf wisp guard,0,7,6,8,7,8,7,8,knight,1,magic
+20910,marshlands,choke,mixed,guard bat goblin,0,10,10,10,10,10,5,10,mage,0,adaptive
+20911,marshlands,choke,mixed,bat wisp guard ogre,0,2,2,4,0,2,0,4,mage,1,reedwatch
+20912,marshlands,causeway,mixed,goblin bat guard wisp,3,10,10,10,10,10,10,10,mage,1,adaptive
+20913,marshlands,choke,flood,wolf guard wisp,0,10,10,10,6,8,10,8,knight,0,adaptive
+20914,marshlands,choke,swarm,bat ogre guard wolf wisp,0,8,6,10,1,10,0,9,ranger,1,magic
+20915,marshlands,longroad,siege,ogre guard bat,0,10,10,10,0,10,2,10,mage,1,adaptive
+20916,marshlands,longroad,legion,guard ogre wolf,0,0,10,10,0,6,0,6,mage,1,adaptive
+20917,marshlands,longroad,legion,guard wisp,0,9,10,10,10,9,6,9,mage,1,adaptive
+20918,woodland,classic,mixed,wolf goblin bat,0,10,10,10,10,10,6,10,mage,1,adaptive
+20919,woodland,classic,raiders,goblin guard wolf bat,3,10,10,10,10,10,10,10,ranger,0,adaptive
+20920,marshlands,choke,flood,wolf guard,0,10,10,10,0,10,9,10,knight,0,adaptive
+20921,woodland,classic,mixed,goblin wolf wisp bat,0,10,10,10,10,9,8,10,mage,0,adaptive
+20922,marshlands,longroad,mixed,wisp bat ogre wolf,0,10,10,10,2,10,5,10,mage,1,adaptive
+20923,woodland,classic,mixed,wolf wisp goblin guard,0,10,10,10,10,10,10,10,mage,1,adaptive
+20924,woodland,classic,mixed,wisp guard bat goblin,0,10,10,10,10,10,8,10,mage,1,adaptive
+20925,marshlands,choke,mixed,ogre wolf bat wisp,0,10,10,10,0,3,9,10,mage,1,adaptive
+20926,marshlands,choke,mixed,guard goblin ogre,0,10,10,10,0,6,0,6,mage,0,adaptive
+20927,marshlands,longroad,swarm,bat wisp goblin,0,10,10,10,10,10,0,10,ranger,0,adaptive
+20928,woodland,classic,raiders,goblin guard,0,10,10,10,10,10,10,10,ranger,0,adaptive
+20929,marshlands,choke,mixed,guard wolf wisp bat ogre,0,6,2,6,0,3,0,6,mage,2,competent
+20930,woodland,classic,court,wisp wolf ogre,0,10,10,10,6,9,10,9,ranger,1,adaptive
+20931,marshlands,causeway,flood,wolf wisp ogre,0,10,10,10,6,10,10,10,knight,1,adaptive
+20932,marshlands,longroad,siege,ogre bat guard,0,7,10,10,0,4,0,8,mage,1,adaptive
+20933,woodland,classic,mixed,goblin wolf guard ogre,0,6,10,10,5,10,10,6,mage,0,adaptive
+20934,woodland,classic,swarm,bat wolf goblin guard,0,10,10,10,10,10,10,10,ranger,1,adaptive

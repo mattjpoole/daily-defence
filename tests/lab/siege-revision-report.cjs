@@ -1,0 +1,42 @@
+const {read}=require('./biome-study.cjs')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const before=read('practice-days'),after=read('practice-current-days'),audit=read('siege-revision')
+const key=r=>[r.day,r.profile,r.pref].join('/')
+const prev=new Map(before.map(r=>[key(r),r]))
+assert.equal(prev.size,2880)
+assert.equal(new Set(after.map(key)).size,2880)
+const changed=r=>r.encounter==='siege'&&['adaptive','expert'].includes(r.profile)
+for(const r of after)if(!changed(r))assert.deepEqual(r,prev.get(key(r)))
+const siege=after.filter(changed)
+assert.equal(siege.length,144)
+assert.equal(audit.length,96)
+const n=(rs,k)=>rs.filter(r=>+r[k]===10).length
+const pair=(rs,k)=>n(rs.map(r=>prev.get(key(r))),k)+' → '+n(rs,k)
+const groups=Object.entries(Object.groupBy(siege,r=>r.day))
+assert.equal(groups.length,12)
+const out=[]
+const p=s=>out.push(s,'')
+function table(head,body){
+ out.push('| '+head.join(' | ')+' |','| '+head.map((_,i)=>i?'---:':'---').join(' | ')+' |')
+ for(const r of body)out.push('| '+r.join(' | ')+' |')
+ out.push('')
+}
+p('# Siege Breakers · revised simulator')
+p('On Siege Breakers the Adaptive and Expert profiles bring the Mage for sustained magic damage. They choose spells using biome affinities, retaining the ordinary Ogre weight. They start with Volley and Quake in Woodland or Meteor and Volley in Marshlands. Prior observations can change the spells on retries. The actual wave preview continues to guide purchases and skills. The separate briefing-only control falls back to biome weights for spending.')
+p('## Matched practice results')
+p('All 120 days were rerun. The 2,736 histories outside Adaptive and Expert Siege Breakers match every recorded field from the [previous run](practice.md). Both profiles won all 72 Siege first attempts. Each day has six starting preferences, each with an independent practice budget. The columns show perfect defences before → after.')
+const players=['adaptive','expert']
+const cells=rs=>players.flatMap(profile=>['first','best'].map(k=>pair(rs.filter(r=>r.profile===profile),k)))
+table(['Set','Adaptive first','Adaptive best','Expert first','Expert best'],[
+ ['All days / 720',...cells(after)],['Siege / 72',...cells(siege)],
+ ...groups.map(([day,rs])=>[day+' / 6',...cells(rs)])])
+p('At least one preference reached perfection after practice on all 12 days for each profile, up from 11. The new solution on 20844 is on its original Long Road layout. It is distinct from the earlier forced Choke solution. The profiles found fewer perfect first attempts overall.')
+p('On the balanced Adaptive first attempt, the new squad prevented a Bat and Elder Wisp leak on 20889. On 20864 and 20901 an Ogre escaped in wave five where the older policy had been perfect. Spell selection can also change later training and investment decisions.')
+p('## Separate first-attempt controls')
+p('Each row includes four execution seeds per Siege day, using the same controls as the [original audit](siege-audit.md). These use no combat feedback in purchasing or training and have no practice memory. The preview row changes the squad rule alone. The briefing-only row changes both the squad and spending forecast.')
+const rate=(rs,k)=>rs.filter(r=>+r[k]>0).length+' / '+n(rs,k)
+table(['Control','Old wins / perfect','Revised wins / perfect'],Object.entries(Object.groupBy(audit,r=>r.mode)).map(([mode,rs])=>[mode,rate(rs,'oldLife'),rate(rs,'life')]))
+p('The revision removes the misleading population assumption. It improves briefing-only survival but is not a consistent improvement to the existing preview-led player. The next question is whether the player retains enough damage for the Ogre while dealing with escorts.')
+p('[Current full report](practice-current.md) · [Matched controls](siege-revision.csv) · [Run instructions](practice-notes.md)')
+fs.writeFileSync('tests/lab/siege-revision.md',out.join('\n'))

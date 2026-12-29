@@ -22,6 +22,7 @@
 !/js/generators/v1.js
 !/js/generators/v2.js
 !/js/generators/v3.js
+!/js/generators/v4.js
 !/js/generators/names.js
 !/js/generators/v2/
 /js/generators/v2/*

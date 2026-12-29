@@ -1,0 +1,241 @@
+seed,biome,encounter,species,casual,competent,adaptive,expert,ballistic,magic,melee,reedwatch
+20815,marshlands,flood,wolf bat guard ogre,0,9,10,10,0,10,10,10
+20816,woodland,mixed,guard wisp wolf,0,10,10,10,6,10,10,8
+20817,marshlands,mixed,wisp bat ogre guard wolf,0,5,9,9,0,2,0,1
+20818,marshlands,swarm,bat guard ogre wisp wolf,0,0,8,9,6,9,0,5
+20819,marshlands,flood,wolf guard wisp ogre,0,10,8,10,0,5,6,9
+20820,marshlands,swarm,bat wolf wisp guard,0,10,10,10,10,10,0,8
+20821,marshlands,siege,ogre wolf guard wisp,0,8,9,10,0,10,5,9
+20822,marshlands,flood,wolf guard wisp bat ogre,0,3,10,10,0,4,10,6
+20823,woodland,mixed,bat goblin guard wisp,0,10,10,10,10,10,10,10
+20824,woodland,court,wisp goblin guard,0,0,10,10,10,1,5,0
+20825,marshlands,mixed,wisp guard ogre,0,1,10,10,1,4,0,6
+20826,woodland,swarm,bat guard,0,5,10,10,10,10,0,0
+20827,marshlands,mixed,wisp ogre bat,0,0,10,10,0,9,0,9
+20828,woodland,mixed,goblin bat guard ogre wolf,0,10,10,10,6,10,9,10
+20829,marshlands,swarm,bat guard wisp wolf,0,10,10,10,10,10,0,7
+20830,marshlands,mixed,guard wisp wolf goblin,0,10,10,10,10,10,10,10
+20831,woodland,court,wisp goblin wolf,0,0,10,10,10,0,3,0
+20832,marshlands,mixed,guard wisp bat wolf,0,7,8,9,8,6,1,9
+20833,woodland,mixed,wolf bat goblin guard,4,10,10,10,10,10,10,10
+20834,marshlands,mixed,goblin wisp wolf,0,10,10,10,10,10,10,10
+20835,marshlands,mixed,bat wisp,0,9,10,10,10,0,5,10
+20836,woodland,mixed,bat guard goblin wolf,0,10,10,10,10,10,8,10
+20837,woodland,mixed,wolf bat guard,0,10,10,10,10,10,10,10
+20838,marshlands,mixed,bat wisp guard wolf,0,10,10,10,10,10,10,10
+20839,woodland,raiders,goblin guard wolf,0,10,10,10,10,10,10,10
+20840,woodland,swarm,bat goblin wolf guard wisp,0,0,10,10,10,8,0,7
+20841,woodland,mixed,bat goblin,0,10,10,10,10,10,8,10
+20842,marshlands,legion,guard ogre wolf wisp,0,10,10,10,6,10,3,10
+20843,marshlands,mixed,ogre guard bat wisp goblin,0,10,10,10,6,10,10,10
+20844,marshlands,siege,ogre wisp bat wolf,0,0,4,5,0,5,1,5
+20845,woodland,court,wisp goblin bat wolf,0,4,10,10,10,0,2,2
+20846,marshlands,flood,wolf ogre bat guard wisp,0,2,7,7,0,1,4,6
+20847,woodland,swarm,bat guard goblin wolf,0,8,10,10,10,10,0,10
+20848,marshlands,legion,guard wisp,0,5,10,10,8,8,0,5
+20849,woodland,mixed,wisp guard wolf bat,0,10,10,10,10,9,9,10
+20850,woodland,siege,ogre bat goblin,0,10,10,10,10,10,10,10
+20851,woodland,mixed,guard goblin wolf,0,10,10,10,10,10,10,10
+20852,woodland,mixed,goblin bat guard,0,10,10,10,10,10,7,10
+20853,woodland,mixed,goblin wolf guard ogre,0,10,10,10,6,10,6,10
+20854,woodland,swarm,bat wolf goblin guard,0,10,10,10,10,10,0,10
+20855,woodland,mixed,wisp goblin wolf bat,0,10,10,10,10,10,4,10
+20856,marshlands,siege,ogre guard goblin wolf bat,0,9,10,10,0,5,1,10
+20857,woodland,court,wisp wolf guard goblin,0,7,10,10,10,5,10,5
+20858,marshlands,mixed,guard wisp bat,0,7,7,10,10,3,3,5
+20859,woodland,swarm,bat wolf guard,0,9,10,10,10,10,0,6
+20860,marshlands,mixed,wisp goblin guard,8,10,10,10,10,10,10,10
+20861,marshlands,mixed,guard ogre wisp bat,0,7,7,7,1,5,0,3
+20862,marshlands,mixed,wolf bat goblin wisp,0,10,10,10,10,9,8,10
+20863,marshlands,mixed,ogre guard wolf,0,10,10,10,0,10,6,10
+20864,woodland,siege,ogre goblin guard wisp,0,5,6,10,0,10,0,10
+20865,marshlands,mixed,wisp wolf guard,0,10,10,10,10,10,10,10
+20866,marshlands,flood,wolf guard ogre,0,3,8,8,0,0,7,2
+20867,woodland,siege,ogre goblin bat wisp,0,2,6,10,2,7,3,10
+20868,marshlands,legion,guard wisp goblin,0,10,10,10,10,10,6,10
+20869,marshlands,mixed,ogre guard wolf,0,6,10,10,0,6,4,6
+20870,marshlands,swarm,bat guard ogre wolf,0,10,10,10,10,10,0,10
+20871,marshlands,mixed,wisp goblin bat ogre,0,8,10,10,2,7,5,9
+20872,marshlands,swarm,bat wisp ogre wolf guard,0,10,10,10,10,10,0,8
+20873,woodland,swarm,bat goblin ogre guard,0,5,10,10,10,10,0,6
+20874,marshlands,swarm,bat wisp ogre goblin,0,9,10,10,10,9,0,10
+20875,marshlands,flood,wolf wisp guard bat,0,7,9,9,0,4,9,1
+20876,woodland,mixed,goblin wolf guard,0,10,10,10,10,10,9,10
+20877,marshlands,swarm,bat wisp guard ogre wolf,0,4,10,10,6,9,0,6
+20878,marshlands,flood,wolf wisp guard goblin,0,10,10,10,4,10,10,10
+20879,woodland,mixed,goblin wolf bat,2,10,10,10,10,10,9,10
+20880,woodland,swarm,bat wolf goblin ogre guard,0,10,10,10,6,10,0,10
+20881,marshlands,flood,wolf bat,0,8,8,9,0,7,9,5
+20882,marshlands,legion,guard wolf wisp bat,0,7,9,10,6,10,0,4
+20883,marshlands,legion,guard wisp ogre wolf,0,9,10,10,5,10,0,8
+20884,marshlands,legion,guard wisp wolf ogre,0,10,10,10,10,10,9,10
+20885,marshlands,mixed,wolf guard ogre,0,3,9,9,0,6,0,0
+20886,marshlands,mixed,wisp guard wolf ogre,0,0,8,9,0,9,0,8
+20887,marshlands,mixed,ogre guard wolf wisp bat,0,6,10,10,6,10,10,10
+20888,marshlands,swarm,bat guard goblin,0,7,10,10,10,10,0,9
+20889,marshlands,siege,ogre wisp guard bat,0,6,4,6,0,0,0,0
+20890,woodland,mixed,wolf goblin bat guard wisp,0,10,10,10,10,10,9,10
+20891,woodland,swarm,bat wolf guard goblin,0,10,10,10,10,8,0,10
+20892,woodland,swarm,bat guard goblin wolf ogre,0,6,10,10,10,9,0,5
+20893,marshlands,flood,wolf ogre guard,0,10,10,10,1,10,6,8
+20894,woodland,mixed,goblin wolf guard bat wisp,0,10,10,10,10,10,10,10
+20895,marshlands,mixed,ogre wisp goblin guard,0,10,10,10,0,10,0,10
+20896,woodland,court,wisp guard wolf,0,7,10,10,10,6,10,10
+20897,woodland,mixed,goblin wolf,9,10,10,10,10,10,10,10
+20898,marshlands,flood,wolf guard,0,8,10,10,0,7,9,2
+20899,woodland,mixed,ogre guard bat goblin,0,10,10,10,10,10,6,10
+20900,woodland,mixed,goblin wolf bat guard,0,10,10,10,10,10,10,10
+20901,marshlands,siege,ogre wisp,0,4,10,10,2,0,10,9
+20902,woodland,swarm,bat goblin wisp,0,8,10,10,10,7,0,8
+20903,woodland,swarm,bat guard,0,3,10,10,10,10,0,8
+20904,marshlands,siege,ogre bat guard wisp,0,0,10,10,0,6,0,10
+20905,marshlands,swarm,bat wisp guard,0,1,10,10,10,10,0,4
+20906,woodland,raiders,goblin wolf wisp bat,0,10,10,10,10,10,10,10
+20907,marshlands,siege,ogre wisp bat wolf,0,10,10,10,6,10,2,6
+20908,marshlands,legion,guard wisp ogre bat,0,10,10,10,10,10,10,10
+20909,marshlands,flood,wolf wisp guard,0,6,10,10,0,1,10,4
+20910,marshlands,mixed,guard bat goblin,0,10,10,10,10,10,5,10
+20911,marshlands,mixed,bat wisp guard ogre,0,2,2,4,0,2,0,4
+20912,marshlands,mixed,goblin bat guard wisp,3,10,10,10,10,10,10,10
+20913,marshlands,flood,wolf guard wisp,0,7,10,10,0,4,10,2
+20914,marshlands,swarm,bat ogre guard wolf wisp,0,0,7,7,6,7,0,0
+20915,marshlands,siege,ogre guard bat,0,6,10,10,0,10,3,10
+20916,marshlands,legion,guard ogre wolf,0,2,10,10,4,10,0,6
+20917,marshlands,legion,guard wisp,0,9,10,10,10,9,2,8
+20918,woodland,mixed,wolf goblin bat,0,10,10,10,10,10,6,10
+20919,woodland,raiders,goblin guard wolf bat,0,10,10,10,10,10,10,10
+20920,marshlands,flood,wolf guard,0,9,10,10,0,8,10,3
+20921,woodland,mixed,goblin wolf wisp bat,0,10,10,10,10,9,8,10
+20922,marshlands,mixed,wisp bat ogre wolf,0,10,10,10,2,10,5,10
+20923,woodland,mixed,wolf wisp goblin guard,0,10,10,10,10,10,10,10
+20924,woodland,mixed,wisp guard bat goblin,0,10,10,10,10,10,8,10
+20925,marshlands,mixed,ogre wolf bat wisp,0,10,10,10,0,3,9,10
+20926,marshlands,mixed,guard goblin ogre,0,10,10,10,0,6,0,6
+20927,marshlands,swarm,bat wisp goblin,0,1,10,10,10,7,0,1
+20928,woodland,raiders,goblin guard,0,10,10,10,10,10,10,10
+20929,marshlands,mixed,guard wolf wisp bat ogre,0,6,2,6,0,3,0,6
+20930,woodland,court,wisp wolf ogre,0,0,6,6,6,0,0,0
+20931,marshlands,flood,wolf wisp ogre,0,10,10,10,0,10,9,10
+20932,marshlands,siege,ogre bat guard,0,3,9,10,2,10,0,10
+20933,woodland,mixed,goblin wolf guard ogre,0,6,10,10,5,10,10,6
+20934,woodland,swarm,bat wolf goblin guard,0,10,10,10,10,10,0,10
+20935,woodland,mixed,goblin wolf guard bat,0,10,10,10,10,10,10,10
+20936,marshlands,mixed,ogre wolf guard,0,10,10,10,10,10,10,10
+20937,woodland,siege,ogre goblin guard wolf bat,0,6,10,10,0,10,10,10
+20938,marshlands,legion,guard bat ogre,0,10,10,10,10,10,2,9
+20939,woodland,raiders,goblin guard,0,10,10,10,10,10,10,10
+20940,woodland,raiders,goblin wisp guard,0,10,10,10,10,10,10,10
+20941,woodland,raiders,goblin guard bat wolf,0,10,10,10,10,10,10,10
+20942,marshlands,mixed,guard wolf bat,0,10,10,10,10,10,6,10
+20943,marshlands,mixed,wolf bat guard ogre,0,10,10,10,0,10,2,10
+20944,marshlands,mixed,wisp bat ogre,0,10,10,10,10,10,10,10
+20945,marshlands,flood,wolf bat,0,9,8,9,0,6,9,5
+20946,woodland,court,wisp goblin wolf guard bat,0,5,10,10,10,3,10,2
+20947,woodland,siege,ogre wolf guard goblin bat,0,10,10,10,6,10,6,10
+20948,woodland,swarm,bat wolf goblin guard wisp,0,10,10,10,10,9,0,10
+20949,woodland,raiders,goblin bat wolf ogre,0,10,10,10,6,10,10,10
+20950,marshlands,mixed,wolf guard wisp,0,10,10,10,10,9,10,10
+20951,woodland,swarm,bat wolf,0,3,10,10,10,10,0,7
+20952,woodland,raiders,goblin guard bat wolf,0,10,10,10,10,10,10,10
+20953,marshlands,siege,ogre wisp guard,0,0,4,4,0,4,0,0
+20954,woodland,mixed,wolf goblin bat,0,10,10,10,10,10,10,10
+20955,marshlands,flood,wolf guard goblin bat,0,10,10,10,3,10,10,10
+20956,woodland,swarm,bat wolf goblin guard,0,5,10,10,10,10,0,10
+20957,marshlands,flood,wolf ogre wisp,0,10,10,10,0,10,10,10
+20958,marshlands,mixed,bat ogre wisp wolf guard,0,5,7,10,0,10,0,7
+20959,woodland,raiders,goblin ogre,0,10,10,10,10,10,10,10
+20960,woodland,siege,ogre guard bat goblin,0,6,10,10,6,10,5,10
+20961,marshlands,mixed,guard wisp bat,0,10,8,10,10,10,7,9
+20962,marshlands,mixed,bat wisp goblin ogre,0,10,10,10,0,7,5,6
+20963,woodland,mixed,wolf goblin ogre,2,10,10,10,6,10,10,10
+20964,marshlands,swarm,bat guard wolf ogre,0,10,10,10,10,10,0,10
+20965,marshlands,mixed,wisp bat,0,8,10,10,10,4,0,8
+20966,woodland,mixed,goblin guard ogre,0,10,10,10,6,10,2,10
+20967,marshlands,mixed,wisp wolf ogre bat,2,10,10,10,10,10,9,10
+20968,woodland,siege,ogre goblin bat wolf guard,0,6,6,6,6,6,6,6
+20969,woodland,court,wisp wolf bat guard,0,6,9,10,10,2,8,1
+20970,woodland,raiders,goblin bat wolf guard,0,10,10,10,10,10,8,10
+20971,marshlands,siege,ogre goblin,5,6,10,10,10,6,10,10
+20972,marshlands,swarm,bat ogre wisp,0,1,10,10,6,9,0,2
+20973,marshlands,mixed,ogre bat wisp guard,0,5,10,10,2,4,0,10
+20974,marshlands,swarm,bat wisp wolf,0,2,10,10,10,8,0,1
+20975,woodland,court,wisp wolf bat guard,0,4,10,10,10,0,5,3
+20976,marshlands,mixed,guard wisp ogre,0,3,6,6,0,0,0,0
+20977,woodland,mixed,goblin wolf wisp bat,0,10,10,10,10,10,10,10
+20978,woodland,siege,ogre bat guard,0,6,10,10,2,10,1,10
+20979,woodland,mixed,wisp wolf goblin bat,1,10,10,10,10,10,10,10
+20980,woodland,siege,ogre wisp goblin wolf,0,8,10,10,6,10,2,2
+20981,woodland,raiders,goblin wolf guard ogre,0,10,10,10,10,10,6,10
+20982,woodland,swarm,bat goblin guard,0,9,10,10,10,10,0,7
+20983,marshlands,mixed,ogre wolf guard,0,5,10,10,0,10,1,10
+20984,woodland,court,wisp goblin wolf,0,2,10,10,10,4,8,3
+20985,marshlands,flood,wolf goblin wisp bat guard,0,10,10,10,1,10,9,10
+20986,marshlands,swarm,bat goblin wisp wolf,0,10,10,10,10,10,0,10
+20987,woodland,mixed,wolf goblin bat guard wisp,0,10,10,10,10,10,10,10
+20988,marshlands,swarm,bat guard,0,10,10,10,10,10,0,7
+20989,marshlands,swarm,bat wisp guard ogre,0,5,9,10,6,10,0,0
+20990,marshlands,mixed,ogre bat guard,0,4,9,9,6,9,0,7
+20991,woodland,siege,ogre wolf guard,0,10,10,10,0,10,0,6
+20992,marshlands,mixed,guard wisp wolf bat ogre,0,2,10,10,2,10,4,10
+20993,marshlands,swarm,bat goblin,0,0,10,10,10,4,0,0
+20994,woodland,swarm,bat goblin guard wolf,0,10,10,10,10,10,0,10
+20995,woodland,raiders,goblin bat wolf wisp,0,10,10,10,10,10,10,10
+20996,marshlands,legion,guard wisp wolf bat,0,6,9,9,8,9,1,6
+20997,marshlands,siege,ogre wisp bat,0,10,10,10,0,10,0,10
+20998,marshlands,siege,ogre wisp guard goblin,0,10,10,10,2,10,0,10
+20999,marshlands,siege,ogre guard wisp bat,0,6,10,10,0,9,0,10
+21000,marshlands,swarm,bat goblin wolf,0,6,9,10,10,7,0,5
+21001,marshlands,swarm,bat wolf guard wisp,0,0,10,10,10,8,0,6
+21002,marshlands,swarm,bat wisp goblin,0,0,10,10,10,6,0,3
+21003,woodland,mixed,guard goblin wolf bat,0,8,10,10,8,10,9,10
+21004,woodland,court,wisp bat wolf goblin,0,5,10,10,10,0,9,1
+21005,marshlands,mixed,wisp guard ogre,0,6,6,9,0,9,0,9
+21006,marshlands,mixed,wolf wisp bat guard,0,8,10,10,10,10,10,9
+21007,marshlands,mixed,wolf guard,0,10,10,10,10,10,10,10
+21008,marshlands,siege,ogre wolf wisp,0,2,10,10,0,9,0,10
+21009,marshlands,legion,guard wolf bat goblin,0,8,10,10,8,10,1,10
+21010,marshlands,mixed,guard ogre wolf,0,6,10,10,0,9,0,1
+21011,woodland,court,wisp bat guard wolf,0,6,10,10,10,4,5,5
+21012,marshlands,mixed,bat wisp wolf ogre,0,6,4,10,0,3,10,6
+21013,marshlands,flood,wolf ogre wisp guard,0,4,7,10,0,7,10,4
+21014,marshlands,siege,ogre wisp,0,3,10,10,0,0,0,7
+21015,marshlands,mixed,wisp bat guard,0,10,10,10,10,10,2,10
+21016,marshlands,legion,guard bat wisp goblin wolf,0,7,10,10,9,8,0,9
+21017,woodland,mixed,goblin wolf bat wisp,0,10,10,10,10,10,8,10
+21018,marshlands,mixed,ogre guard bat wisp,0,2,10,10,6,10,0,10
+21019,marshlands,mixed,wisp ogre wolf,0,0,7,8,0,0,1,8
+21020,marshlands,mixed,wisp wolf ogre goblin guard,0,10,10,10,10,10,4,10
+21021,woodland,mixed,goblin wolf guard bat,0,10,10,10,10,10,6,10
+21022,marshlands,swarm,bat ogre,0,0,10,10,6,7,0,0
+21023,marshlands,legion,guard wisp wolf ogre,0,10,10,10,6,10,4,9
+21024,marshlands,mixed,bat ogre guard,0,10,10,10,0,10,0,6
+21025,woodland,court,wisp guard goblin bat,0,5,10,10,10,5,10,1
+21026,woodland,siege,ogre goblin,1,6,10,10,6,10,10,10
+21027,marshlands,flood,wolf bat guard wisp,0,10,10,10,10,10,10,10
+21028,woodland,raiders,goblin guard wolf,0,10,10,10,10,10,10,10
+21029,woodland,mixed,goblin wolf,10,10,10,10,10,10,10,10
+21030,woodland,swarm,bat wolf goblin,0,10,10,10,10,10,0,7
+21031,woodland,court,wisp bat goblin,0,3,10,10,10,0,3,0
+21032,marshlands,siege,ogre goblin wisp,0,0,10,10,6,5,10,10
+21033,marshlands,mixed,goblin wolf guard,0,10,10,10,10,10,10,10
+21034,marshlands,mixed,ogre wisp bat guard,0,10,5,10,2,9,0,9
+21035,woodland,raiders,goblin bat,0,10,10,10,10,10,10,10
+21036,marshlands,legion,guard ogre wolf,0,3,10,10,4,10,0,10
+21037,marshlands,mixed,guard wisp goblin,0,10,10,10,10,10,10,7
+21038,woodland,court,wisp bat,0,2,10,10,10,5,8,2
+21039,woodland,mixed,guard wolf bat goblin,0,10,10,10,10,10,4,10
+21040,marshlands,flood,wolf guard wisp ogre goblin,0,2,10,10,0,4,5,9
+21041,woodland,mixed,goblin ogre wisp,0,6,10,10,10,10,10,10
+21042,marshlands,legion,guard goblin wolf ogre,0,7,10,10,6,10,0,8
+21043,woodland,swarm,bat wisp wolf ogre goblin,0,10,10,10,6,10,0,10
+21044,marshlands,mixed,guard wolf bat wisp,0,10,10,10,10,9,9,10
+21045,marshlands,mixed,guard wisp bat ogre,0,4,6,6,2,1,0,0
+21046,marshlands,siege,ogre guard wolf wisp,0,6,6,10,0,5,0,10
+21047,woodland,mixed,bat goblin wisp,3,10,10,10,10,10,10,10
+21048,marshlands,siege,ogre goblin bat guard,0,10,10,10,1,10,1,6
+21049,woodland,mixed,ogre bat wolf goblin,1,10,10,10,5,10,10,10
+21050,woodland,mixed,wisp goblin bat wolf,0,10,10,10,10,10,10,10
+21051,woodland,raiders,goblin guard,0,10,10,10,10,10,10,10
+21052,marshlands,mixed,bat wisp ogre guard,0,10,10,10,6,10,9,10
+21053,marshlands,siege,ogre bat wolf wisp,0,1,2,3,0,0,3,1
+21054,woodland,siege,ogre guard goblin wisp wolf,0,6,10,10,0,10,0,0

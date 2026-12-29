@@ -10,6 +10,8 @@ const BattlefieldNames=(()=>{
  }
  const endings={
   classic:['Trail','Path','Ride','Track'],
+  clearing:['Clearing','Glade','Meadow','Green'],
+  edge:['Edge','Verge','Boundary','Fringe'],
   causeway:['Causeway','Walk','Way','Isles'],
   longroad:['Long Road','Reach','Run','Mile'],
   choke:['Narrows','Pass','Gate','Gap']
@@ -73,6 +75,10 @@ const BattlefieldNames=(()=>{
   }
   const themed=roll>85
   const pool=themed?named:{...atmosphere[biome],...atmosphere[family]}
+  if(!themed&&(family==='clearing'||family==='edge')){
+   delete pool.mill
+   pool.crown=['The Royal Hunt','The Crown Road']
+  }
   const theme=stream('title/theme').pick(Object.keys(pool))
   return {name:stream('title/wording').pick(pool[theme]),theme,
    nameStyle:themed?'encounter':'atmospheric'}

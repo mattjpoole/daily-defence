@@ -48,6 +48,7 @@ h1{margin:10px 0 0;font-size:36px;letter-spacing:-1px;line-height:1.1}
 .forecast{padding:12px 18px;flex:1;min-height:68px;gap:8px}
 .unit{gap:3px;font-size:15px;padding:3px 8px}.unit i{width:var(--enemy-size)}
 #incoming>span{margin-right:5px}
+#incoming{flex-wrap:wrap}
 #speed{width:54px;font-size:17px}
 aside{padding:19px;display:flex;flex-direction:column;gap:18px}
 #shop{display:flex;flex-direction:column;gap:10px;flex:1}
@@ -79,6 +80,11 @@ footer{margin:23px 0;color:#8f9ab6;font-size:11px;gap:10px}
 }
 dialog{width:min(450px,94vw);color:white;padding:24px;line-height:1.5}
 dialog::backdrop{background:#080c19b8}
+.enemyDetail{display:flex;align-items:center;gap:18px;margin:16px 0}
+.enemyDetail i{width:112px;border-radius:12px;background:radial-gradient(#414e6b,#252e43)}
+.enemyDetail p,.enemyStats{margin:0;line-height:1.7}
+.enemyStats{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:440px){.enemyDetail{flex-direction:column;gap:10px;text-align:center}.enemyStats{text-align:center}}
 h2,h3{margin:0}p{color:#cad1e5;font-size:15px}
 dialog button{padding:9px 12px}dialog .card{margin:9px 0;line-height:1.3}
 dialog small,.details{color:var(--dim)}

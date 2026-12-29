@@ -245,6 +245,33 @@ test('filesystem game',async t=>{
    .map(k=>{const g=JSON.parse(localStorage[k]);return g.entrances[0].edge+' '+g.encounter}).sort()),
    ['east flood','east legion','north flood'])
  })
+ await t.test('aerial playtest restores a mobile wave preview with Bat immunity',async t=>{
+  const checkpoint={day:20815,generatorVersion:4,rulesetVersion:4,wave:4,squadReady:true,remaining:15}
+  const {page,action}=await open(t,{'ddPlaytest-4-4-20815-biomes-----encounters1':checkpoint},320,new URL('playtest.html',url).href)
+  await page.click('a[href*="seed=20815"][href*="generator=4"]')
+  await action('close')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await action('enemy bat')
+  assert.match(await page.innerText('dialog'),/Weak against Ballistic\s+Immune to Melee/i)
+  assert.equal(await page.getAttribute('.enemyDetail img','src'),await page.getAttribute('#incoming [data-action="enemy bat"] img','src'))
+  await action('close')
+  await action('enemy elite_wolf')
+  assert.equal(await page.textContent('#modal h2'),'Alpha Wolf')
+  assert.notEqual(await page.getAttribute('.enemyDetail img','src'),await page.getAttribute('#incoming [data-action="enemy wolf"] img','src'))
+ })
+ await t.test('Bat artwork opens directly over the briefing without changing the wave mix',async t=>{
+  const {page,action}=await open(t,{},320,new URL('playtest.html',url).href)
+  await page.click('a[href*="batPreview"]')
+  await page.waitForSelector('.enemyDetail img')
+  assert.equal(await page.textContent('#modal h2'),'Bat')
+  assert.match(await page.textContent('#biomeLabel'),/Generator v3/)
+  for(const width of [320,768]){
+   await page.setViewportSize({width,height:568})
+   assert.ok(await page.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=innerHeight))
+  }
+  await action('close')
+  assert.ok(await page.isVisible('#briefing'))
+ })
  await t.test('Woodland playtests offer both named encounters and the original waves',async t=>{
   const {page}=await open(t,{},375,new URL('playtest.html?seed=20812&generator=3&family=classic',url).href)
   for(const [id,title] of [['raiders','The Thornwood Raiders'],['court','The Lantern Court'],['mixed','']]){

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<title>Woodland layouts · Daily Defence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101e1b;color:#f6efd9;font:14px/1.4 system-ui,sans-serif}
+main{width:min(824px,96%);margin:22px auto}
+header,section,h2,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+small,b{font:bold 11px/1.4 monospace;text-transform:uppercase;letter-spacing:1.5px;color:#efc778}
+h1,h2,p{margin:0}
+h1{font:normal 34px Georgia,serif}
+h2{font:normal 21px Georgia,serif;margin-bottom:8px}
+h2 span{color:#a5bdab;font:12px monospace}
+section{border-block:1px solid #355046;padding:10px 0;margin:14px 0 18px;color:#c0d1c5}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #486254;background:#1a3029;border-radius:4px;padding:4px 10px}
+button[aria-pressed=true]{background:#f0ca81;color:#18271e;border-color:#f0ca81}
+#maps{display:grid;grid-template-columns:repeat(2,400px);gap:22px 24px}
+canvas{display:block;width:100%;height:auto;cursor:crosshair;box-shadow:0 0 0 1px #56705b}
+p{color:#c0d1c5;margin-top:7px;font-size:13px}
+@media(max-width:858px){main{width:min(400px,94%)}#maps{grid-template-columns:100%}}
+</style>
+<main>
+<header><div><small>Daily Defence &nbsp; / &nbsp; Layout study</small><h1>Woodland</h1></div><b>400 × 260 &nbsp; · &nbsp; 8 sites</b></header>
+<section><nav aria-label="Tower range"></nav><span>Choose a tower, then tap a site to see its reach.</span></section>
+<div id="maps"></div>
+</main>
+<script src="js/releases.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/engine/maps.js"></script>
+<script src="game.js"></script>
+<script src="js/castle-art.js"></script>
+<script src="art.js"></script>
+<script>
+// Static sketches only. No family registration or gameplay state is persisted.
+const sketches=[
+ ['Classic','The existing river crossing links two winding approaches.'],
+ ['The Clearing','Commit to the entrance or cover the far side of the glade.',
+  [[-10,174],[78,174],[78,52],[282,52],[282,199],[370,199]],
+  [[40,135],[115,185],[40,79],[122,92],[204,21],[241,100],[326,88],[242,173]]],
+ ['The Switchback','Sites between the bends can catch the same pack twice.',
+  [[-10,50],[279,50],[279,132],[103,132],[103,211],[370,211]],
+  [[51,92],[131,91],[220,91],[320,68],[321,136],[62,183],[177,172],[259,171]]],
+ ['The Forest Edge','The road hugs the boundary. Every site faces outwards.',
+  [[-10,64],[362,64],[362,222],[54,222]],
+  [[49,104],[126,106],[230,104],[319,100],[319,148],[267,183],[190,183],[117,178]]]
+]
+async function show(){
+ await Releases.prepare({generatorVersion:1,rulesetVersion:4})
+ const boards=[]
+ let tower='archer'
+ for(const [name,caption,route,pads] of sketches){
+  const g=Simulation.createGame(20816,1,4)
+  if(route)Object.assign(g,{route,routes:[route],pads,keep:route.at(-1),
+   entrances:[{position:route[0],flag:[10,route[0][1]]}],terrain:{bridges:[]},random:GameMap.seed(20846)})
+  g.spot=-1
+  const layout=CastleArt.layout(g)
+  // The scenery painter avoids planting trees at pad positions. Reserve
+  // the meadow for grass during painting only, keeping eight playable sites.
+  if(name==='The Clearing'){
+   layout.pads=[...layout.pads]
+   for(let x=113;x<=257;x+=24)for(let y=80;y<=224;y+=24)layout.pads.push([x,y])
+  }
+  const terrain=GameArt.landscape(layout,CastleArt.castle)
+  const length=g.route.slice(1).reduce((sum,p,i)=>sum+GameMap.dist(p,g.route[i]),0)
+  const article=document.createElement('article')
+  article.innerHTML='<h2>'+name+'<span>'+length+' units of road</span></h2><canvas width="400" height="260"></canvas><p>'+caption+'</p>'
+  document.querySelector('#maps').append(article)
+  const canvas=article.querySelector('canvas')
+  canvas.setAttribute('aria-label',name+'. Select a site with keys 1 to 8. Escape clears the selection.')
+  canvas.tabIndex=0
+  const draw=GameArt.createRenderer(canvas)
+  let site=null
+  function render(){draw(g,terrain,tower,site,null,true)}
+  boards.push(render)
+  canvas.onclick=e=>{
+   const rect=canvas.getBoundingClientRect()
+   const p=[400*(e.clientX-rect.left)/rect.width,260*(e.clientY-rect.top)/rect.height]
+   const i=g.pads.findIndex(q=>GameMap.dist(p,q)<21)
+   site=i<0||site===i?null:i
+   render()
+  }
+  canvas.onkeydown=e=>{
+   if(/^[1-8]$/.test(e.key))site=Number(e.key)-1
+   if(e.key==='Escape')site=null
+   render()
+  }
+ }
+ const nav=document.querySelector('nav')
+ for(const [id,label] of Object.entries({archer:'Archer',fort:'Garrison',spire:'Arcane'})){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.setAttribute('aria-pressed',tower===id)
+  button.onclick=()=>{
+   tower=id
+   for(const b of nav.children)b.setAttribute('aria-pressed',b===button)
+   boards.forEach(render=>render())
+  }
+  nav.append(button)
+ }
+ boards.forEach(render=>render())
+ window.addEventListener('resize',()=>requestAnimationFrame(()=>boards.forEach(render=>render())))
+}
+show()
+</script>
+</html>

@@ -36,6 +36,13 @@ test('all poses mirror, flash and share their silhouettes with the forecast',asy
   })
  })
  assert.deepEqual(poses,[16,16,16,16,16])
+ assert.equal(await page.locator('#elites canvas').count(),12)
+ assert.ok(await page.evaluate(()=>pairs.filter(p=>p.id.startsWith('elite_')).every(({id})=>{
+  for(const dir of ['left','right','up','down'])for(let i=0;i<4;i++){
+   if(EnemyArt.draw(id,i,dir).toDataURL()===EnemyArt.draw(id.slice(6),i,dir).toDataURL())return false
+  }
+  return true
+ })))
  assert.deepEqual(await page.evaluate(()=>{
   const route=[[0,0],[0,10],[10,10],[10,0],[0,0]]
   return [0,9.99,10,19.99,20,29.99,30].map(p=>EnemyArt.facing(route,p))

@@ -284,7 +284,7 @@ $('#help').onclick=()=>show('How to play',`
 <p>Protect the blue keep through five waves. Each enemy that slips past costs one life. Ogres cost ${rules.ogreDamage===4?"four":rules.ogreDamage}.</p>
 <p><b>1. Build</b><br>Choose a tower and tap a + site. Tap a built tower to upgrade or sell. Kills earn gold, and each cleared wave adds ${rules.waveGold} gold.</p>
 <p>Take your time before wave one. After that, you have ${breakSeconds} seconds between waves, even at 2× speed. Menus stay on the clock. Pause to take a break or send the wave early when ready.</p>
-<p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+${Math.round((rules.weakness-1)*100)}% damage) and resistance (−${Math.round((1-rules.resistance)*100)}%). Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to ${rules.holdSeconds} seconds. At level ${rules.soldiers.length}, a Garrison deploys ${rules.soldiers.at(-1)} soldiers.</p>
+<p><b>2. Counter enemies</b><br>Tap an enemy in the wave preview to see its weakness (+${Math.round((rules.weakness-1)*100)}% damage) and resistance (−${Math.round((1-rules.resistance)*100)}%). ${enemies.bat?"Bats fly over soldiers and take no melee damage, including Quake. ":""}Towers and heroes attack automatically. Garrison soldiers each hold one enemy for up to ${rules.holdSeconds} seconds. At level ${rules.soldiers.length}, a Garrison deploys ${rules.soldiers.at(-1)} soldiers.</p>
 <p><b>3. Use your squad</b><br>Use Edit squad before wave one to change your picks. To move your hero, tap them on the map, then tap a free site. Select a spell during combat and tap the map. Spend skill points between waves or during battle.</p>
 <p>Everyone gets the same map at midnight UTC. Only your first result counts. Keep all ${rules.lives} lives for a perfect defence.</p>`+button('close','Got it','primary'))
 $('#stats').onclick=()=>{
@@ -326,7 +326,7 @@ function showBriefing(){
  $('#encounterLine').textContent=line
  $('#encounter').hidden=!g.encounterName
  $('#encounterTitle').textContent=g.encounterName||''
- $('#encounterArt').innerHTML=g.encounterName?icon(g.queues[0][0]):''
+ $('#encounterArt').innerHTML=g.encounterName?icon(g.lead??g.queues[0][0]):''
  briefing.showModal()
 }
 briefing.oncancel=e=>{if(!g.squadReady)e.preventDefault()}
@@ -394,8 +394,12 @@ function menu(action,id,k,source){
  case 'cancel':select(null);break
  case 'close':dialog.close();break
  case 'enemy':{
-  const [name,hp,v,reward,weak,resist]=enemies[id]
-  show(name,'<p>Weak against '+typeText(weak)+'<br>Resists '+typeText(resist)+'</p><p>'+Math.round(hp*healthScale(g))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
+  const [name,hp,v,reward,weak,resist,immune,factor]=enemies[id]
+  const defence=immune!=null?'Immune to '+typeText(immune):'Resists '+typeText(resist)+(factor!=null?' (−'+Math.round((1-factor)*100)+'%)':'')
+  const base=id.startsWith('elite_')&&enemies[id.slice(6)]
+  const bonus=base?'<br>Elite · +'+Math.round(100*(hp/base[1]-1))+'% health'+(v>base[2]?' · +'+Math.round(100*(v/base[2]-1))+'% speed':''):''
+  show(name,'<div class="enemyDetail">'+icon(id)+'<p>Weak against '+typeText(weak)+'<br>'+defence+
+   (immune===0?'<br>Flies over Garrison soldiers.':'')+bonus+'</p></div><p class="enemyStats">'+Math.round(hp*healthScale(g))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
   break}
  case 'tower':
   if(typeof selection==='number'&&!t)build(selection,id)

@@ -9,6 +9,11 @@ main{max-width:900px;--tower-size:57px;--hero-size:48px;--enemy-size:32px}
 header{padding:16px 22px}
 h1{font-size:30px}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 0}
+#elites{grid-template-columns:repeat(3,minmax(0,1fr))}
+#elites article>div{display:flex;align-items:center;justify-content:center}
+#elites canvas{width:46%;margin:0}
+#elites canvas:first-child{width:39%;max-width:96px}
+@media(max-width:610px){#elites{grid-template-columns:repeat(2,minmax(0,1fr))}}
 article{background:#232f49;border:1px solid #40516c;text-align:center;border-radius:10px;padding:10px 0}
 article i,article canvas{display:block;margin:auto;width:100%;max-width:112px;height:auto;aspect-ratio:1;image-rendering:pixelated}
 article i{max-width:112px}
@@ -30,7 +35,7 @@ button{min-height:36px;padding:6px 11px}
 }
 </style>
 <main>
-<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.5.0</b><h1>Enemy sprites</h1></header>
+<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.6.0</b><h1>Enemy sprites</h1></header>
 <section class="transport">
  <button id="pause" class="gold">Pause</button>
  <button id="speed">1× speed</button>
@@ -39,7 +44,9 @@ button{min-height:36px;padding:6px 11px}
  </div>
  <button id="flash">Hit preview</button>
 </section>
-<div class="grid"></div>
+<div class="grid" id="elites"></div>
+<h2>Original and updated artwork</h2>
+<div class="grid" id="originals"></div>
 <section>
  <div class="row">
   <div class="pair"><button data-day="20816" aria-pressed="true">Woodland</button><button data-day="20815" aria-pressed="false">Marshlands</button></div>
@@ -73,14 +80,31 @@ let speed=1,clock=0,hitUntil=0,previous=0,game,terrain,length,day
 const cards=ids.map(id=>{
  const cell=document.createElement('article')
  cell.innerHTML='<strong>'+id[0].toUpperCase()+id.slice(1)+'</strong><canvas width="28" height="28"></canvas><small>Original</small>'+GameArt.icon(id)
- $('.grid').append(cell)
+ $('#originals').append(cell)
  return cell.querySelector('canvas').getContext('2d')
 })
+const pairs=[]
+function eliteCards(enemies){
+ for(const id of [...ids,'bat']){
+  const elite='elite_'+id
+  const cell=document.createElement('article')
+  cell.innerHTML='<strong>'+enemies[elite][0]+'</strong><div></div><small>'+enemies[elite][1]+' HP · '+enemies[elite][2]+' speed</small>'
+  for(const unit of [id,elite]){
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=28
+   canvas.setAttribute('aria-label',enemies[unit][0])
+   cell.querySelector('div').append(canvas)
+   pairs.push({id:unit,ctx:canvas.getContext('2d'),rate:id==='wisp'?6:id==='bat'?10:enemies[unit][2]/(id==='ogre'?4:3)})
+  }
+  $('#elites').append(cell)
+ }
+}
 async function battlefield(seed){
  day=seed
- await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:3})
+ await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:4})
  if(day!==seed)return
- game=Simulation.createGame(seed)
+ game=Simulation.createGame(seed,3,4)
+ if(!pairs.length)eliteCards(GameConfig.forGame(game).enemies)
  terrain=GameArt.landscape(game)
  length=game.route.slice(1).reduce((n,p,i)=>n+GameMap.dist(p,game.route[i]),0)
  game.mobs=Array.from({length:15},(_,key)=>({id:ids[key%5],key,hp:70,max:100}))
@@ -92,6 +116,10 @@ function frame(now){
  if(game){
   game.time=clock
   const {enemies}=GameConfig.forGame(game)
+  for(const {ctx,id,rate} of pairs){
+   ctx.clearRect(0,0,28,28)
+   ctx.drawImage(EnemyArt.draw(id,Math.floor(clock*rate)&3,direction,hit),0,0)
+  }
   cards.forEach((ctx,i)=>{
    const rate=i===3?6:enemies[ids[i]][2]/(i===4?4:3)
    ctx.clearRect(0,0,28,28)

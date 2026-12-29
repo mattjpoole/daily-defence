@@ -1,8 +1,40 @@
 # Daily Defence balance lab
 
+The [0.6.0 simulator specification](simulator.md) drives the [current Woodland practice study](practice-woodland.md). See the [pre-layout baseline](practice-current.md), [Siege Breakers comparison](siege-revision.md), [previous practice study](practice.md) and [run instructions](practice-notes.md). The older profiles command remains available for historical comparisons.
+
+The [profile sensitivity study](sensitivity.md) tests how much first attempts depend on spending rules, positioning, skills and spells. It retains the published baseline and game balance.
+
+The [wave pressure audit](pressure.md) tracks road progress, breakthrough health and the impact of casting and hero movement across the same 120 days.
+
+The [intelligence value audit](intelligence.md) compares fixed plans with biome, encounter, preview and combat information, including locked squad controls and repeated execution seeds.
+
+The [Siege Breakers investigation](siege-audit.md) separates the briefing's effect on squad choice from its influence on tower spending and skill allocation.
+
+The [signature enemy audit](signature.md) checks headcount and health dominance by wave and compares planning rules across all six named encounters.
+
+The [Flood Pack timing audit](flood-audit.md) compares acting on Bat previews with waiting for visual contact, keeping a Wolf-focused squad.
+
+The [matched biome study](biome-study.md) separates the effects of terrain, enemy affinities and encounter pools on Competent first attempts.
+
+The [map geometry audit](geometry.md) plays each of the 120 original enemy scripts on all four layouts and compares road length, coverage, overlap, repeated firing opportunities and outcomes by preference.
+
+The [Choke practice study](choke-practice.md) follows up on the 19 days without a perfect Competent defence, comparing Adaptive and Expert retries with and without memory.
+
+The [three remaining Choke solutions](choke-solutions.md) include numbered maps, verified action sequences and timing checks.
+
 Victory should be accessible with sensible decisions. Perfect defence should reward understanding today's battlefield and threats. Mastery should mean adapting across days.
 
 Run commands from the repository root. No web server, packages or deployment needed.
+
+See [simulator strategies and Night Swarm recovery](recovery.md) for the purchase orders, squad choices and response timing behind each profile.
+
+The [named encounter trial](encounters.md) covers the current v4 preview, with 120 matched days and 120 fresh days. Earlier v4 reports below describe the preview at the time of each study.
+
+The [combat effectiveness audit](effectiveness.md) compares damage, costs, range, engagement and overkill on Silverleaf Bend, v3 Thornwood Raiders days and the matched v4 preview.
+
+For the four player profiles, see [the matched 120-day report](profiles.md). Run `node tests/lab/profiles.cjs 120 20815` to repeat it. An optional third argument names a JSON file containing the targets, per-group summaries, individual attempts, purchase histories, moves and wave results.
+
+For the shared Woodland and Marshlands generator, see the [v4 population comparison](populations.md). This runner uses the scheduled v3 and preview v4 engines on matched layouts. Historical studies below keep their original versions.
 
 ```sh
 node tests/lab/run.cjs tests/lab/combat.json combat-results.json

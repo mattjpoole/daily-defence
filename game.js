@@ -8,7 +8,9 @@ function dispatch(group,names){
 const Simulation={
  createGame(day,generatorVersion,rulesetVersion=GameConfig.versionForDay(day),options){
   const map=GameMap.daily(day,generatorVersion,options)
-  const {initial}=GameConfig.get(rulesetVersion).combat
+  const {combat:{initial},enemies}=GameConfig.get(rulesetVersion)
+  if(map.waves.some(wave=>Object.keys(wave).some(id=>!Object.hasOwn(enemies,id))))
+   throw new RangeError('Ruleset does not support this encounter')
   return {...map,day,rulesetVersion,...initial(map)}
  },
  syncInput:g=>GameConfig.forGame(g).combat.syncInput,

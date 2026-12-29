@@ -11,6 +11,16 @@ const BattlefieldStories=(()=>{
    'The charcoal burners came down from the pines carrying everything they could save.',
    'A trail of scattered arrows leads out of the oaks and onto the timber road.'
   ],
+  clearing:[
+   'A scythe lies in the long grass. The haymakers have fled the clearing.',
+   'The watchman saw a lantern go out across the glade.',
+   'A cart stands empty where the western track opens onto the meadow.'
+  ],
+  edge:[
+   'The boundary stones along the forest road have been pulled from the earth.',
+   'The last patrol vanished where the road skirts the pines.',
+   'The foresters have closed the trail that leads in from the outer road.'
+  ],
   causeway:[
    'The waters have receded, uncovering the old stones of the causeway.',
    'The ferry lies on its side in the reeds. The causeway is the only way home.',
@@ -298,7 +308,20 @@ const BattlefieldStories=(()=>{
   if(index<2&&items[0]===shuffle(block-1).at(-1))return items[1-index]
   return items[index]
  }
+ const clues={
+  goblin:['Small boot prints circle the empty supply carts.','A crooked crown has been scratched into the gate.'],
+  wolf:['The dogs have fallen silent. A howl carries down the road.','Fresh paw prints follow the patrol’s tracks.'],
+  guard:['Iron rings against iron beyond the bend.','A line of deep boot prints runs straight through the mud.'],
+  wisp:['Cold lights drift against the wind.','The lanterns are out, but the road still glows.'],
+  bat:['A flutter of wings blots out the stars.','Something stirs beneath the eaves at dusk.'],
+  ogre:['Each distant footfall shakes loose a little mortar.','A handprint spans the width of the gatehouse door.']
+ }
  function describe(g){
+  if(g.generatorVersion===4){
+   const place=pick(g.day,places[g.family],1).replace('{edge}',g.entrances[0].edge+'ern')
+   const hint=pick(g.day,clues[g.lead??g.population[0]],2)
+   return g.lead?{story:place,line:hint}:{story:place+' '+hint,line:''}
+  }
   const family=g.family||'classic',edge=g.entrances[0].edge||'west'
   const threat=Object.hasOwn(signs,g.encounter)?g.encounter:'mixed'
   const opening=pick(g.day,themes[g.theme]??places[family],1)
