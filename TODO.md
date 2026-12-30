@@ -143,14 +143,15 @@ Run the [five-year rotation audit](tests/highlands-waves.cjs) with `node tests/h
 
 The [Highlands preview](README.md#highlands-local-preview) pairs a seeded name with a 300 × 100 landscape for each family. The [sprite tests](tests/enemy-art.cjs) check the mounted, dismounted and Berserk poses at phone and desktop widths, at 1× and 2×, with and without reduced motion.
 
-### 6. Playtest and prepare the release · In progress
+### 6. Playtest and prepare the release · Complete
 
 - [x] Compare all three layouts against all four Highlands threats on matched seeds, then run a fresh sample of the full rotation. Compare ordinary wins, perfect defences, lives lost by wave and which strategies succeed against the v4 baseline. See the [2,112 simulated first attempts and hand playtest candidates](tests/lab/highlands-balance.md). The [single ridge trial](tests/lab/highlands-balance.md#single-ridge-trial) preserved all 384 matched Switchback wins and reduced perfect defences from 369 to 347.
 - [x] Complete [manual playtesting](tests/lab/highlands-balance.md#manual-playtesting) and freeze Highlands balance for 0.7.0. Keep the single ridge on The Switchback and four Mounted Reivers in wave five. All seven maps were won and three perfected across first attempts and practice.
 - [x] Prepare the [0.7.0 release notes](releases.md#v070--highlands), [README](README.md) and production build. Verified 70 files including all 16 portraits, the Highlands score and chanter bank. The [release candidate checks](README.md#release-candidate-checks) passed with 265 main tests, 45 simulator tests, an isolated three-biome music test and a five-year rotation audit.
 - [x] Schedule 0.7.0, generator v5 and ruleset v5 for 31 December 2026 at 00:00 UTC (day 20818). Retain v4 for saved games and practice.
 - [x] Recheck midnight rollover, active battles, historical saves, results and practice with the scheduled build. All 266 main checks and 45 simulator checks passed. The idle briefing moves from The Silent Reeds (v3) to The Lost Chapel (v5, The Night Swarm). Active battles stay on v3. The year-long road and castle checks cover diagonal roads and straight approaches to the gate.
-- [ ] Review and deploy the release, then verify the hosted build and opening challenge.
+- [x] Deploy [2fdcd9b](https://github.com/mattjpoole/daily-defence/commit/2fdcd9bb53bed0a429a2e3576f902bea34a53e9a) to Cloudflare. The scheduled build passed the isolated slow-connection music check on all three biomes with no extra music downloads on repeat visits.
+- [x] Verify hosted build `v2026.12.30.232626 · 2fdcd9b` and all 68 public assets alongside the HTML. In two Chrome tabs opened before deployment, simulate midnight UTC. The idle tab loaded 0.7.0 and The Lost Chapel on v5 while the active battle stayed on v3. Confirmed The Reivers on Cairnmore Moor for 2 January 2027.
 
 ## Backlog
 
