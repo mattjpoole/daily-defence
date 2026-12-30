@@ -30,6 +30,8 @@ const Achievements=(()=>{
   legion: [5,"Something in the Water","Discover The Drowned Legion",[1],"guard"],
   raiders: [5,"A Thorn in Your Side","Discover The Thornwood Raiders",[1],"goblin"],
   court: [5,"Lights in the Trees","Discover The Lantern Court",[1],"wisp"],
+  swarm: [5,"Bats in the Belfry","Discover The Night Swarm",[1],"bat"],
+  siege: [5,"Knock, Knock!","Discover The Siege Breakers",[1],"ogre"],
   played: [6,"Reporting for Duty","Complete daily challenges",[1,7,14,30,50,75,100,150,200,250,300,365],"flag"],
   wins: [6,"To the Victor","Win daily challenges",[1,10,55,125,225],"cup"],
   perfect: [6,"Not a Scratch","Perfect daily defences",[1,6,18,50,100],"heart"],

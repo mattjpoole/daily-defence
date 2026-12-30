@@ -1,7 +1,12 @@
 // Local entry point. The Cloudflare build starts the daily game directly.
 (()=>{
- if(location.protocol!=='file:')return startGame()
+ if(!localCheckout)return startGame()
  const query=new URLSearchParams(location.search)
+ // A bare seed opens the current development challenge in unranked mode.
+ if(query.has('seed')&&!query.has('playtest')){
+  if(!query.has('generator'))query.set('generator','4')
+  query.set('playtest',query.get('generator')==='4'?'4':query.get('generator')==='1'?'2':'3')
+ }
  const playtest=query.has('playtest')
  const preview=['2','3','4'].includes(query.get('generator'))
  const options=Object.fromEntries(['biome','family','edge','encounter'].map(k=>[k,query.get(k)||'']))
@@ -67,7 +72,7 @@
    dialog.showModal()
    return
   }
-  await startGame({storage,planRun,challengeLabel:label,briefingLabel,
+  await startGame({storage,planRun,previewApplication:true,challengeLabel:label,briefingLabel,
    ...(seed===null?{}:{currentDay:()=>seed,clockText:()=>'Fixed seed '+seed})})
   if(batPreview&&document.querySelector('#briefing').open){
    const previewButton=document.createElement('button')

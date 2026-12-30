@@ -98,7 +98,7 @@ test('filesystem game',async t=>{
   await page.click('[data-go="copy-log"]')
   const copied=JSON.parse(await page.evaluate(()=>window.copied))
   assert.equal(copied.context.version,await page.textContent('#version'))
-  assert.deepEqual(copied.context.release,{application:'0.5.0',generator:1,ruleset:1})
+  assert.deepEqual(copied.context.release,{application:'0.6.0',generator:1,ruleset:1})
   await page.evaluate(()=>{window.copied=null})
   const pending=page.waitForEvent('download')
   await page.getByRole('button',{name:'Download JSON'}).click()
@@ -214,6 +214,24 @@ test('filesystem game',async t=>{
   await page.selectOption('[name=playtest]','2')
   await page.click('button.primary')
   await page.locator('#squadMap').filter({hasText:/Ruleset v2 playtest.*Seed 20814/}).waitFor()
+ })
+ await t.test('dev seed links load v4 directly from disk and loopback',async t=>{
+  const server=require('node:http').createServer(require('../dev/serve.cjs').serve)
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const base='http://127.0.0.1:'+server.address().port+'/'
+  const {page}=await open(t,{},375,new URL('playtest.html',url).href)
+  const links=await page.locator('#freshTrials a').evaluateAll(as=>as.map(a=>[a.href,...a.textContent.split(' · ')]))
+  assert.equal(links.length,5)
+  for(const [link,seed,name] of links)for(const target of [link,base+'?seed='+seed]){
+   await page.goto(target)
+   await page.locator('#biomeLabel').filter({hasText:'Ruleset v4 playtest · Generator v4 · Seed '+seed}).waitFor()
+   assert.equal(await page.textContent('#battlefield'),name)
+   assert.match(await page.textContent('#version'),/^v0\.6\.0 /)
+  }
+  await page.reload()
+  await page.locator('#biomeLabel').filter({hasText:'Seed 21111'}).waitFor()
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ddGame')),null)
  })
  await t.test('Marshlands loads on demand and keeps separate checkpoints for entrance overrides',async t=>{
   const {page}=await open(t)
@@ -417,19 +435,20 @@ test('filesystem game',async t=>{
  })
  await t.test('a year of published stories fits small screens with the squad button fully visible',async t=>{
   const {page}=await open(t,{},320,pathToFileURL(asset('index.html')).href)
-  await page.clock.setFixedTime(new Date(20816*86400000))
+  await page.clock.setFixedTime(new Date(20818*86400000))
   await page.reload()
   await page.waitForSelector('#briefing[open]')
   await page.locator('#biomeArt').evaluate(img=>img.decode())
-  const samples=await page.evaluate(()=>{
+  const samples=await page.evaluate(async()=>{
    const data=[]
-   for(let day=20815;day<21180;day++){
-    const map=GameMap.daily(day,3)
+   for(let day=20818;day<21183;day++){
+    await Releases.prepare({day,generatorVersion:4,rulesetVersion:4})
+    const map=GameMap.daily(day,4)
     data.push({day,name:map.name,title:map.encounterName,...BattlefieldStories.describe({...map,day})})
    }
    return data
   })
-  assert.equal(new Set(samples.map(s=>s.title)).size,5)
+  assert.equal(new Set(samples.map(s=>s.title)).size,7)
   for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[768,768]]){
    await page.setViewportSize({width,height})
    const failures=await page.evaluate(samples=>{
@@ -451,7 +470,7 @@ test('filesystem game',async t=>{
    assert.deepEqual(failures,[],width+'x'+height+' overflow on '+failures.join(', '))
   }
  })
- await t.test('the published battlefield release loads all four seeded families and resumes a ranked game',async t=>{
+ await t.test('the published battlefield release loads all six seeded families and resumes a ranked game',async t=>{
   const page=await browser.newPage({viewport:{width:375,height:780}})
   t.after(()=>page.close())
   const errors=[]
@@ -462,7 +481,7 @@ test('filesystem game',async t=>{
    if(file==='favicon.ico')return route.fulfill({status:204})
    return route.fulfill({path:asset(file)})
   })
-  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20815,'causeway','The Flood Pack'],[20816,'classic','The Thornwood Raiders'],[20823,'classic','The Lantern Court'],[20826,'classic',''],[20817,'choke','The Flood Pack'],[20818,'longroad','The Drowned Legion']]){
+  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20815,'causeway','The Flood Pack'],[20816,'classic','The Thornwood Raiders'],[20817,'choke','The Flood Pack'],[20818,'longroad','The Night Swarm'],[20819,'causeway','The Flood Pack'],[20822,'choke','The Flood Pack'],[20823,'clearing','The Siege Breakers'],[20824,'edge','The Lantern Court'],[20836,'classic','']]){
    await page.clock.setFixedTime(new Date(day*86400000))
    await page.goto('https://daily.test/?seed=0&playtest=1')
    await page.waitForSelector('#chooseSquad')
@@ -470,7 +489,7 @@ test('filesystem game',async t=>{
    assert.equal(await page.textContent('#encounterTitle'),encounter)
    assert.equal(await page.isVisible('#encounterTitle'),!!encounter)
    const heading=await page.textContent('#battlefield')
-   const biome=family==='classic'?'woodland':'marshlands'
+   const biome=['classic','clearing','edge'].includes(family)?'woodland':'marshlands'
    assert.ok((await page.innerText('#biomeLabel')).toLowerCase().includes(biome))
    await page.locator('#biomeArt').evaluate(img=>img.decode())
    assert.equal(await page.getAttribute('#biomeArt','src'),biome+'.png')
@@ -498,7 +517,7 @@ test('filesystem game',async t=>{
    await page.click('#ready')
    await page.waitForSelector('#start')
    const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
-   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20815?2:3,3,false])
+   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20815?2:day<20818?3:4,day<20818?3:4,false])
    assert.equal(heading,g.name)
    await page.reload()
    await page.waitForSelector('#start')
@@ -516,7 +535,7 @@ test('filesystem game',async t=>{
    const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
    if(file==='favicon.ico')return route.fulfill({status:204})
    if(file==='js/releases.js')return route.fulfill({contentType:'text/javascript',
-    body:readFileSync(asset(file),'utf8')+'\nmanifest.applications.at(-1).from=20815'})
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.applications.find(a=>a.version==="0.5.0").from=20815'})
    return route.fulfill({path:asset(file)})
   })
   await page.clock.setFixedTime(new Date('2026-12-27T23:59:59Z'))
@@ -564,6 +583,41 @@ test('filesystem game',async t=>{
   await page.click('#settings')
   assert.equal(await page.inputValue('#musicVolume'),'30')
   assert.equal(await page.inputValue('#combatVolume'),'40')
+  assert.deepEqual(errors,[])
+ })
+ for(const active of [false,true])await t.test('31 December UTC rollover '+(active?'keeps active v3 combat':'opens The Lost Chapel on v4'),async t=>{
+  const page=await browser.newPage({viewport:{width:375,height:667}})
+  t.after(()=>page.close())
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(10000)
+  await page.route('https://daily.test/**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(file==='favicon.ico')return route.fulfill({status:204})
+   return route.fulfill({path:asset(file)})
+  })
+  await page.clock.setFixedTime(new Date('2026-12-30T23:59:59Z'))
+  await page.goto('https://daily.test/')
+  await page.locator('#battlefield').filter({hasText:'The Silent Reeds'}).waitFor()
+  assert.match(await page.textContent('#version'),/^v0[.]5[.]0 /)
+  if(active){
+   await prepareDefence(page)
+   await page.click('[data-action="tower archer"]')
+   await page.locator('#sites button:enabled').first().click()
+   await page.click('#start')
+  }
+  await page.clock.setFixedTime(new Date('2026-12-31T00:00:00Z'))
+  if(active){
+   await page.waitForFunction(()=>JSON.parse(localStorage.ddGame).time>1)
+   assert.match(await page.textContent('#version'),/^v0[.]5[.]0 /)
+  }else{
+   await page.locator('#battlefield').filter({hasText:'The Lost Chapel'}).waitFor()
+   assert.match(await page.textContent('#version'),/^v0[.]6[.]0 /)
+   assert.equal(await page.textContent('#encounterTitle'),'The Night Swarm')
+   await prepareDefence(page)
+  }
+  const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
+  assert.deepEqual([g.day,g.generatorVersion,g.rulesetVersion,g.practice],active?[20817,3,3,false]:[20818,4,4,false])
   assert.deepEqual(errors,[])
  })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
@@ -626,7 +680,7 @@ test('filesystem game',async t=>{
    requests.push(file+url.search)
    if(file==='favicon.ico')return route.fulfill({status:204})
    if(file==='js/releases.js'&&!deployed)return route.fulfill({contentType:'text/javascript',
-    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.splice(1);manifest.applications.at(-1).from='+(saved.day+1)})
+    body:readFileSync(asset(file),'utf8')+'\nmanifest.rulesets.splice(1);manifest.applications.find(a=>a.version==="0.5.0").from='+(saved.day+1)})
    return route.fulfill({path:asset(file)})
   })
   await page.goto('https://daily.test/')

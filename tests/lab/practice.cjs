@@ -38,7 +38,7 @@ if(!isMainThread&&workerData?.practice){
   }).once('error',reject).once('exit',code=>code?reject(Error('exit '+code)):resolve())
  }))).then(()=>{
   rows.sort((a,b)=>a.day-b.day)
-  save(process.argv[4]??'tests/lab/practice-woodland-days.csv',rows)
+  save(process.argv[4]??'tests/lab/practice-goblin-days.csv',rows)
   console.log(rows.length,'histories',rows.reduce((n,r)=>n+r.attempts,0),'battles')
  })
 }

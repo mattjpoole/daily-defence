@@ -11,6 +11,8 @@ const numeral='– I II III IV V VI VII VIII IX X XI XII'.split(' ')
 const fmt=n=>n.toLocaleString('en-GB')
 // Combine the game's sprites with pixel badges for distinct medals within a family.
 const motifs={
+ moon:['....wwww.....','...www.......','..www........','..www........','..www........','..wwww.....w.','...wwwwwwww..','....wwwwww...','......ww.....'],
+ keep:['.www.ww.wwww.','.www.ww.wwww.','.wwwwwwwwwww.','..bbbbbbbbb..','..wwwwwwwww..','..www...www..','..www...www..','..www...www..'],
  crown:['..y...y...y..','..yy.yyy.yy..','..yyyyyyyyy..','..oyyoyoyyo..','..ooooooooo..'],
  star:['......w......','.....wyw.....','.....wyw.....','..wwwyyywww..','...yyyyyyy...','....oyyyo....','...oyo.oyo...','...o.....o...'],
  tree:['......m......','.....mmg.....','....mmmgg....','...mmmgggg...','....mmggg....','..mmmmggggg..','...mmmgggg...','.mmmmggggggg.','....gooog....','.....ooo.....'],
@@ -33,7 +35,7 @@ function badge(x){
  const special={woodland:'tree',marshlands:'reeds',played:'calendar',kills:'skull',waves:'waves',practice:'book'}
  if(special[x.id])return motif(special[x.id])
  const sprite=x.icon==='cup'?cup:art(x.icon,x.cat===2&&x.id.endsWith('3')?3:1)
- const accent={knightPractice:'book',rangerPractice:'book',magePractice:'book',flood:'waves',legion:'waves',raiders:'tree',court:'crown',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
+ const accent={knightPractice:'book',rangerPractice:'book',magePractice:'book',flood:'waves',legion:'waves',raiders:'tree',court:'crown',swarm:'moon',siege:'keep',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
  const mark=x.cat===0&&x.id.endsWith('W')?'crown':x.cat===0&&x.id.endsWith('P')?'star':accent[x.id]
  return sprite+(mark?'<div class="accent">'+motif(mark)+'</div>':'')
 }

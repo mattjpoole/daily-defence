@@ -3,8 +3,8 @@ const assert=require('node:assert/strict')
 const {Simulation:S,GameConfig,GameMap,Releases,BattlefieldStories}=require('./engine.cjs')
 
 test('v4 uses reproducible populations and validates every preview, bounty and threat cap',()=>{
- assert.equal(GameMap.versionForDay(21000),3)
- assert.equal(GameConfig.versionForDay(21000),3)
+ assert.equal(GameMap.versionForDay(21000),4)
+ assert.equal(GameConfig.versionForDay(21000),4)
  assert.ok(!GameConfig.get(3).enemies.bat)
  assert.throws(()=>S.createGame(20815,4,3),/Ruleset/)
  const {budgets,cost,profiles}=Releases.generators.get(4).balance
@@ -62,7 +62,17 @@ test('Silverleaf Bend trial retains its road and ends with Goblin Chieftains',()
  assert.deepEqual(trial.pads,daily.pads)
  assert.equal(trial.waves[4].elite_goblin,4)
  assert.equal(daily.waves[4].ogre,2)
- assert.equal(GameMap.daily(20816,4).encounter,'mixed')
+ assert.equal(GameMap.daily(20816,4).encounter,'court')
+ assert.equal(GameMap.daily(20816,4,{encounter:'mixed'}).encounter,'mixed')
+})
+
+test('v4 uses the same seeded roll for 25% Woodland and 40% Marshlands Mixed',()=>{
+ for(let day=20815;day<20935;day++){
+  const roll=Releases.generators.get(2).streams(day)('encounter/chance').random()
+  for(const [biome,chance] of [['woodland',.25],['marshlands',.4]]){
+   assert.equal(GameMap.daily(day,4,{biome}).encounter==='mixed',roll<chance,biome+' '+day)
+  }
+ }
 })
 
 test('shared encounters work in both biomes and the Ogre experiment retains the population',()=>{
@@ -89,7 +99,11 @@ test('elite enemies keep their counters and an Ogre War Chief breach costs four 
  assert.equal(enemies.elite_wolf[2],37.5)
  assert.equal(enemies.elite_bat[2],36)
  assert.equal(enemies.elite_guard[1],324)
- assert.equal(enemies.elite_goblin[1],98)
+ for(const version of [1,2,3]){
+  assert.deepEqual([...GameConfig.get(version).enemies.goblin],['Goblin',49,18,5,1,2])
+ }
+ assert.deepEqual([...enemies.goblin],['Goblin',58,24,5,1,2])
+ assert.deepEqual([...enemies.elite_goblin],['Goblin Chieftain',116,24,8,1,2])
  assert.equal(enemies.elite_ogre[1],1160)
  for(const [id,damage] of [['wisp',40],['elite_wisp',20]]){
   const target={id,hp:100}
@@ -101,6 +115,51 @@ test('elite enemies keep their counters and an Ogre War Chief breach costs four 
  S.launch(g)
  S.step(g,1)
  assert.equal(g.life,6)
+})
+
+function loneOgre(version,level){
+ const g=S.createGame(20815,version,version)
+ g.wave=4
+ g.spot=-1
+ g.pads=[[140,130]]
+ g.buildings=[{id:'fort',level}]
+ g.entrances[0].position=[0,100]
+ g.routes=[[[0,100],[210,100]]]
+ g.queues[4]=['ogre']
+ S.launch(g)
+ return g
+}
+test('only v4 hands a lone Ogre to each soldier once, even across a saved duel',()=>{
+ for(const version of [2,3,4])for(const level of [1,2,3]){
+  let g=loneOgre(version,level),previous=-1
+  const turns=[]
+  for(let tick=0;tick<2400&&g.stage==='fight';tick++){
+   S.step(g,1/60)
+   const squad=g.buildings[0].squad||[]
+   assert.ok(squad.filter(u=>u.target!=null).length<=1)
+   const fighting=squad.findIndex(u=>u.hold>0)
+   if(fighting>=0&&fighting!==previous){
+    turns.push(fighting)
+    g=JSON.parse(JSON.stringify(g))
+   }
+   previous=fighting
+  }
+  assert.notEqual(g.stage,'fight')
+  assert.equal(turns.length,version<4?1:level===3?3:2)
+  assert.equal(new Set(turns).size,turns.length)
+ }
+})
+test('a living Bat in Garrison range prevents a handover until it leaves',()=>{
+ const g=loneOgre(4,2)
+ for(let t=0;t<1200&&!g.buildings[0].squad?.some(u=>u.hold>=3);t++)S.step(g,1/60)
+ const ogre=g.mobs[0]
+ assert.equal(ogre.fought.length,1)
+ const bat={...ogre,key:2,id:'bat',progress:140,p:[140,100],fought:[]}
+ g.mobs.push(bat)
+ S.step(g,1)
+ assert.ok(g.buildings[0].squad.every(u=>u.target==null))
+ S.step(g,1.5)
+ assert.equal(ogre.fought.length,2)
 })
 
 function battle(){

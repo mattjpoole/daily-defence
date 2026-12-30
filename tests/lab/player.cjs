@@ -75,6 +75,7 @@ function layout(g){
  return {length,coverage,sites}
 }
 function attempt(g,map,profile,pref,number,memory,options={}){
+ observe.garrison=options.garrison
  const {sites,coverage:C,length}=map
  const {placement=profile,shopping=profile,casting=profile,skills=profile,
   movement=['static','reactive','anticipatory','adaptive'][Object.keys(profiles).indexOf(profile)],
@@ -112,6 +113,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
  function placementScore(j,id){
   const r=use(j,id)
   if(!r.length)return -1
+  if(id==='fort'&&options.rearFort)return r.filter(i=>i>=134).length*201+r.at(-1)
   if(placement==='casual')return -r[0]
   const early=r.filter(i=>i<67).length
   if(placement==='competent')return (opening?early*201:0)+r.length+

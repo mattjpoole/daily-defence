@@ -24,8 +24,28 @@ test('application releases switch features and version together and preview unda
   assert.ok(!Releases.applicationForDay(20815)[feature])
   assert.equal(release[feature],true)
  }
- assert.equal(Releases.applicationForDay(20815,true).version,'0.5.0')
+ const preview=Releases.applicationForDay(20815,true)
+ assert.equal(preview.version,'0.6.0')
+ assert.deepEqual({...preview,version:release.version,from:release.from},{...release})
  assert.throws(()=>applicationForDay(NaN),/UTC day/)
+})
+
+test('0.6.0 switches both challenge versions at midnight UTC on 31 December 2026',()=>{
+ const {Daily,Simulation}=engine()
+ const midnight=Date.UTC(2026,11,31),day=Daily.dayAt(midnight)
+ assert.equal(day,20818)
+ for(const [time,version,v,name,encounter] of [
+  [midnight-1,'0.5.0',3,'The Silent Reeds','flood'],
+  [midnight,'0.6.0',4,'The Lost Chapel','swarm']
+ ]){
+  const d=Daily.dayAt(time),g=Simulation.createGame(d)
+  assert.equal(Releases.applicationForDay(d).version,version)
+  assert.deepEqual([g.generatorVersion,g.rulesetVersion,g.name,g.encounter],[v,v,name,encounter])
+ }
+ const pinned={day,generatorVersion:3,rulesetVersion:3}
+ for(const {game:g} of [Daily.start(day,{},pinned,true),Daily.start(day,{[day]:pinned},null,false)]){
+  assert.deepEqual([g.generatorVersion,g.rulesetVersion,g.name],[3,3,'The Drowned Road'])
+ }
 })
 
 test('reject malformed application schedules',()=>{

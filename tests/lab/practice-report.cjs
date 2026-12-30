@@ -1,12 +1,10 @@
-const {readFileSync,writeFileSync}=require('node:fs')
+const {writeFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
 const {profiles,preferences}=require('./player.cjs')
 const {targets}=require('./profiles.cjs')
 const {Simulation:S}=require('../engine.cjs')
 const {read}=require('./biome-study.cjs')
-const [header,...data]=readFileSync('tests/lab/practice-woodland-days.csv','utf8').trim().split(/\r?\n/)
-const keys=header.split(',')
-const rows=data.map(line=>Object.fromEntries(line.split(',').map((v,i)=>[keys[i],v])))
+const rows=read('practice-goblin-days')
 const ids=new Set()
 for(const r of rows){
  const id=[r.day,r.profile,r.pref].join('/')
@@ -34,37 +32,60 @@ function table(){
  line('|---|---:|---:|---:|---:|---:|---:|')
 }
 line('# The Art of Defence · Practice over 120 matched days\n')
-line('Generator 4 and ruleset 4, seeds 20815–20934. '+sum(rows,'attempts')+' battles across 2,880 independent histories. See [per-day results](practice-woodland-days.csv), [previous practice study](practice-current.md) and [implementation notes](practice-notes.md).\n')
+line('Generator 4 and ruleset 4, seeds 20815–20934. '+sum(rows,'attempts')+' battles across 2,880 independent histories. See [per-day results](practice-goblin-days.csv), [previous practice study](practice-woodland.md) and [implementation notes](practice-notes.md).\n')
 line('Every profile plays all six preferences on each day. Overall rates weight preferences equally. Each profile has 720 histories on 120 maps. These are paired simulations, not 720 different days or an estimate of the actual player mix. A perfect defence is also a win. Best retains the most lives within the practice budget.\n')
 table()
 for(const p in profiles)results(p,rows.filter(r=>r.profile===p))
-const prior=read('practice-current-days')
-const families=new Map([...new Set(rows.map(r=>r.day))].map(d=>[d,S.createGame(+d,4,4).family]))
-const family=r=>families.get(r.day)
-const changes=new Set(['clearing','edge'])
+const prior=read('practice-woodland-days')
+const affected=new Set(rows.map(r=>r.day))
+for(const day of affected)if(!S.createGame(+day,4,4).population.includes('goblin'))affected.delete(day)
+assert.equal(affected.size,57)
 for(const [i,r] of rows.entries()){
  const prev=prior[i]
  for(const key of ['day','biome','encounter','profile','pref','seed'])assert.equal(r[key],prev[key])
- if(!changes.has(family(r)))assert.deepEqual(r,prev)
+ if(!affected.has(r.day))assert.deepEqual(r,prev)
 }
-line('\n## Woodland compared with the same days on Classic\n')
-line('Families have equal selection weights. Each row compares the same dates before and after the change. All Marshlands and retained Classic histories matched the previous run in every field.\n')
-line('| Layout | Days | Profile | First wins | First perfect | Best perfect |')
-line('|---|---:|---|---:|---:|---:|')
-for(const [id,label] of [['all','All Woodland'],['classic','Classic'],['clearing','The Clearing'],['edge','The Forest Edge']]){
- for(const p in profiles){
-  const match=r=>r.profile===p&&r.biome==='woodland'&&(id==='all'||family(r)===id)
-  const before=prior.filter(match),after=rows.filter(match)
-  const compare=f=>[before,after].map(rs=>fmt(count(rs,f),rs.length)).join(' → ')
-  line('| '+[label,after.length/6,p,compare(r=>r.first>0),compare(r=>r.first==10),compare(r=>r.best==10)].join(' | ')+' |')
- }
+line('\n## Goblin change · 49 HP and 18 speed → 58 HP and 24 speed\n')
+line('Chieftains retain double health. All 1,512 histories on the 63 days without Goblins matched the previous run in every recorded field. See the [parameter trials](goblin-grid.md) and [three-day follow-up](goblin-practice.md).\n')
+line('| Profile | First wins | First perfect | Best wins | Best perfect |')
+line('|---|---:|---:|---:|---:|')
+for(const p in profiles){
+ const compare=f=>[prior,rows].map(data=>{
+  const rs=data.filter(r=>r.profile===p)
+  return (100*count(rs,f)/rs.length).toFixed(1)+'%'
+ }).join(' → ')
+ line('| '+[p,compare(r=>r.first>0),compare(r=>r.first==10),compare(r=>r.best>0),compare(r=>r.best==10)].join(' | ')+' |')
 }
-line('\n### Competent Woodland first attempts\n')
-for(const [label,data] of [['Before',prior],['After',rows]]){
- const group=data.filter(r=>r.biome==='woodland'&&r.profile==='competent')
- const days=Object.values(Object.groupBy(group,r=>r.day))
- const magic=group.filter(r=>r.pref==='magic')
- line('- '+label+' — all six preferences perfect on '+count(days,d=>d.every(r=>r.first==10))+' of 49 days. Magic preference perfect on '+count(magic,r=>r.first==10)+' of 49 days.')
+line('\n## Strategy diversity\n')
+line('Compare Magic, Ballistic and Melee starting preferences under Competent play. The first attempts above supply one execution per day. [Three additional executions](practice-goblin-repeat.csv) bring the sample to 480 matched cases across 120 days. Best single is the highest rate for one preference across the group. Any is an upper bound from choosing the best of the three in hindsight. All three counts cases where every preference was perfect.\n')
+const prefs=['magic','ballistic','melee']
+const first=rows.filter(r=>r.profile==='competent'&&prefs.includes(r.pref)).map(r=>({...r,mode:r.pref,life:r.first,seed:'0'}))
+const after=[...first,...read('practice-goblin-repeat')]
+const before=read('woodland-audit-days').filter(r=>r.terrain===r.natural&&r.pool===r.natural&&r.weights===r.natural)
+ .map(r=>({...r,biome:r.terrain,mode:r.pref}))
+const id=r=>[r.day,r.seed,r.mode].join('/')
+const expected=new Map(before.map(r=>[id(r),r.life]))
+for(const r of read('goblin-grid-days')){
+ if(r.hp==='58'&&r.speed==='24'&&r.natural==='1'&&r.mode==='competent')expected.set(id({...r,mode:r.pref}),r.life)
+}
+assert.equal(after.length,1440)
+assert.equal(expected.size,1440)
+for(const r of after){
+ assert.equal(r.life,expected.get(id(r)),id(r))
+ expected.delete(id(r))
+}
+assert.equal(expected.size,0)
+line('| Group | Cases | Magic | Ballistic | Melee | Best single | Any | All three |')
+line('|---|---:|---:|---:|---:|---:|---:|---:|')
+line('| Target | — | — | — | — | 65–80% | 95–100% | 25–40% |')
+for(const b of ['All','woodland','marshlands'])for(const [label,data] of [['before',before],['after',after]]){
+ const rs=data.filter(r=>b==='All'||r.biome===b)
+ const sets=Object.values(Object.groupBy(rs,r=>r.day+'/'+r.seed))
+ assert.ok(sets.every(g=>g.length===3))
+ const perfect=r=>r.life==10
+ const counts=prefs.map(m=>count(rs,r=>r.mode===m&&perfect(r)))
+ const fields=[...counts,Math.max(...counts),count(sets,g=>g.some(perfect)),count(sets,g=>g.every(perfect))]
+ line('| '+[b+' '+label,sets.length,...fields.map(n=>(100*n/sets.length).toFixed(1)+'%')].join(' | ')+' |')
 }
 line('\n## Practice and targets\n')
 line('| Profile | Win target | Perfect target | First perfect on attempt 1 through 10 | Never perfect | Wins recovered |')
@@ -101,4 +122,4 @@ for(const k of ['pref','biome','encounter']){
  for(const [v,group] of Object.entries(Object.groupBy(rows,r=>r[k])))
   for(const p in profiles)results(v+' · '+p,group.filter(r=>r.profile===p))
 }
-writeFileSync('tests/lab/practice-woodland.md',out.join('\n')+'\n')
+writeFileSync('tests/lab/practice-goblin.md',out.join('\n')+'\n')

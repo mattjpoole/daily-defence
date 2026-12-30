@@ -4,11 +4,12 @@ Run from the repository root with Node. The report command checks that the CSV c
 
 ```sh
 node --test tests/lab/player.test.cjs tests/lab/profiles.test.cjs tests/lab/effectiveness.test.cjs
-node tests/lab/practice.cjs 120 20815
-node tests/lab/practice-report.cjs
+node tests/lab/practice.cjs 120 21055 tests/lab/practice-garrison-days.csv
+node tests/lab/magic-repeat.cjs tests/lab/practice-garrison-repeat.csv 21055
+node tests/lab/practice-garrison-report.cjs
 ```
 
-The current report compares `practice-woodland-days.csv` with the pre-layout baseline in `practice-current-days.csv`. The earlier Siege comparison uses `practice-days.csv` as its reference. The historical pressure, Choke, intelligence, Siege and signature studies retain their original Siege rule for reproducibility. Pass `legacySiege: true` to reproduce that behaviour in an individual player run.
+The [fresh study](practice-garrison.md) covers days 21055–21174 with Garrison handovers and 25% Mixed in Woodland. The [earlier Garrison comparison](garrison.md) holds dates fixed to isolate the rule change. Historical v4 studies used earlier preview settings. Pass `legacySiege: true` to reproduce the older Siege squad policy in an individual player run.
 
 Adaptive and Expert now choose the Mage for Siege Breakers. The biome forecast guides spell selection and any spending decision without a preview. Normal purchase and skill decisions use the wave preview as before.
 

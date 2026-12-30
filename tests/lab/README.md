@@ -1,6 +1,6 @@
 # Daily Defence balance lab
 
-The [0.6.0 simulator specification](simulator.md) drives the [current Woodland practice study](practice-woodland.md). See the [pre-layout baseline](practice-current.md), [Siege Breakers comparison](siege-revision.md), [previous practice study](practice.md) and [run instructions](practice-notes.md). The older profiles command remains available for historical comparisons.
+The [0.6.0 simulator specification](simulator.md) drives the [fresh 120-day study](practice-garrison.md). See the [Garrison comparison](garrison.md), [Mixed frequency trial](mixed-rate.md), [Goblin baseline](practice-goblin.md), [Goblin trials](goblin-grid.md), [pre-change Woodland study](practice-woodland.md), [pre-layout baseline](practice-current.md), [Siege Breakers comparison](siege-revision.md) and [run instructions](practice-notes.md).
 
 The [profile sensitivity study](sensitivity.md) tests how much first attempts depend on spending rules, positioning, skills and spells. It retains the published baseline and game balance.
 

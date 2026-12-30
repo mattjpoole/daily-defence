@@ -1,5 +1,6 @@
 (()=>{
  // All biomes use the same population, budgeting and spawn rules.
+ const mixedChance={woodland:.25,marshlands:.4}
  const affinities={
   woodland:{goblin:6,wolf:6,guard:3,wisp:1,ogre:1,bat:3},
   marshlands:{goblin:1,wolf:3,guard:6,wisp:6,ogre:3,bat:3}
@@ -177,7 +178,7 @@
   const map=base.biome==='woodland'
    ?woodlandLayout(base,options.family||stream('family').pick(woodlandFamilies),stream):base
   const compatible=Object.keys(profiles).filter(k=>!profiles[k].biome||profiles[k].biome===map.biome)
-  const encounter=options.encounter||(stream('encounter/chance').random()<.4?'mixed':stream('encounter').pick(compatible))
+  const encounter=options.encounter||(stream('encounter/chance').random()<mixedChance[map.biome]?'mixed':stream('encounter').pick(compatible))
   const profile=profiles[encounter]??{}
   const size=weighted(stream('size'),[2,3,4,5],n=>[10,35,40,15][n-2])
   const {enemies}=Releases.rulesets.get(4)

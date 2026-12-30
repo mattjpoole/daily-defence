@@ -1,7 +1,7 @@
 // Replay achievement policies on identical battle logs without rerunning combat.
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const names=[...fs.readFileSync('ACHIEVEMENTS.md','utf8').matchAll(/^- .*?\*\*(.*?)\*\*/gm)].map(m=>m[1])
-assert.equal(names.length,50)
+assert.equal(names.length,52)
 const keys={}
 function group(ids,...levels){for(const id of ids.split(' '))keys[id]=levels}
 group('knight ranger mage',3,10,50)
@@ -12,7 +12,7 @@ group('archer3 fort3 spire3',3,10,50,100)
 group('goblin wolf',50,100,500,2500)
 group('guard wisp',25,50,250,1000)
 group('ogre',5,10,50,100)
-group('woodland marshlands flood legion raiders court',1)
+group('woodland marshlands flood legion raiders court swarm siege',1)
 group('played wins',1,7,30,100,365)
 group('perfect',1,5,25,100,365)
 group('streak flawless',3,7,14,30,100)

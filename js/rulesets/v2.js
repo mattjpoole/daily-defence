@@ -203,7 +203,9 @@ function deploy(g,dt){
    }
    if(!m&&!u.rest){
     m=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&
-     !m.fought?.includes(j)&&dist(base,m.p)<=s.reach)
+     dist(base,m.p)<=s.reach&&(!m.fought?.includes(j)||
+      (rules.garrisonHandover&&!u.fought?.includes(m.key)&&
+       !g.mobs.some(other=>other!==m&&other.hp>0&&dist(base,other.p)<=s.reach))))
     if(m){
      u.target=m.key
      claimed.add(m.key)
@@ -219,6 +221,8 @@ function deploy(g,dt){
     duels.push([m.p,u.p])
     m.fought??=[]
     m.fought.push(j)
+    // Squads last one wave. Record actual duels, never an abandoned approach.
+    if(rules.garrisonHandover)(u.fought??=[]).push(m.key)
    }
    held.add(m.key)
    u.hold+=dt

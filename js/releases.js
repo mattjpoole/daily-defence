@@ -1,21 +1,26 @@
 const battlefieldRelease=20813 // 26 December 2026 UTC
 const woodlandRelease=20815 // 28 December 2026, 00:00 UTC · Achievements & Discovery
 const spectacleRelease=20816 // 29 December 2026, 00:00 UTC · Sound & Spectacle
-// A final undated release previews only on disk.
+// One UTC day activates the application, generator and ruleset together.
+const defenceRelease=20818 // 31 December 2026, 00:00 UTC · The Art of Defence
 const manifest={
  applications:[
   {version:'0.4.1',from:-Infinity},
-  {version:'0.5.0',from:spectacleRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true}
+  {version:'0.5.0',from:spectacleRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true},
+  {version:'0.6.0',from:defenceRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true}
  ],
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
  ],browserDependencies:['js/terrain/marshlands.js']},
   {version:3,from:woodlandRelease,dependencies:['js/generators/names.js']},
-  {version:4,from:null,dependencies:['js/generators/names.js']}],
+  {version:4,from:defenceRelease,dependencies:['js/generators/names.js']}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
   {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}},
-  {version:4,from:null,base:3,enemies:{bat:['Bat',62,30,6,1,null,0]},
+  {version:4,from:defenceRelease,base:3,rules:{garrisonHandover:true},enemies:{
+    goblin:['Goblin',58,24,5,1,2],
+    bat:['Bat',62,30,6,1,null,0]
+   },
    elites:{
     goblin:{name:'Goblin Chieftain',health:2},
     wolf:{name:'Alpha Wolf',health:1.6,speed:1.25},

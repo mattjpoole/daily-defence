@@ -1,5 +1,4 @@
-// Optional end-to-end check for the release candidate. Only the temporary
-// HTTP response activates the latest application on the two fixture days.
+// Both fixture days use the production schedule on a temporary local server.
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {createServer}=require('node:http')
@@ -20,13 +19,14 @@ test('music starts on a slow connection without blocking play and reuses cached 
   const type=types[path.extname(file)]
   if(!type)continue
   const url='/'+file.split(path.sep).join('/')
-  let data=readFileSync(path.join(root,file))
-  if(url==='/js/releases.js')data=Buffer.from(data+'\nmanifest.applications.at(-1).from=20815\n')
+  const data=readFileSync(path.join(root,file))
   files.set(url,{type,body:gzipSync(data)})
  }
  const musicAsset=url=>/-(samples|score)[.]js$/.test(url)
  let bytes=0
- const server=createServer((req,res)=>{
+ // Chrome throttles reads after Node has queued the response. Keep the
+ // socket open through the 75-second signal check while those bytes drain.
+ const server=createServer({keepAliveTimeout:90000},(req,res)=>{
   const url=new URL(req.url,'http://localhost').pathname
   const asset=files.get(url==='/'?'/index.html':url)
   if(!asset){res.writeHead(404).end();return}
@@ -39,13 +39,14 @@ test('music starts on a slow connection without blocking play and reuses cached 
  t.after(()=>server.close())
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
- for(const [day,biome] of [[20816,'woodland'],[20815,'marshlands']]){
+ for(const [day,biome] of [[21140,'woodland'],[21071,'marshlands']]){
   const context=await browser.newContext({viewport:{width:375,height:812}})
   for(const cold of [true,false]){
    const page=await context.newPage()
    const errors=[],requests=[]
    bytes=0
    page.on('request',r=>{if(musicAsset(r.url()))requests.push(r.url())})
+   page.on('requestfailed',r=>errors.push(r.url()+' '+r.failure()?.errorText))
    page.on('pageerror',error=>errors.push(error.message))
    await page.clock.setFixedTime(new Date(day*86400000))
    const network=await context.newCDPSession(page)
@@ -54,10 +55,11 @@ test('music starts on a slow connection without blocking play and reuses cached 
     downloadThroughput:200000,uploadThroughput:93750})
    await page.goto('http://127.0.0.1:'+server.address().port+'/')
    await page.waitForSelector('#chooseSquad')
-   assert.match(await page.textContent('#version'),/^v0\.5\.0 /)
+   assert.match(await page.textContent('#version'),/^v0\.6\.0 /)
    await page.evaluate(()=>{
     const make=musicPlayer
     window.musicPlayer=(ctx,score)=>{
+     window.musicContext=ctx
      const player=make(ctx,score)
      window.playingBiome=Object.keys(musicScores).find(b=>musicScores[b]===score)
      const data=new Float32Array(1024)
@@ -81,7 +83,15 @@ test('music starts on a slow connection without blocking play and reuses cached 
    await page.click('#start')
    await page.waitForFunction(()=>JSON.parse(localStorage.ddGame).stage==='fight')
    const wave=await page.evaluate(()=>performance.now()-window.firstClick)
-   await page.waitForFunction(()=>window.firstSignal,null,{timeout:75000})
+   try{
+    await page.waitForFunction(()=>window.firstSignal,null,{timeout:75000})
+   }catch(error){
+    const state=await page.evaluate(()=>({visibility:document.visibilityState,
+     audio:window.musicContext?.state,playing:window.playingBiome,
+     loaded:performance.getEntriesByType('resource').filter(e=>e.name.includes('/music/')).map(e=>e.name)}))
+    t.diagnostic(JSON.stringify({biome,cold,bytes,requests,errors,state}))
+    throw error
+   }
    const result=await page.evaluate(()=>({biome:window.playingBiome,signal:window.firstSignal-window.firstClick}))
    t.diagnostic([biome,cold?'cold':'warm',bytes+' bytes','wave '+Math.round(wave)+' ms',
     'music '+Math.round(result.signal)+' ms'].join(' | '))

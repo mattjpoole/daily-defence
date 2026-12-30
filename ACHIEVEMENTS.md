@@ -1,6 +1,6 @@
 # Achievements
 
-The collection has 50 achievements across nine categories and 204 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
+The collection has 52 achievements across nine categories and 206 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
 
 Use 14 played days between unlocks as a rough guide when reviewing [progression](tests/lab/achievement-study.md). Longer gaps are acceptable. Keep the milestones below for the initial release.
 
@@ -70,6 +70,8 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 - 🧟 **Something in the Water** — Discover The Drowned Legion
 - 🌿 **A Thorn in Your Side** — Discover The Thornwood Raiders
 - 🏮 **Lights in the Trees** — Discover The Lantern Court
+- 🦇 **Bats in the Belfry** — Discover The Night Swarm
+- 🏰 **Knock, Knock!** — Discover The Siege Breakers
 
 ## Dedication
 

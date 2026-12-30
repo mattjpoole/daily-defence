@@ -114,7 +114,7 @@ GameArt.useEnemyArt(true)
 const approaches={left:20815,right:20829,above:20856,below:20821}
 async function battlefield(seed){
  day=seed
- await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:3})
+ await Releases.prepare({day:seed,generatorVersion:GameMap.versionForDay(seed),rulesetVersion:GameConfig.versionForDay(seed)})
  if(day!==seed)return
  game=Simulation.createGame(seed)
  const proposal=CastleArt.layout(Simulation.createGame(seed))

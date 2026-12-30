@@ -1,5 +1,6 @@
 async function startGame({
  storage=GameStorage,planRun=Daily.plan,
+ previewApplication=location.protocol==='file:',
  challengeLabel=()=>'Daily challenge',
  briefingLabel,
  currentDay=()=>Daily.dayAt(Date.now()),
@@ -104,7 +105,7 @@ async function init(resume=false){
  loading=false
  const {game,previous}=Daily.create(plan)
  g=game
- application=Releases.applicationForDay(day,location.protocol==='file:')
+ application=Releases.applicationForDay(day,previewApplication)
  GameArt.useEnemyArt(application.enemyArt)
  GameArt.useDefenderArt(application.defenderArt)
  GameArt.useTowerArt(application.towerArt)

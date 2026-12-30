@@ -20,10 +20,10 @@ function finish({g,t,history},life){
  Daily.record(history,g)
  t.refresh()
 }
-test('50 stable achievement IDs match all 204 simulated thresholds',()=>{
+test('52 stable achievement IDs match all 206 simulated thresholds',()=>{
  const actual=Object.fromEntries(Object.entries(M.definitions).map(([k,d])=>[k,clone(d[3])]))
  assert.deepEqual(actual,policies.combined)
- assert.equal(Object.values(actual).flat().length,204)
+ assert.equal(Object.values(actual).flat().length,206)
 })
 test('Speed Run needs every timed wave sent early in one run, including across reloads',()=>{
  for(const version of [1,2,3])for(const practice of [false,true])for(const automatic of [0,1,2,3,4]){
@@ -45,6 +45,27 @@ test('Speed Run needs every timed wave sent early in one run, including across r
   }
   assert.equal(find(t,'speedRun').rank,automatic?0:1)
   assert.deepEqual(clone(t.run.events.filter(e=>e.id==='speedRun').map(e=>e.wave)),automatic?[]:[5])
+ }
+})
+test('shared encounters are secret until daily launch and unlock once across biomes',()=>{
+ for(const encounter of ['swarm','siege'])for(const first of ['woodland','marshlands']){
+  const profile=M.fresh()
+  const other=first==='woodland'?'marshlands':'woodland'
+  for(const [i,biome] of [first,first,other].entries()){
+   const g=S.createGame(21071+i,4,4,{biome,encounter})
+   g.practice=i===0
+   const t=M.attach(g,{},profile)
+   assert.equal(find(t,encounter).hidden,i<2)
+   assert(A.selectSquad(g,'mage',['meteor','slam']).success)
+   assert(A.buildTower(g,g.spot===0?1:0,'archer').success)
+   assert.equal(t.run.events.length,0)
+   assert(A.startWave(g).success)
+   assert.deepEqual(clone(t.run.events.map(e=>e.id)),i===0?[]:i===1?[biome,encounter]:[biome])
+   const medal=find(t,encounter)
+   assert.equal(medal.hidden,i===0)
+   assert.equal(medal.rank,i===0?0:1)
+   if(i)assert.equal(medal.desc,'Discover '+g.encounterName)
+  }
  }
 })
 test('Woodland discovery medals unlock on daily launch only',()=>{

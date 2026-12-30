@@ -45,39 +45,70 @@
 - [ ] Review the release files, commit and push to `main` for the Cloudflare build.
 - [ ] Verify the deployed build identifier and check the hosted version, audio controls and battlefield after activation.
 
-## v0.6.0 · The Art of Defence
+## v0.6.0 · The Art of Defence · 31 December 2026
+
+**Balance frozen.** [Release notes](releases.md) · [Fresh 120-day results](tests/lab/practice-garrison.md) · [Playtest picker](playtest.html)
+
+### Gameplay and achievements
 
 - [x] Add The Clearing and The Forest Edge alongside Classic Woodland in v4. [Compare 120 days](tests/lab/practice-woodland.md) before changing balance.
-- [ ] Reserve The Switchback for Highlands. Revisit repeated tower coverage when designing mountain terrain.
-
 - [x] Introduce the Bat in the [v4 playtest](playtest.html?generator=4&playtest=4&seed=20815). Bats fly over Garrison soldiers, ignore melee damage including Quake, take 60% extra ballistic damage and take normal magic damage.
   - [x] Replace the Wolf substitution with a shared population generator for both biomes, six named encounters, elite variants and story clues.
-  - [x] Compare v3, v4 and a one-Ogre-per-wave trial on [120 matched days](tests/lab/populations.md).
   - [x] Give the six elites [individual artwork and strengths](dev/enemies.html). Compare one and two Ogres per wave on 120 matched days. Use one in the preview, including the rare final-wave Ogre War Chief in The Siege Breakers.
-  - [ ] Recheck both biomes on fresh seeds and in human playtests, especially the high Woodland perfect rate and seed 20885.
-- [ ] Make encounter intel influence squad selection and tower investment across **every encounter in the v4 population generator**, in both biomes. Players who act on the clues should have a better chance of a perfect defence while balanced builds remain viable.
-  - [x] [Measure the value of Woodland intelligence](tests/lab/woodland-intel.md) across seeds 20815–20934 played as Woodland. Briefing and preview raised perfect defences from 81.3% with general preparation to 90.7%. The Night Swarm accounted for 102 of 135 net gains. Outside it, adapting gained only 2.8 percentage points. Fixed Ballistic alone reached 91.5%.
-  - [ ] **Give players more reason to adapt in Woodland.** Compare Mixed days (52 of 120, 90.5% → 91.5% perfect) with Thornwood Raiders (18 days, 100% with or without clues, 215/216 perfect even with fixed plans). Separate the effect of Archer coverage from enemy composition on matched roads. Use Night Swarm and Lantern Court as comparisons. Preserve accessible victories and alternative solutions.
-  - [ ] Recheck [strategy diversity](tests/lab/woodland-audit.md) by biome on matched and fresh days. Aim for 65–80% perfect with the best single preference, 95–100% with at least one and 25–40% with all three. Track fixed plans separately from preferences that adapt during play.
-  - [x] Review **Flood Pack composition** after the [signature audit](tests/lab/signature.md). Leave the encounter unchanged for now.
-    - [x] Compare preview and first-sight Archer purchases on [the five Flood Pack days with Bats](tests/lab/flood-audit.md). The preview gave time to respond, with a trade-off against Wolves.
-    - [x] Playtest 20846. All Bats were stopped. Two Wolves escaped in wave five and an earlier Arcane upgrade achieved perfection in replay. No further playtest of 20881 needed for this review.
-  - [x] Prototype elite-led groups and encounter-specific timing. Compare [120 matched days and 120 fresh days](tests/lab/encounters.md) and replay the 15 historical Raiders roads.
-  - [ ] Playtest the Raiders, Lantern Court and Night Swarm. Check whether the Raiders reward too many plans equally and whether the other encounters punish a poor squad choice too severely.
-  - [ ] On matched maps, compare builds that counter the advertised threat, balanced builds and builds that rely on damage the threat resists. Track wins and perfect defences separately for each encounter. Flag any single build that dominates across encounters.
-  - [ ] Check all five waves, especially waves 4–5, for escorts or elites that overturn the briefing. Compare health by weakness and resistance, spawn timing, speed and potential lives lost. Use Silverleaf Bend (v3, seed 20816) as a reference case where magic-weak Guards and Ogres accounted for 61% of the Raiders’ final-wave health.
+- [x] Adopt 58 HP and speed 24 for v4 Goblins and 116 HP and speed 24 for Chieftains after the [health and speed trials](tests/lab/goblin-grid.md). [Rerun 120 days against the targets](tests/lab/practice-goblin.md).
+- [x] Keep Mixed as a deliberate opportunity for balanced defences. Set its v4 chance to 25% in Woodland and retain 40% in Marshlands. The [120-day comparison](tests/lab/mixed-rate.md) found 13 Mixed days in 49 Woodland visits.
 - [x] Show the selected enemy’s sprite alongside its details in the pop-up opened from the wave preview.
-- [ ] Review difficulty progression across all five waves, especially **waves 2 and 3**. Wave 1 should reward sensible placement, wave 2 should encourage spending earned gold and wave 3 should put an unchanged opening at risk. Wave 4 should require a developed defence and wave 5 should test mastery.
-  - [ ] Use the [Howling Marsh loss test](dev/balance-2026-12-28.md) as a baseline. Compare unchanged openings, one upgrade and active play across both biomes. Test spawn spacing and enemy composition separately in waves 2 and 3, especially for The Flood Pack. Track lives lost by wave, wins and perfect defences.
-- [ ] Let each Garrison soldier engage the same enemy once, one soldier at a time, while the enemy remains in range. Keep the three-second hold per soldier for up to six seconds at levels 1–2 and nine seconds at level 3. Test the final ogre on Elderwood Crossing (seed 20815, generator v1) and compare wins and perfect defences against ruleset v2.
+- [x] In v4, each Garrison soldier can engage an enemy once. Only hand it to another soldier when no other living enemy is in range. Keep three seconds per soldier, up to six seconds at levels 1–2 and nine at level 3. See the [matched comparison](tests/lab/garrison.md) and [fresh 120-day study](tests/lab/practice-garrison.md).
+- [x] Add daily discovery medals for The Night Swarm and The Siege Breakers. Each unlocks once across both biomes when wave one starts.
+- [x] Add three hero practice medals and Speed Run. Clarify which achievements count in daily challenges and practice.
 
-- [ ] Improve the simulator with [the Stillwater strategy and hero movement](#simulator-follow-up--stillwater-and-hero-movement). Compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Model realistic reaction delays, imperfect aim and limited preparation time.
-- [ ] Review hero and tower balance using the improved simulator and recorded player results. Investigate the Ranger and Mage results before changing balance. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
+### Balance and playtesting
+
+- [x] Complete human playtesting on five fresh days. Keep balance frozen. Reedwatch Walk (21071) and Wispwood Pass (21165) rewarded careful play. Cutpurse Bend (21140) and Kingswood Meadow (21111) were enjoyable first-attempt perfect defences. The Old Timber Road (21066) improved from one life to ten in practice.
+- [x] Recheck both biomes in the [fresh 120-day simulation](tests/lab/practice-garrison.md) and five human playtests. Retain easier Woodland days in the rotation.
+- [x] Compare v3, v4 and a one-Ogre-per-wave trial on [120 matched days](tests/lab/populations.md).
+- [x] [Measure the value of Woodland intelligence](tests/lab/woodland-intel.md) across seeds 20815–20934 played as Woodland. Briefing and preview raised perfect defences from 81.3% with general preparation to 90.7%. The Night Swarm accounted for 102 of 135 net gains. Outside it, adapting gained only 2.8 percentage points. Fixed Ballistic alone reached 91.5%.
+- [x] Review **Flood Pack composition** after the [signature audit](tests/lab/signature.md). Leave the encounter unchanged for now.
+  - [x] Compare preview and first-sight Archer purchases on [the five Flood Pack days with Bats](tests/lab/flood-audit.md). The preview gave time to respond, with a trade-off against Wolves.
+  - [x] Playtest 20846. All Bats were stopped. Two Wolves escaped in wave five and an earlier Arcane upgrade achieved perfection in replay. No further playtest of 20881 needed for this review.
+- [x] Prototype elite-led groups and encounter-specific timing. Compare [120 matched days and 120 fresh days](tests/lab/encounters.md) and replay the 15 historical Raiders roads.
+- [x] Playtest the Raiders, Lantern Court and Night Swarm. The Raiders felt satisfyingly straightforward, the Court rewarded practice and the Swarm felt difficult but fair.
+
+### Release preparation
+
+- [x] Move release history to [releases.md](releases.md) and write the 0.6.0 notes.
+- [x] Use a single activation date in [the manifest](js/releases.js) for application 0.6.0, generator v4 and ruleset v4. Keep v0.5.0 features enabled.
+- [x] Check the undated candidate. All 224 main checks passed. The separate music loading test passed on both biomes with no additional music downloads on cached visits.
+- [x] Schedule activation for 31 December 2026 at 00:00 UTC (day 20818) and date the release notes.
+- [x] Verify midnight rollover in a local production build. An idle tab moves from The Silent Reeds (v3) to The Lost Chapel (v4, The Night Swarm). Active battles stay on v3. Saved games and practice use their recorded versions.
+- [x] Run the [release candidate checks](README.md#release-candidate-checks) with the final schedule. All 226 main checks and 31 simulator tests passed. The isolated music test passed on both biomes after extending the temporary server's keep-alive timeout.
+- [ ] Review the release files, commit and push to `main` for Cloudflare.
+- [ ] Verify the hosted build identifier and check the first v4 daily challenge after activation.
 
 ## Backlog
 
-- [ ] Explore a smaller initial instrument download so music starts sooner on a slow first visit.
+### After 0.6.0
+
+- [ ] Reserve The Switchback for Highlands. Revisit repeated tower coverage when designing mountain terrain.
 - [ ] Compare Highlands with a Waterlogged Marshlands trial in separate experiments so their effects can be measured. Retain full scouting, stories and multiple entrances as separate follow-ups below.
+- [ ] Explore a smaller initial instrument download so music starts sooner on a slow first visit.
+
+### Deferred balance and simulator work
+
+Reassess the [four balance goals](#balance-goals-for-every-release) after Highlands, biome-specific threats and battlefield modifiers. Judge the value of adapting across the daily rotation. Individual encounters can reward several strategies, and easier Mixed days are intentional.
+
+- [ ] Check whether following encounter clues improves the chance of perfection across the rotation while keeping balanced builds viable.
+  - [ ] **Day-to-day adaptation.** Compare a favourite opening with one tailored to the map, biome and encounter clues. Keep later decision rules the same. Check which openings excel on different days and whether balanced play stays viable on Mixed days.
+  - [ ] **Within-game adaptation.** On the same map with the same squad and opening, compare sticking to a plan with adjusting purchases and upgrades to wave previews and leaks. Test both openings to see whether early choices affect the value of adapting later. Measure first attempts separately from practice.
+  - [ ] Recheck [strategy diversity](tests/lab/woodland-audit.md) by biome on matched and fresh days. Aim for 65–80% perfect with the best single preference, 95–100% with at least one and 25–40% with all three. Track fixed plans separately from preferences that adapt during play.
+  - [ ] On matched maps, compare builds that counter the advertised threat, balanced builds and builds that rely on damage the threat resists. Track wins and perfect defences separately for each encounter. Flag any single build that dominates across encounters.
+  - [ ] Check all five waves, especially waves 4–5, for escorts or elites that overturn the briefing. Compare health by weakness and resistance, spawn timing, speed and potential lives lost. Use Silverleaf Bend (v3, seed 20816) as a reference case where magic-weak Guards and Ogres accounted for 61% of the Raiders’ final-wave health.
+
+- [ ] Review difficulty progression across all five waves, especially **waves 2 and 3**. Wave 1 should reward sensible placement, wave 2 should encourage spending earned gold and wave 3 should put an unchanged opening at risk. Wave 4 should require a developed defence and wave 5 should test mastery.
+  - [ ] Use the [Howling Marsh loss test](dev/balance-2026-12-28.md) as a baseline. Compare unchanged openings, one upgrade and active play across both biomes. Test spawn spacing and enemy composition separately in waves 2 and 3, especially for The Flood Pack. Track lives lost by wave, wins and perfect defences.
+- [ ] If revisiting balance, check 20885 and the original Mixed version of Wildrose Clearing (20899). Force Mixed to revisit the [third tower decision](tests/lab/goblin-practice.md) with revised Goblins. The current schedule selects Lantern Court.
+- [ ] Review hero and tower balance using the improved simulator and recorded player results. Investigate the Ranger and Mage results before changing balance. Check how often sensible play wins, when practice reveals a perfect defence and whether one squad dominates.
+- [ ] Improve the simulator with [the Stillwater strategy and hero movement](#simulator-follow-up--stillwater-and-hero-movement). Compare adaptive purchases, spell choices, timing and skill allocation against recorded play. Model realistic reaction delays, imperfect aim and limited preparation time.
 
 ## Balance goals for every release
 

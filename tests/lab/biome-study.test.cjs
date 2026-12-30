@@ -16,7 +16,7 @@ test('affinity swaps leave draw state intact and shared encounters give identica
  assert.equal(draw(20815,m,w).encounter,'flood')
  assert.deepEqual(draw(20815,w,w),original)
  for(const weights of [w,m]){
-  assert.deepEqual(draw(20816,w,weights),draw(20816,m,weights))
+  assert.deepEqual(draw(20828,w,weights),draw(20828,m,weights))
   assert.deepEqual(draw(20818,w,weights),draw(20818,m,weights))
  }
 })

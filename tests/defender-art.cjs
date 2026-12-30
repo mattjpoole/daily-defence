@@ -134,7 +134,7 @@ test('live waves breach the gate from all four directions and clear the alarm af
  const results=await page.evaluate(async()=>{
   const samples=[]
   for(const day of [20816,20819,20856,20821]){
-   await Releases.prepare({day,generatorVersion:3,rulesetVersion:3})
+   await Releases.prepare({day,generatorVersion:GameMap.versionForDay(day),rulesetVersion:GameConfig.versionForDay(day)})
    const g=Simulation.createGame(day)
    const board=CastleArt.board(g)
    const [cx,cy]=CastleArt.layout(g).keep.map(v=>Math.round(v*1.35))

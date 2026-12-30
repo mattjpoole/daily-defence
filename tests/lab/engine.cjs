@@ -10,6 +10,11 @@ function instrument(source){
  }
  replace('mob.hp-=amount',`observe.damage(mob,s,amount)
  mob.hp-=amount`)
+ replace('m=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&',
+  `m=observe.garrison?observe.garrison.pick(g,j,u,m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&dist(base,m.p)<=s.reach,m=>m.hp>0&&dist(base,m.p)<=s.reach):
+     g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&`)
+ replace('m.fought.push(j)',`observe.garrison?.start(g,j,u,m)
+    m.fought.push(j)`)
  replace('g.cool[id]=s.delay',`s.source=id
  observe.attack(g,s)
  g.cool[id]=s.delay`)
@@ -75,9 +80,9 @@ function apply(config,changes){
  }
  return config
 }
-function experimental(changes={}){
+function experimental(changes={},schedule){
  const observe={}
- const api=engine(undefined,{[path]:(context,run)=>{
+ const api=engine(schedule,{[path]:(context,run)=>{
   // Cache VM intrinsics in lexical bindings for the tight 60 Hz combat loop.
   run('const {Math,Set,Number,Object,Array}=globalThis',path)
   context.observe=observe

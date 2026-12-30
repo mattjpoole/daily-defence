@@ -16,10 +16,11 @@ if(!isMainThread){
  }
  parentPort.postMessage(rows)
 }else{
- const days=read('magic-days').filter(r=>r.mode==='magic').map(r=>+r.day)
+ const days=process.argv[3]?Array.from({length:120},(_,i)=>Number(process.argv[3])+i):
+  read('magic-days').filter(r=>r.mode==='magic').map(r=>+r.day)
  const n=Math.min(10,require('node:os').availableParallelism())
  Promise.all(Array.from({length:n},(_,i)=>new Promise((resolve,reject)=>{
   const w=new Worker(__filename,{workerData:{days:days.filter((_,j)=>j%n===i)}})
   w.once('message',resolve).once('error',reject)
- }))).then(groups=>save('tests/lab/magic-repeat-days.csv',groups.flat().sort((a,b)=>a.day-b.day)))
+ }))).then(groups=>save(process.argv[2]??'tests/lab/magic-repeat-days.csv',groups.flat().sort((a,b)=>a.day-b.day)))
 }

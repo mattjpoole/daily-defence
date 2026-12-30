@@ -26,7 +26,7 @@ test('fixed and forecast plans do not read previews',()=>{
  }
 })
 test('a mixed encounter adds no signature intelligence',()=>{
- const day=20816,g=S.createGame(day,4,4),map=layout(g)
+ const day=20828,g=S.createGame(day,4,4),map=layout(g)
  assert.equal(g.encounter,'mixed')
  assert.deepEqual({...play(g,map,'biome'),mode:'encounter'},play(S.createGame(day,4,4),map,'encounter'))
 })

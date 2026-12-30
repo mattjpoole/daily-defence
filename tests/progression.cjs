@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {Simulation,Actions,Daily,GameMap,GameConfig}=require('./engine.cjs')
 const {createGame,step,launch}=Simulation
 
-test('forecast counts match every spawn and both ogres arrive in wave five',()=>{
+test('forecasts match every spawn and Ogre limits follow the scheduled generator',()=>{
  for(let day=20811;day<21176;day++){
   const g=createGame(day)
   assert.equal(g.queues.length,5)
@@ -14,7 +14,9 @@ test('forecast counts match every spawn and both ogres arrive in wave five',()=>
     counts[id]=(counts[id]||0)+1
    }
    assert.deepEqual(counts,{...g.waves[index]},'day '+day+' wave '+(index+1))
-   assert.equal(counts.ogre??0,index===4?2:0)
+   const ogres=(counts.ogre??0)+(counts.elite_ogre??0)
+   if(g.generatorVersion<4)assert.equal(ogres,index===4?2:0)
+   else assert.ok(ogres<=1,'day '+day+' wave '+(index+1))
   }
  }
 })
