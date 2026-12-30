@@ -33,7 +33,7 @@ function badge(x){
  const special={woodland:'tree',marshlands:'reeds',played:'calendar',kills:'skull',waves:'waves',practice:'book'}
  if(special[x.id])return motif(special[x.id])
  const sprite=x.icon==='cup'?cup:art(x.icon,x.cat===2&&x.id.endsWith('3')?3:1)
- const accent={flood:'waves',legion:'waves',raiders:'tree',court:'crown',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
+ const accent={knightPractice:'book',rangerPractice:'book',magePractice:'book',flood:'waves',legion:'waves',raiders:'tree',court:'crown',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
  const mark=x.cat===0&&x.id.endsWith('W')?'crown':x.cat===0&&x.id.endsWith('P')?'star':accent[x.id]
  return sprite+(mark?'<div class="accent">'+motif(mark)+'</div>':'')
 }

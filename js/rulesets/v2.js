@@ -368,6 +368,7 @@ function actions({units,towers,heroes,spells,rules,skillPaths}){
   if(g.stage!=='build')return reject('Wave unavailable')
   if(!g.wave&&!g.buildings.some(Boolean))return reject('Build a tower on a + site first')
   Simulation.launch(g)
+  if(g.wave>0)g.observe?.('early')
   return ok
  }
  function canCast(g,id){

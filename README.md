@@ -24,9 +24,9 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Achievements & Discovery · v0.4.0
 
-Open the header trophy to see the [46 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
+Open the header trophy to see the [50 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
 
-Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Practice runs can earn tactical and practice medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
+Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Finish a practice run with each hero, win or lose, to earn their individual practice medals. Earlier practice saves lack hero details. Practice runs can also earn tactical medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
 
 The game stores permanent ranks and practice progress in `ddAchievements`, active progress in `ddGame` and completed daily counts in `ddResults`. Earlier results contribute recorded plays, wins, perfect defences, streaks, kills and cleared waves. Missing details such as individual enemy kills and spell casts cannot be inferred. Raising a threshold never removes an earned rank.
 

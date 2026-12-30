@@ -1,6 +1,6 @@
-# v0.4.0 achievements
+# Achievements
 
-The agreed v0.4.0 starting set has 46 achievements across nine categories and 200 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
+The collection has 50 achievements across nine categories and 204 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
 
 Use 14 played days between unlocks as a rough guide when reviewing [progression](tests/lab/achievement-study.md). Longer gaps are acceptable. Keep the milestones below for the initial release.
 
@@ -26,15 +26,15 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 
 ## Heroes
 
-- ⚔️ **Knight School** — Play with the Knight · 3 / 12 / 35 / 75 / 120
-- 🏹 **Into the Wild** — Play with the Ranger · 3 / 12 / 35 / 75 / 120
-- 🧙 **You're a Wizard** — Play with the Mage · 3 / 12 / 35 / 75 / 120
-- 🛡️ **Knight in Shining Armour** — Win with the Knight · 1 / 8 / 20 / 45 / 80
-- 🎯 **Deadeye** — Win with the Ranger · 1 / 8 / 20 / 45 / 80
-- 🔮 **Arcane Authority** — Win with the Mage · 1 / 8 / 20 / 45 / 80
-- 👑 **The Unbreakable** — Perfect defence with the Knight · 1 / 4 / 12 / 24 / 40
-- 🦅 **Eagle Eye** — Perfect defence with the Ranger · 1 / 4 / 12 / 24 / 40
-- ✨ **Archmage** — Perfect defence with the Mage · 1 / 4 / 12 / 24 / 40
+- ⚔️ **Knight School** — Complete daily challenges with the Knight · 3 / 12 / 35 / 75 / 120
+- 🏹 **Into the Wild** — Complete daily challenges with the Ranger · 3 / 12 / 35 / 75 / 120
+- 🧙 **You're a Wizard** — Complete daily challenges with the Mage · 3 / 12 / 35 / 75 / 120
+- 🛡️ **Knight in Shining Armour** — Win daily challenges with the Knight · 1 / 8 / 20 / 45 / 80
+- 🎯 **Deadeye** — Win daily challenges with the Ranger · 1 / 8 / 20 / 45 / 80
+- 🔮 **Arcane Authority** — Win daily challenges with the Mage · 1 / 8 / 20 / 45 / 80
+- 👑 **The Unbreakable** — Perfect daily defences with the Knight · 1 / 4 / 12 / 24 / 40
+- 🦅 **Eagle Eye** — Perfect daily defences with the Ranger · 1 / 4 / 12 / 24 / 40
+- ✨ **Archmage** — Perfect daily defences with the Mage · 1 / 4 / 12 / 24 / 40
 
 ## Spells
 
@@ -86,6 +86,9 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 ## Practice & improvement
 
 - 📖 **Practitioner** — Complete practice runs · 1 / 10 / 20 / 45 / 75 / 110 / 150 / 225 / 300 / 375 / 450 / 550
+- 🛡️ **Squire for Hire** — Complete a practice run with the Knight
+- 🏹 **Fletchling** — Complete a practice run with the Ranger
+- 🧙 **Sorcerer's Apprentice** — Complete a practice run with the Mage
 - 🔄 **Second Wind** — Turn a daily defeat into a practice victory · 1 / 4 / 12 / 25 / 50
 - 💎 **Practice Makes Perfect** — Improve a non-perfect daily result to a perfect practice defence · 1 / 5 / 15 / 35 / 65
 
@@ -96,3 +99,4 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 - 🚫 **No Magic Required** — Win without casting a spell
 - 💥 **Crowd Control** — Kill five enemies with one spell cast (validate in playtesting)
 - 🧠 **Knowledge Is Power** — Max both skill paths of one hero or spell
+- ⏩ **Speed Run** — Send waves 2–5 early in a single run

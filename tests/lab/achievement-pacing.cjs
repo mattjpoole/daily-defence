@@ -1,7 +1,7 @@
 // Replay achievement policies on identical battle logs without rerunning combat.
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const names=[...fs.readFileSync('ACHIEVEMENTS.md','utf8').matchAll(/^- .*?\*\*(.*?)\*\*/gm)].map(m=>m[1])
-assert.equal(names.length,46)
+assert.equal(names.length,50)
 const keys={}
 function group(ids,...levels){for(const id of ids.split(' '))keys[id]=levels}
 group('knight ranger mage',3,10,50)
@@ -17,8 +17,10 @@ group('played wins',1,7,30,100,365)
 group('perfect',1,5,25,100,365)
 group('streak flawless',3,7,14,30,100)
 group('practice',1,10,50,100)
+group('knightPractice rangerPractice magePractice',1)
 group('comeback improve',1,5,25)
-group('single combined noMagic crowd skills',1)
+const tactics='single combined noMagic crowd skills speedRun'
+group(tactics,1)
 const ids=Object.keys(keys)
 ids.splice(ids.indexOf('practice'),0,'kills','gold','waves','towers')
 assert.equal(ids.length,names.length)
@@ -50,9 +52,10 @@ function score(profile,levels,history){
    for(const [k,n] of Object.entries(r.counts))add(k,n)
    if(levels.kills)for(const [k,n] of Object.entries(r.career))add(k,n)
    add('practice',replays.length)
+   for(const p of replays)add(p.hero+'Practice')
    if(!r.life&&replays.some(p=>p.life))add('comeback')
    if(r.life<10&&replays.some(p=>p.life===10))add('improve')
-   for(const p of replays)for(const k of ids.slice(-5))if(p.counts[k])add(k)
+   for(const p of replays)for(const k of tactics.split(' '))if(p.counts[k])add(k)
   }
   daily.push({events,played:!!r,total:earned.size})
  }

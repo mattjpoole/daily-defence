@@ -1,15 +1,15 @@
 // Stable keys identify permanent ranks independently of the current thresholds.
 const Achievements=(()=>{
  const definitions={
-  knight: [0,"Knight School","Play with the Knight",[3,12,35,75,120],"knight"],
-  ranger: [0,"Into the Wild","Play with the Ranger",[3,12,35,75,120],"ranger"],
-  mage: [0,"You're a Wizard","Play with the Mage",[3,12,35,75,120],"mage"],
-  knightW: [0,"Knight in Shining Armour","Win with the Knight",[1,8,20,45,80],"knight"],
-  rangerW: [0,"Deadeye","Win with the Ranger",[1,8,20,45,80],"ranger"],
-  mageW: [0,"Arcane Authority","Win with the Mage",[1,8,20,45,80],"mage"],
-  knightP: [0,"The Unbreakable","Perfect defence with the Knight",[1,4,12,24,40],"knight"],
-  rangerP: [0,"Eagle Eye","Perfect defence with the Ranger",[1,4,12,24,40],"ranger"],
-  mageP: [0,"Archmage","Perfect defence with the Mage",[1,4,12,24,40],"mage"],
+  knight: [0,"Knight School","Complete daily challenges with the Knight",[3,12,35,75,120],"knight"],
+  ranger: [0,"Into the Wild","Complete daily challenges with the Ranger",[3,12,35,75,120],"ranger"],
+  mage: [0,"You're a Wizard","Complete daily challenges with the Mage",[3,12,35,75,120],"mage"],
+  knightW: [0,"Knight in Shining Armour","Win daily challenges with the Knight",[1,8,20,45,80],"knight"],
+  rangerW: [0,"Deadeye","Win daily challenges with the Ranger",[1,8,20,45,80],"ranger"],
+  mageW: [0,"Arcane Authority","Win daily challenges with the Mage",[1,8,20,45,80],"mage"],
+  knightP: [0,"The Unbreakable","Perfect daily defences with the Knight",[1,4,12,24,40],"knight"],
+  rangerP: [0,"Eagle Eye","Perfect daily defences with the Ranger",[1,4,12,24,40],"ranger"],
+  mageP: [0,"Archmage","Perfect daily defences with the Mage",[1,4,12,24,40],"mage"],
   meteor: [1,"Forecast: Fireballs","Cast Meteor",[25,100,350,1250,2500],"meteor"],
   volley: [1,"It's Raining Arrows","Cast Volley",[25,100,350,1250,2500],"volley"],
   slam: [1,"Shake It Up","Cast Quake",[25,100,350,1250,2500],"slam"],
@@ -40,13 +40,17 @@ const Achievements=(()=>{
   waves: [6,"Wave Goodbye","Clear waves, including those before a defeat",[100,500,700,1100,1300],"flag"],
   towers: [6,"Raising the Stakes","Build towers of any type, excluding upgrades",[50,250,525,780,1050],"fort"],
   practice: [7,"Practitioner","Complete practice runs",[1,10,20,45,75,110,150,225,300,375,450,550],"chart"],
+  knightPractice: [7,"Squire for Hire","Complete a practice run with the Knight",[1],"knight"],
+  rangerPractice: [7,"Fletchling","Complete a practice run with the Ranger",[1],"ranger"],
+  magePractice: [7,"Sorcerer's Apprentice","Complete a practice run with the Mage",[1],"mage"],
   comeback: [7,"Second Wind","Turn a daily defeat into a practice victory",[1,4,12,25,50],"haste"],
   improve: [7,"Practice Makes Perfect","Improve a non-perfect daily result to a perfect practice defence",[1,5,15,35,65],"crest"],
   single: [8,"One Trick Pony","Win using only one tower type",[1],"archer"],
   combined: [8,"Combined Arms","Win using three different tower types",[1],"fort"],
   noMagic: [8,"No Magic Required","Win without casting a spell",[1],"spire"],
   crowd: [8,"Crowd Control","Kill five enemies with one spell cast",[1],"meteor"],
-  skills: [8,"Knowledge Is Power","Max both skill paths of one hero or spell",[1],"power"]
+  skills: [8,"Knowledge Is Power","Max both skill paths of one hero or spell",[1],"power"],
+  speedRun: [8,"Speed Run","Send waves 2–5 early in a single run",[1],"haste"]
  }
  const keys=Object.keys(definitions)
  const perfect=r=>r.win&&r.life===(r.maxLife??10)
@@ -114,6 +118,12 @@ const Achievements=(()=>{
      if(definitions[g.encounter]?.[0]===5)count(g.encounter)
      for(const key of Object.keys(c))check(key)
      break
+    case 'early':
+     // A missed countdown breaks the sequence for the rest of this run.
+     if((run.earlyWaves??0)!==g.wave-1)break
+     run.earlyWaves=g.wave
+     if(g.wave===g.queues.length-1)count('speedRun')
+     break
     case 'seen':
      if(!profile.seen[id]){profile.seen[id]=true;discover?.()}
      break
@@ -161,16 +171,17 @@ const Achievements=(()=>{
     if(!run.legacy&&!spells.some(id=>c[id]))count('noMagic')
    }
    if(g.practice){
-    const prior=history[g.day],p=profile.totals
+    const prior=history[g.day],p=profile.totals,heroPractice=g.hero+'Practice'
     const ids=profile.replays[g.day]??=[]
     if(!ids.includes(run.token)){
      ids.push(run.token)
      add(p,'practice')
+     p[heroPractice]=1
      const improved=profile.improvements[g.day]??={}
      if(prior&&!prior.win&&won&&!improved.comeback){add(p,'comeback');improved.comeback=true}
      if(prior&&!perfect(prior)&&full&&!improved.perfect){add(p,'improve');improved.perfect=true}
     }
-    for(const key of ['practice','comeback','improve'])check(key,p[key]||0)
+    for(const key of ['practice',heroPractice,'comeback','improve'])check(key,p[key]||0)
    }else{
     count(g.hero)
     if(won)count(g.hero+'W')

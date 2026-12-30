@@ -4,11 +4,11 @@ const {Simulation:S,Actions:A,Achievements:M,Daily}=require('./engine.cjs')
 const {policies}=require('./lab/achievement-pacing.cjs')
 const clone=x=>JSON.parse(JSON.stringify(x))
 const day=20813
-function start(history={},profile=M.fresh(),practice=false,version=3){
+function start(history={},profile=M.fresh(),practice=false,version=3,hero='mage'){
  const g=S.createGame(day,2,version)
  g.practice=practice
  const t=M.attach(g,history,profile)
- assert(A.selectSquad(g,'mage',['meteor','slam']).success)
+ assert(A.selectSquad(g,hero,['meteor','slam']).success)
  assert(A.buildTower(g,g.spot===0?1:0,'archer').success)
  return {g,t,profile,history}
 }
@@ -20,10 +20,32 @@ function finish({g,t,history},life){
  Daily.record(history,g)
  t.refresh()
 }
-test('46 stable achievement IDs match all 200 simulated thresholds',()=>{
+test('50 stable achievement IDs match all 204 simulated thresholds',()=>{
  const actual=Object.fromEntries(Object.entries(M.definitions).map(([k,d])=>[k,clone(d[3])]))
  assert.deepEqual(actual,policies.combined)
- assert.equal(Object.values(actual).flat().length,200)
+ assert.equal(Object.values(actual).flat().length,204)
+})
+test('Speed Run needs every timed wave sent early in one run, including across reloads',()=>{
+ for(const version of [1,2,3])for(const practice of [false,true])for(const automatic of [0,1,2,3,4]){
+  let {g,t,profile}=start({},M.fresh(),practice,version)
+  assert(A.startWave(g).success)
+  for(let wave=1;wave<g.queues.length;wave++){
+   assert.equal(find(t,'speedRun').rank,0)
+   g.stage='build'
+   g.wave=wave
+   g.remaining=1
+   if(wave===automatic)S.tickBreak(g,1)
+   else assert(A.startWave(g).success)
+   assert.equal(g.stage,'fight')
+   assert(!A.startWave(g).success)
+   if(wave===2){
+    g=clone(g)
+    t=M.attach(g,{},profile)
+   }
+  }
+  assert.equal(find(t,'speedRun').rank,automatic?0:1)
+  assert.deepEqual(clone(t.run.events.filter(e=>e.id==='speedRun').map(e=>e.wave)),automatic?[]:[5])
+ }
 })
 test('Woodland discovery medals unlock on daily launch only',()=>{
  for(const encounter of ['raiders','court','mixed'])for(const practice of [true,false]){
@@ -97,7 +119,27 @@ test('a checkpoint before wave one retains purchases without double counting',()
  assert(A.startWave(saved).success)
  assert.equal(find(tracker,'towers').value,1)
 })
-test('practice awards tactics and improvements only, each improvement once per day',()=>{
+test('each hero earns one medal on practice completion, including a loss',()=>{
+ let profile=M.fresh()
+ const history={}
+ for(const hero of ['knight','ranger','mage']){
+  const id=hero+'Practice'
+  const run=start(history,profile,true,3,hero)
+  S.launch(run.g)
+  assert.equal(find(run.t,id).rank,0)
+  finish(run,0)
+  assert.deepEqual(clone(run.t.run.events.filter(e=>e.id.endsWith('Practice')).map(e=>e.id)),[id])
+  assert.equal(find(run.t,hero).value,0)
+  profile=clone(profile)
+  const replay=start(history,profile,true,3,hero)
+  assert.equal(find(replay.t,id).rank,1)
+  S.launch(replay.g)
+  finish(replay,10)
+  assert.equal(find(replay.t,id).value,1)
+  assert(!replay.t.run.events.some(e=>e.id===id))
+ }
+})
+test('practice awards tactics and limits each improvement to once per day',()=>{
  const history={[day]:{win:false,life:0,stars:[],kills:1}},profile=M.fresh()
  for(let i=0;i<2;i++){
   const run=start(history,profile,true)
@@ -110,6 +152,7 @@ test('practice awards tactics and improvements only, each improvement once per d
   assert.equal(find(run.t,'improve').value,1)
   assert.equal(find(run.t,'kills').value,1)
   assert.equal(find(run.t,'mage').value,0)
+  assert.equal(find(run.t,'magePractice').rank,1)
   assert.equal(find(run.t,'towers').value,0)
   assert.equal(find(run.t,'single').rank,1)
   assert.equal(find(run.t,'noMagic').rank,1)
@@ -134,7 +177,7 @@ test('daily results count successful purchases, level three, earned gold and her
  g.observe('clear',25)
  finish(run,10)
  const restored=start(history,clone(profile),true).t
- for(const [id,value] of Object.entries({towers:2,archer3:1,kills:1,goblin:1,skills:1,gold:30,waves:1,mage:1,mageW:1,mageP:1,single:0,played:1,perfect:1})){
+ for(const [id,value] of Object.entries({towers:2,archer3:1,kills:1,goblin:1,skills:1,gold:30,waves:1,mage:1,mageW:1,mageP:1,magePractice:0,single:0,played:1,perfect:1})){
   assert.equal(find(restored,id).value,value,id)
  }
  assert.equal(history[day].unlocks.length,t.run.events.length)

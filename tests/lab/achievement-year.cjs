@@ -52,6 +52,8 @@ function playBattle(create,hero,ids,picks,zone,aim,split){
    assert(g.time<1200)
   }
  }
+ // The simulation sends each wave manually as soon as it becomes available.
+ if(g.wave===g.queues.length-1)add('speedRun')
  assert.equal(['wolf','wisp','guard','ogre','goblin'].reduce((n,k)=>n+(counts[k]||0),0),g.kills)
  const types=new Set()
  for(const t of g.buildings)if(t){
