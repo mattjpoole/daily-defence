@@ -69,7 +69,7 @@ function showStage(){
  $('#rest').disabled=phase===0
  $('#rest').setAttribute('aria-pressed',rest)
  $('#guide').textContent=rest?'Between waves · rhythm and brass recede.':
-  $('#tour').checked?(playing?'Auto tour · the arrangement changes every eight bars.':'Press Play to hear each stage for eight bars.'):
+  $('#tour').checked?(playing?(score.tourGuide?stageDescriptions[phase]:'Auto tour · the arrangement changes every eight bars.'):'Press Play to hear each stage for eight bars.'):
   stageDescriptions[phase]
 }
 function choose(i,manual=false){

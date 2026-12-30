@@ -1,18 +1,15 @@
-// Both fixture days use the production schedule on a temporary local server.
+// Exercise all three biomes on a temporary production build.
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {createServer}=require('node:http')
-const {mkdtempSync,readFileSync,rmSync,readdirSync}=require('node:fs')
-const {tmpdir}=require('node:os')
+const {readFileSync,readdirSync}=require('node:fs')
 const path=require('node:path')
 const {gzipSync}=require('node:zlib')
 const {chromium}=require('playwright')
-const {build}=require('../scripts/version.cjs')
+const {candidate}=require('./candidate.cjs')
 
 test('music starts on a slow connection without blocking play and reuses cached banks',async t=>{
- const root=mkdtempSync(path.join(tmpdir(),'dd-music-load-'))
- t.after(()=>rmSync(root,{recursive:true,force:true}))
- build(root,{})
+ const root=candidate(t)
  const files=new Map()
  const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png'}
  for(const file of readdirSync(root,{recursive:true})){
@@ -39,7 +36,7 @@ test('music starts on a slow connection without blocking play and reuses cached 
  t.after(()=>server.close())
  const browser=await chromium.launch({channel:'chrome'})
  t.after(()=>browser.close())
- for(const [day,biome] of [[21140,'woodland'],[21071,'marshlands']]){
+ for(const [day,biome] of [[20822,'woodland'],[20819,'marshlands'],[20820,'highlands']]){
   const context=await browser.newContext({viewport:{width:375,height:812}})
   for(const cold of [true,false]){
    const page=await context.newPage()
@@ -55,7 +52,7 @@ test('music starts on a slow connection without blocking play and reuses cached 
     downloadThroughput:200000,uploadThroughput:93750})
    await page.goto('http://127.0.0.1:'+server.address().port+'/')
    await page.waitForSelector('#chooseSquad')
-   assert.match(await page.textContent('#version'),/^v0\.6\.0 /)
+   assert.match(await page.textContent('#version'),/^v0\.7\.0 /)
    await page.evaluate(()=>{
     const make=musicPlayer
     window.musicPlayer=(ctx,score)=>{

@@ -25,18 +25,18 @@ test('application releases switch features and version together and preview unda
   assert.equal(release[feature],true)
  }
  const preview=Releases.applicationForDay(20815,true)
- assert.equal(preview.version,'0.6.0')
+ assert.equal(preview.version,'0.7.0')
  assert.deepEqual({...preview,version:release.version,from:release.from},{...release})
  assert.throws(()=>applicationForDay(NaN),/UTC day/)
 })
 
-test('0.6.0 switches both challenge versions at midnight UTC on 31 December 2026',()=>{
+test('0.7.0 switches both challenge versions at midnight UTC on 31 December 2026',()=>{
  const {Daily,Simulation}=engine()
  const midnight=Date.UTC(2026,11,31),day=Daily.dayAt(midnight)
  assert.equal(day,20818)
  for(const [time,version,v,name,encounter] of [
   [midnight-1,'0.5.0',3,'The Silent Reeds','flood'],
-  [midnight,'0.6.0',4,'The Lost Chapel','swarm']
+  [midnight,'0.7.0',5,'The Lost Chapel','swarm']
  ]){
   const d=Daily.dayAt(time),g=Simulation.createGame(d)
   assert.equal(Releases.applicationForDay(d).version,version)

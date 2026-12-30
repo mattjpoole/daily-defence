@@ -20,10 +20,19 @@ function finish({g,t,history},life){
  Daily.record(history,g)
  t.refresh()
 }
-test('52 stable achievement IDs match all 206 simulated thresholds',()=>{
+test('58 stable achievement IDs cover 224 unlocks and preserve prior thresholds',()=>{
  const actual=Object.fromEntries(Object.entries(M.definitions).map(([k,d])=>[k,clone(d[3])]))
- assert.deepEqual(actual,policies.combined)
- assert.equal(Object.values(actual).flat().length,206)
+ assert.deepEqual(actual,{...policies.combined,bat:[50,200,1000,2750,4500],
+  golem:[5,20,75,175,300],berserker:[25,100,750,1750,3000],
+  highlands:[1],awakening:[1],reivers:[1]})
+ assert.equal(Object.keys(actual).length,58)
+ assert.equal(Object.values(actual).flat().length,224)
+ const catalogue=require('node:fs').readFileSync('ACHIEVEMENTS.md','utf8').split(/\r?\n/).filter(s=>s.startsWith('- '))
+ assert.equal(catalogue.length,58)
+ Object.values(M.definitions).forEach(([,name,,levels],i)=>{
+  assert.equal(catalogue[i].split('**')[1],name)
+  assert.deepEqual(catalogue[i].split(' · ')[1]?.replaceAll(',','').split(' / ').map(Number)??[1],clone(levels))
+ })
 })
 test('Speed Run needs every timed wave sent early in one run, including across reloads',()=>{
  for(const version of [1,2,3])for(const practice of [false,true])for(const automatic of [0,1,2,3,4]){
@@ -227,3 +236,54 @@ for(const v of [1,2,3])for(const spell of ['slam','meteor']){
   assert.equal(find(t,'goblin').value,5)
  })
 }
+
+test('Highlands discoveries unlock once on daily launch, including after reload',()=>{
+ const {Simulation,Achievements}=require('./engine.cjs').previewEngine()
+ const profile=Achievements.fresh()
+ for(const [i,encounter] of ['awakening','awakening','reivers','mixed','reivers'].entries()){
+  const g=Simulation.createGame(20818+i,5,5,{biome:'highlands',encounter})
+  g.practice=i===0
+  const t=Achievements.attach(g,{},profile)
+  assert.equal(find(t,'highlands').hidden,i<2)
+  Simulation.launch(g)
+  const ids=clone(t.run.events.map(e=>e.id))
+  assert.deepEqual(ids,[[],['highlands','awakening'],['reivers'],[],[]][i])
+  const restored=Achievements.attach(clone(g),{},clone(profile))
+  assert.deepEqual(clone(restored.run.events.map(e=>e.id)),ids)
+ }
+})
+test('new slaying medals reveal on sight, credit elites once and restore historical counts',()=>{
+ const {Simulation,Achievements}=require('./engine.cjs').previewEngine()
+ for(const [id,encounter] of [['bat','swarm'],['golem','awakening'],['berserker','reivers']]){
+  const elite='elite_'+id,threshold=Achievements.definitions[id][3][0]
+  const fresh=()=>Simulation.createGame(20818,5,5,{encounter})
+  const g=fresh(),profile=Achievements.fresh(),history={}
+  const t=Achievements.attach(g,history,profile)
+  assert.ok(find(t,id).hidden)
+  Simulation.launch(g)
+  g.observe('seen',elite)
+  assert.equal(find(t,id).hidden,false)
+  assert.equal(find(t,id).value,0)
+  for(let i=1;i<threshold;i++)g.observe('kill',id,1)
+  const m={id:elite,hp:1,max:1}
+  if(id==='berserker'){
+   m.riderHp=84
+   Simulation.hit(g,m,{power:1,type:1})
+   assert.ok(m.dismounted)
+   assert.equal(find(t,id).value,threshold-1)
+  }
+  Simulation.hit(g,m,{power:500,type:2})
+  assert.equal(find(t,id).value,threshold)
+  assert.equal(find(t,id).rank,1)
+  assert.equal(t.run.events.filter(e=>e.id===id).length,1)
+  const old={[g.day-1]:{life:0,win:false,kills:threshold,stars:[],achievementCounts:{[id]:threshold}}}
+  const practice=fresh()
+  practice.practice=true
+  const restored=Achievements.attach(practice,old,Achievements.fresh())
+  Simulation.launch(practice)
+  practice.observe('kill',elite,1)
+  assert.equal(find(restored,id).rank,1)
+  assert.equal(find(restored,id).value,threshold)
+  assert.equal(restored.run.events.length,0)
+ }
+})

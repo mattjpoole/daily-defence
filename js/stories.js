@@ -1,6 +1,27 @@
 // Briefing text is derived from the finished map. Never advance its random streams.
 const BattlefieldStories=(()=>{
  const places={
+  moor:[
+   'A strip of purple heather marks the old drove road across the moor.',
+   'The last crofter on the moor has lit the beacon in broad daylight.',
+   'The wind has scoured the peat from a mile of old paving stones.',
+   'The watchman can see for miles across the moor. He has lit every signal fire.',
+   'The heather lies flat in a broad trail between the outcrops.'
+  ],
+  glen:[
+   'Smoke from the last two crofts hangs low between the passes.',
+   'The bell in the empty market square is ringing again. The sound fills the glen.',
+   'The shepherds have brought their flocks down from both passes.',
+   'A trail of spilled barley leads through the glen to an overturned cart.',
+   'The morning mist has lifted from the glen. Both passes lie in plain sight.'
+  ],
+  switchback:[
+   'From the ridge, the watchman can see the same road three times.',
+   'The old toll house stands empty at the tightest bend in the climb.',
+   'A warning horn sounds on the heights. Its echo follows the road down.',
+   'The road doubles back beneath the ruined watchtower.',
+   'Loose stones skip from the upper bend to the road below.'
+  ],
   classic:[
    'The last timber wagon came in from the west without its driver.',
    'The foresters have barred their cottages and brought their families to the keep.',
@@ -241,12 +262,60 @@ const BattlefieldStories=(()=>{
   ]
  }
  const lines={
+  swarm:[
+   'The stars go out above the road. The sky on either side is clear.',
+   'The bell strikes once. A hundred bats spill from the tower.',
+   'A sentry lifts his lantern. Little shadows race up the wall.',
+   'The watch hound snaps at the air. Something brushes past his ears.',
+   'The moon disappears behind a cloud of beating wings.',
+   'One bat slips through the arrow slit. The others know the way now.',
+   'The rafters stir. A hundred tiny mouths open at once.',
+   'The sentry feels a draught on his cheek. Then he hears the wings.',
+   'The last swallow heads for its nest. The bats are already out.',
+   'A dark ribbon twists above the treetops and dips towards the gate.'
+  ],
+  awakening:[
+   'A curlew lifts from a stone shoulder as it rises above the heather.',
+   'Roots snap beneath the turf. A great grey hand pulls free.',
+   'Rainwater spills from the hollow of a granite palm.',
+   'The smallest stone in the circle stands up first.',
+   'For a moment the runes burn bright enough to read from the walls.',
+   'A boulder rolls uphill to join the others.',
+   'A seam opens in the lichen. A stone eye blinks.',
+   'A pair of wrens follow their nest down the road.',
+   'The old boundary stone has crossed the road.',
+   'A granite fist closes. Pebbles trickle between the fingers.'
+  ],
+  reivers:[
+   'A whistle carries over the heather. A pony pricks up its ears.',
+   'The watchman knows that tune. He bars the gate before the second verse.',
+   'A strip of tartan flutters on a thorn. The wool is still warm.',
+   'The sheep part in a long white wave before the riders.',
+   'An axe haft taps twice against a shield. The shouting stops.',
+   'The lead rider leans low to slip beneath the washing line.',
+   'A cattle bell rings in the mist. Hooves drown it out.',
+   'A rider takes the old dyke at a gallop. The rest follow abreast.',
+   'A red beard splits in a grin at the sound of the alarm.',
+   'The last rider shuts the gate behind him. Old habits die hard.'
+  ],
+  siege:[
+   'The water in the horse trough leaps with every footfall.',
+   'A great hand plucks the weathercock from the chapel roof.',
+   'The smith takes one look down the road and fetches a second bar.',
+   'Dust sifts from the rafters in slow, steady beats.',
+   'An oak comes crashing down. A moment later it rises, roots first.',
+   'A shadow falls across the battlements. The sentries look up.',
+   'The gate bar rattles in its brackets. They’re still half a mile away.',
+   'The first footprint fills with rain. Two ducks settle on it.',
+   'A deep laugh rolls up the road. The horses rear in their stalls.',
+   'The gatekeeper slips the key into his pocket. It seems very small.'
+  ],
   raiders:[
-   'Shrill whistles echo between the trees, answered by the snarling of wolves.',
+   'A shrill whistle sounds from the oak. Every bush whistles back.',
    'A goblin strikes a cooking pot. The trees erupt in cheers.',
    'A dozen green faces peer out from behind the same fallen oak.',
    'The first goblin carries a sack big enough for the crown jewels.',
-   'A wolf strains at its leash. The goblin holding it digs in both heels.',
+   'A goblin tries the gate latch while the others hide behind him.',
    'A crooked blade flashes between the pines, then another and another.',
    'Someone in the undergrowth is trying very hard to stifle a laugh.',
    'A lookout drops from the branches and waves the others forward.',
@@ -308,7 +377,9 @@ const BattlefieldStories=(()=>{
   if(index<2&&items[0]===shuffle(block-1).at(-1))return items[1-index]
   return items[index]
  }
+ // Mixed days hint at one species without naming an encounter.
  const clues={
+  berserker:['A red-haired axeman is running ahead of the column.','A war cry rises above the clatter of axes on shields.'],
   goblin:['Small boot prints circle the empty supply carts.','A crooked crown has been scratched into the gate.'],
   wolf:['The dogs have fallen silent. A howl carries down the road.','Fresh paw prints follow the patrol’s tracks.'],
   guard:['Iron rings against iron beyond the bend.','A line of deep boot prints runs straight through the mud.'],
@@ -317,10 +388,32 @@ const BattlefieldStories=(()=>{
   ogre:['Each distant footfall shakes loose a little mortar.','A handprint spans the width of the gatehouse door.']
  }
  function describe(g){
-  if(g.generatorVersion===4){
+  if(g.generatorVersion>=4){
    const place=pick(g.day,places[g.family],1).replace('{edge}',g.entrances[0].edge+'ern')
-   const hint=pick(g.day,clues[g.lead??g.population[0]],2)
-   return g.lead?{story:place,line:hint}:{story:place+' '+hint,line:''}
+   if(!g.lead)return {story:place+' '+pick(g.day,clues[g.population[0]],2),line:''}
+   const line=pick(g.day,lines[g.encounter],3)
+   if(g.biome!=='highlands')return {story:place,line}
+   const signs={
+    awakening:[
+     'The shepherd counted one fewer standing stone this morning.',
+     'A trail of deep footprints begins inside the stone circle.',
+     'Blue light spills from the cracks in the standing stones.',
+     'The stones have turned to face the keep. One takes a step.'
+    ],
+    reivers:[
+     'The cattle are gone. Hoofbeats follow the raiders on foot.',
+     'The first raiders carry axes. Riders follow close behind.',
+     'The drovers fled at the sight of tartan and drawn axes.',
+     'A mounted scout raises his axe. The raiders break into a run.'
+    ],
+    siege:[
+     'An Ogre drags a gate from the last stronghold it passed.',
+     'A fist the size of a millstone rises above the marching column.',
+     'An Ogre steps over the old boundary wall without breaking stride.',
+     'The sentry spots an Ogre with a broken portcullis on its back.'
+    ]
+   }
+   return {story:place+' '+pick(g.day,signs[g.encounter],2),line}
   }
   const family=g.family||'classic',edge=g.entrances[0].edge||'west'
   const threat=Object.hasOwn(signs,g.encounter)?g.encounter:'mixed'

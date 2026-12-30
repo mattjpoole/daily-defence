@@ -8,6 +8,9 @@ require('./tests/actions.cjs')
 require('./tests/achievements.cjs')
 require('./tests/daily.cjs')
 require('./tests/generator.cjs')
+require('./tests/highlands.cjs')
+require('./tests/highlands-combat.cjs')
+require('./tests/highlands-waves.cjs')
 require('./tests/marshlands.cjs')
 require('./tests/stories.cjs')
 require('./tests/lab/checks.cjs')
@@ -32,13 +35,10 @@ test('a year of repeatable maps with separate sites clear of the road', () => {
     assert.deepEqual(queues, createGame(day).queues)
     assert.notDeepEqual(route, createGame(day + 1).route)
     for (const [i, p] of pads.entries()) {
-      const [x,y] = p
       for (const other of pads.slice(i+1)) assert.ok(dist(p,other) >= 30)
       for (let k=1; k<route.length; k++) {
-        const [a,b] = route[k-1], [u,v] = route[k]
-        const dx = Math.max(0, Math.min(a,u)-x, x-Math.max(a,u))
-        const dy = Math.max(0, Math.min(b,v)-y, y-Math.max(b,v))
-        assert.ok(Math.hypot(dx,dy) >= 26, 'road conflicts with site '+i+' on '+day)
+        const closest = GameMap.project(route[k-1],route[k],p)
+        assert.ok(dist(p,closest) >= 26, 'road conflicts with site '+i+' on '+day)
       }
     }
   }

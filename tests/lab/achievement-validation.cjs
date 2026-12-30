@@ -14,7 +14,9 @@ rows.forEach((r,i)=>{
   assert.equal(run.life>0,run.career.waves===5)
  }
 })
-const catalogue=fs.readFileSync('ACHIEVEMENTS.md','utf8').split(/\r?\n/).filter(s=>s.startsWith('- '))
+const {Achievements}=require('../engine.cjs')
+const original=new Set(ids.map(id=>Achievements.definitions[id][1]))
+const catalogue=fs.readFileSync('ACHIEVEMENTS.md','utf8').split(/\r?\n/).filter(s=>s.startsWith('- ')&&original.has(s.split('**')[1]))
 assert.equal(catalogue.length,ids.length)
 catalogue.forEach((s,i)=>{
  const levels=s.split(' · ')[1]?.replaceAll(',','').split(' / ').map(Number)??[1]

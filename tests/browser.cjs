@@ -98,7 +98,7 @@ test('filesystem game',async t=>{
   await page.click('[data-go="copy-log"]')
   const copied=JSON.parse(await page.evaluate(()=>window.copied))
   assert.equal(copied.context.version,await page.textContent('#version'))
-  assert.deepEqual(copied.context.release,{application:'0.6.0',generator:1,ruleset:1})
+  assert.deepEqual(copied.context.release,{application:'0.7.0',generator:1,ruleset:1})
   await page.evaluate(()=>{window.copied=null})
   const pending=page.waitForEvent('download')
   await page.getByRole('button',{name:'Download JSON'}).click()
@@ -227,7 +227,7 @@ test('filesystem game',async t=>{
    await page.goto(target)
    await page.locator('#biomeLabel').filter({hasText:'Ruleset v4 playtest · Generator v4 · Seed '+seed}).waitFor()
    assert.equal(await page.textContent('#battlefield'),name)
-   assert.match(await page.textContent('#version'),/^v0\.6\.0 /)
+   assert.match(await page.textContent('#version'),/^v0\.7\.0 /)
   }
   await page.reload()
   await page.locator('#biomeLabel').filter({hasText:'Seed 21111'}).waitFor()
@@ -300,6 +300,106 @@ test('filesystem game',async t=>{
    await followPickerLink(page,'#briefing a.devLink')
    assert.equal(await page.inputValue('[name=encounter]'),id)
   }
+ })
+ await t.test('Highlands shortcuts open the same Siege seed from disk and the development server',async t=>{
+  const server=require('node:http').createServer(require('../dev/serve.cjs').serve)
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const {page}=await open(t,{},375,new URL('playtest.html',url).href)
+  for(const base of [url,'http://127.0.0.1:'+server.address().port+'/']){
+   for(const name of ['The Moor','The Glen','The Switchback']){
+    await page.goto(new URL('playtest.html',base).href)
+    await page.getByRole('link',{name,exact:true}).click()
+    await page.waitForSelector('#chooseSquad')
+    assert.ok((await page.textContent('#biomeLabel')).includes(name))
+    assert.notEqual(await page.textContent('#battlefield'),name)
+    assert.deepEqual(await page.locator('#biomeArt').evaluate(async img=>{
+     await img.decode()
+     return [img.naturalWidth,img.naturalHeight]
+    }),[300,100])
+    assert.equal(await page.textContent('#encounterTitle'),'The Siege Breakers')
+    assert.match(await page.textContent('#biomeLabel'),/Seed 20818/)
+   }
+  }
+ })
+ await t.test('all v5 foes have distinct portraits, lore and three illustrated stats',async t=>{
+  const start=new URL('?generator=5&playtest=5&family=glen&encounter=awakening&seed=20818&portrait=goblin',url)
+  const {page}=await open(t,{},320,start.href)
+  await page.setViewportSize({width:320,height:568})
+  const picker=page.locator('.portraitTabs select')
+  await picker.waitFor()
+  const ids=await page.evaluate(()=>Object.keys(GameConfig.get(5).enemies))
+  assert.equal(ids.length,16)
+  const stories=new Set()
+  for(const id of ids){
+   await picker.selectOption(id)
+   const img=page.locator('.bestiary .portrait')
+   assert.equal(await img.getAttribute('src'),'portraits/'+id+'.png')
+   await img.evaluate(i=>i.decode())
+   assert.ok(readFileSync(asset('portraits/'+id+'.png')).length)
+   stories.add(await page.innerText('.foeStory'))
+   assert.equal(await page.locator('.foeStats img').count(),3)
+   assert.match(await page.innerText('.foeStats'),/health\s+(Slow|Normal|Fast)\s+\d+ gold/)
+   assert.ok(await page.locator('dialog:has(.bestiary)').evaluate(d=>d.scrollWidth<=d.clientWidth&&d.scrollHeight<=d.clientHeight),id)
+  }
+  assert.equal(stories.size,ids.length)
+  await page.getByRole('button',{name:'Next enemy'}).click()
+  await page.getByRole('button',{name:'Previous enemy'}).click()
+  assert.equal(await picker.inputValue(),ids.at(-1))
+ })
+ await t.test('Highlands exclusive encounters show the correct lead, traits and combat sprites',async t=>{
+  const {page,action}=await open(t,{},375,new URL('playtest.html',url).href)
+  for(const [id,title,name,traits] of [
+   ['golem','The Awakening','Stone Golem',/Immune to.*Resists/s],
+   ['berserker','The Reivers','Highland Berserker',/half health/]
+  ]){
+   await page.goto(new URL('playtest.html',url).href)
+   await page.locator('#highlandsTrials a').filter({hasText:title}).click()
+   await page.waitForSelector('#chooseSquad')
+   assert.equal(await page.textContent('#encounterTitle'),title)
+   await prepareDefence(page)
+   await action('enemy '+id)
+   assert.equal(await page.textContent('#modal h2'),name)
+   assert.match(await page.innerText('.enemyDetail'),traits)
+   await page.locator('.bestiary .portrait').evaluate(img=>img.decode())
+   assert.equal(await page.locator('.portraitTabs').count(),0)
+   await action('close')
+   await action('tower spire')
+   await page.locator('#sites button:enabled').first().click()
+   await page.click('#start')
+   await page.waitForFunction(()=>document.querySelector('#start').disabled)
+   assert.ok(await page.evaluate(id=>[id,'elite_'+id].every(key=>{
+    const pixels=EnemyArt.draw(key).getContext('2d').getImageData(0,0,28,28).data
+    return pixels.some((v,i)=>i%4===3&&v>0)
+   }),id))
+  }
+ })
+ await t.test('Highlands settings round-trip through the picker and isolate each preview save',async t=>{
+  const {page}=await open(t,{ddGame:{day:20817}},375,new URL('playtest.html?generator=5&seed=20818&family=moor&encounter=reivers',url).href)
+  assert.equal(await page.inputValue('[name=playtest]'),'5')
+  assert.equal(await page.inputValue('[name=biome]'),'highlands')
+  assert.ok(await page.locator('[name=encounter] option[value=swarm]').evaluate(option=>option.disabled))
+  for(const family of ['moor','glen','switchback']){
+   await page.selectOption('[name=family]',family)
+   await page.click('button.primary')
+   await page.waitForSelector('#chooseSquad')
+   assert.match(await page.textContent('#biomeLabel'),/Highlands/)
+   assert.equal(await page.textContent('#encounterTitle'),'The Reivers')
+   await prepareDefence(page)
+   await page.waitForSelector('#start')
+   await page.reload()
+   await page.waitForSelector('#start')
+   await followPickerLink(page)
+   assert.equal(await page.inputValue('[name=family]'),family)
+   assert.equal(await page.inputValue('[name=encounter]'),'reivers')
+  }
+  const maps=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('ddPlaytest-5-5-'))
+   .map(k=>JSON.parse(localStorage[k])))
+  assert.deepEqual(maps.map(g=>g.family).sort(),['glen','moor','switchback'])
+  for(const g of maps)assert.deepEqual(g.queues,maps[0].queues)
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.ddGame)),{day:20817})
+  await page.selectOption('[name=generator]','4')
+  for(const name of ['family','encounter','biome'])assert.equal(await page.inputValue('[name='+name+']'),'')
  })
  await t.test('generator v2 keeps the original mixed Woodland waves',async t=>{
   const {page}=await open(t,{},375,new URL('playtest.html',url).href)
@@ -433,22 +533,22 @@ test('filesystem game',async t=>{
   await page.waitForSelector('#briefing[open]')
   assert.equal(await page.locator('#squadMap').innerText(),dailyCopy)
  })
- await t.test('a year of published stories fits small screens with the squad button fully visible',async t=>{
+ for(const version of [4,5])await t.test('a year of v'+version+' stories fits small screens with the squad button fully visible',async t=>{
   const {page}=await open(t,{},320,pathToFileURL(asset('index.html')).href)
   await page.clock.setFixedTime(new Date(20818*86400000))
   await page.reload()
   await page.waitForSelector('#briefing[open]')
   await page.locator('#biomeArt').evaluate(img=>img.decode())
-  const samples=await page.evaluate(async()=>{
+  const samples=await page.evaluate(async version=>{
    const data=[]
    for(let day=20818;day<21183;day++){
-    await Releases.prepare({day,generatorVersion:4,rulesetVersion:4})
-    const map=GameMap.daily(day,4)
+    await Releases.prepare({day,generatorVersion:version,rulesetVersion:version})
+    const map=GameMap.daily(day,version)
     data.push({day,name:map.name,title:map.encounterName,...BattlefieldStories.describe({...map,day})})
    }
    return data
-  })
-  assert.equal(new Set(samples.map(s=>s.title)).size,7)
+  },version)
+  assert.equal(new Set(samples.map(s=>s.title)).size,version===5?9:7)
   for(const [width,height] of [[320,568],[360,640],[375,667],[390,844],[430,932],[768,768]]){
    await page.setViewportSize({width,height})
    const failures=await page.evaluate(samples=>{
@@ -470,7 +570,7 @@ test('filesystem game',async t=>{
    assert.deepEqual(failures,[],width+'x'+height+' overflow on '+failures.join(', '))
   }
  })
- await t.test('the published battlefield release loads all six seeded families and resumes a ranked game',async t=>{
+ await t.test('the published battlefield release loads all nine seeded families and resumes a ranked game',async t=>{
   const page=await browser.newPage({viewport:{width:375,height:780}})
   t.after(()=>page.close())
   const errors=[]
@@ -481,7 +581,7 @@ test('filesystem game',async t=>{
    if(file==='favicon.ico')return route.fulfill({status:204})
    return route.fulfill({path:asset(file)})
   })
-  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20815,'causeway','The Flood Pack'],[20816,'classic','The Thornwood Raiders'],[20817,'choke','The Flood Pack'],[20818,'longroad','The Night Swarm'],[20819,'causeway','The Flood Pack'],[20822,'choke','The Flood Pack'],[20823,'clearing','The Siege Breakers'],[20824,'edge','The Lantern Court'],[20836,'classic','']]){
+  for(const [day,family,encounter] of [[20813,'causeway','The Flood Pack'],[20814,'causeway',''],[20815,'causeway','The Flood Pack'],[20816,'classic','The Thornwood Raiders'],[20817,'choke','The Flood Pack'],[20818,'longroad','The Night Swarm'],[20819,'causeway','The Flood Pack'],[20820,'moor','The Reivers'],[20821,'switchback','The Siege Breakers'],[20822,'edge','The Thornwood Raiders'],[20823,'clearing','The Siege Breakers'],[20824,'choke','The Drowned Legion'],[20825,'clearing','The Lantern Court'],[20826,'glen',''],[20829,'classic','The Night Swarm']]){
    await page.clock.setFixedTime(new Date(day*86400000))
    await page.goto('https://daily.test/?seed=0&playtest=1')
    await page.waitForSelector('#chooseSquad')
@@ -489,10 +589,11 @@ test('filesystem game',async t=>{
    assert.equal(await page.textContent('#encounterTitle'),encounter)
    assert.equal(await page.isVisible('#encounterTitle'),!!encounter)
    const heading=await page.textContent('#battlefield')
-   const biome=['classic','clearing','edge'].includes(family)?'woodland':'marshlands'
+   const biome=['classic','clearing','edge'].includes(family)?'woodland':['moor','glen','switchback'].includes(family)?'highlands':'marshlands'
    assert.ok((await page.innerText('#biomeLabel')).toLowerCase().includes(biome))
    await page.locator('#biomeArt').evaluate(img=>img.decode())
-   assert.equal(await page.getAttribute('#biomeArt','src'),biome+'.png')
+   if(biome==='highlands')assert.match(await page.getAttribute('#biomeArt','src'),/^data:image\/png/)
+   else assert.equal(await page.getAttribute('#biomeArt','src'),biome+'.png')
    const story=await page.textContent('#biomeDescription')
    const line=await page.textContent('#encounterLine')
    assert.ok(story.trim()&&!story.includes('{'))
@@ -517,7 +618,7 @@ test('filesystem game',async t=>{
    await page.click('#ready')
    await page.waitForSelector('#start')
    const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
-   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20815?2:day<20818?3:4,day<20818?3:4,false])
+   assert.deepEqual([g.day,g.family,g.generatorVersion,g.rulesetVersion,g.practice],[day,family,day<20815?2:day<20818?3:5,day<20818?3:5,false])
    assert.equal(heading,g.name)
    await page.reload()
    await page.waitForSelector('#start')
@@ -585,7 +686,7 @@ test('filesystem game',async t=>{
   assert.equal(await page.inputValue('#combatVolume'),'40')
   assert.deepEqual(errors,[])
  })
- for(const active of [false,true])await t.test('31 December UTC rollover '+(active?'keeps active v3 combat':'opens The Lost Chapel on v4'),async t=>{
+ for(const active of [false,true])await t.test('31 December UTC rollover '+(active?'keeps active v3 combat':'opens The Lost Chapel on v5'),async t=>{
   const page=await browser.newPage({viewport:{width:375,height:667}})
   t.after(()=>page.close())
   const errors=[]
@@ -612,12 +713,12 @@ test('filesystem game',async t=>{
    assert.match(await page.textContent('#version'),/^v0[.]5[.]0 /)
   }else{
    await page.locator('#battlefield').filter({hasText:'The Lost Chapel'}).waitFor()
-   assert.match(await page.textContent('#version'),/^v0[.]6[.]0 /)
+   assert.match(await page.textContent('#version'),/^v0[.]7[.]0 /)
    assert.equal(await page.textContent('#encounterTitle'),'The Night Swarm')
    await prepareDefence(page)
   }
   const g=await page.evaluate(()=>JSON.parse(localStorage.ddGame))
-  assert.deepEqual([g.day,g.generatorVersion,g.rulesetVersion,g.practice],active?[20817,3,3,false]:[20818,4,4,false])
+  assert.deepEqual([g.day,g.generatorVersion,g.rulesetVersion,g.practice],active?[20817,3,3,false]:[20818,5,5,false])
   assert.deepEqual(errors,[])
  })
  await t.test('a scheduled change at midnight fetches only the new ruleset',async t=>{
@@ -818,13 +919,44 @@ test('filesystem game',async t=>{
   await page.click('[data-site="0"]')
   await page.click('[data-site="0"]')
   await action('upgrade')
-  await action('upgrade')
+  assert.ok(await page.locator('[data-action="upgrade"]').isDisabled())
   assert.match(await page.textContent('#hint'),/Not enough gold/)
   assert.equal((await state()).gold,50)
   await action('sell')
   assert.equal((await state()).gold,125)
   await page.reload()
   assert.equal(await page.textContent('#gold'),'125')
+ })
+ await t.test('gold unlocks an upgrade during combat without reselecting the tower',async t=>{
+  const {page}=await open(t,{ddGame:{...saved,gold:49,cool:{0:1.5}}})
+  await page.getByText('Resume wave',{exact:true}).click()
+  await page.click('[data-site="0"]')
+  const upgrade=page.locator('[data-action="upgrade"]')
+  assert.ok(await upgrade.isDisabled())
+  assert.ok(await page.locator('[data-action="sell"]').isEnabled())
+  await page.waitForSelector('[data-action="upgrade"]:enabled')
+  assert.ok(Number(await page.textContent('#gold'))>=50)
+ })
+ for(const width of [320,1280])await t.test('rapid upgrades cannot sell the tower at '+width+'px',async t=>{
+  const ddGame={...saved,stage:'build',gold:500,mobs:[],buildings:[]}
+  const {page,action,state}=await open(t,{ddGame},width)
+  const upgrade=page.locator('[data-action="upgrade"]'),sell=page.locator('[data-action="sell"]')
+  for(const id of ['archer','fort','spire']){
+   await action('tower '+id)
+   await page.click('[data-site="0"]')
+   await page.click('[data-site="0"]')
+   await upgrade.scrollIntoViewIfNeeded()
+   const box=await upgrade.boundingBox(),refund=await sell.boundingBox()
+   await page.mouse.click(box.x+box.width/2,box.y+box.height/2,{clickCount:3})
+   assert.equal((await state()).buildings[0].level,3)
+   assert.ok(await upgrade.isDisabled())
+   assert.match(await upgrade.innerText(),/Max level/)
+   assert.deepEqual(await upgrade.boundingBox(),box)
+   assert.deepEqual(await sell.boundingBox(),refund)
+   assert.ok(await sell.locator('img').isVisible())
+   await action('sell')
+   assert.ok(!(await state()).buildings[0])
+  }
  })
  for(const version of [1,2])await t.test('v'+version+' save opens paused with the original squad',async t=>{
   const ddGame=version===1?saved:{...saved,rulesetVersion:2,tickFraction:.5}

@@ -35,21 +35,23 @@ button{min-height:36px;padding:6px 11px}
 }
 </style>
 <main>
-<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.6.0</b><h1>Enemy sprites</h1></header>
+<header><b>DAILY DEFENCE &nbsp; / &nbsp; V0.7.0 PREVIEW</b><h1>Enemy sprites</h1></header>
 <section class="transport">
  <button id="pause" class="gold">Pause</button>
+ <button id="step">Next pose</button>
  <button id="speed">1× speed</button>
  <div id="face" class="pair" role="group" aria-label="Close-up direction">
   <button data-dir="right" aria-pressed="true">Right</button><button data-dir="down" aria-pressed="false">Front</button><button data-dir="left" aria-pressed="false">Left</button><button data-dir="up" aria-pressed="false">Back</button>
  </div>
  <button id="flash">Hit preview</button>
 </section>
+<h2>Highlands and the existing roster</h2>
 <div class="grid" id="elites"></div>
 <h2>Original and updated artwork</h2>
 <div class="grid" id="originals"></div>
 <section>
  <div class="row">
-  <div class="pair"><button data-day="20816" aria-pressed="true">Woodland</button><button data-day="20815" aria-pressed="false">Marshlands</button></div>
+  <div class="pair"><button data-day="20816" aria-pressed="true">Woodland</button><button data-day="20815" aria-pressed="false">Marshlands</button><button data-day="20818" aria-pressed="false">Highlands</button></div>
   <div class="pair"><button data-new="0" aria-pressed="false">Original</button><button data-new="1" aria-pressed="true">Updated</button></div>
   <button id="phone" aria-pressed="false">Phone size</button>
  </div>
@@ -58,6 +60,7 @@ button{min-height:36px;padding:6px 11px}
 <footer><a href="defenders.html" style="color:var(--gold)">Heroes, Garrison &amp; castle</a> · <a href="../index.html" style="color:var(--gold)">Play Daily Defence</a></footer>
 </main>
 <script src="../js/releases.js"></script>
+<script src="../dev/catalog.js"></script>
 <script>
 const Releases=createReleases({load:path=>new Promise((resolve,reject)=>{
  const script=document.createElement('script')
@@ -76,7 +79,7 @@ const $=s=>document.querySelector(s)
 const ids=['goblin','wolf','guard','wisp','ogre']
 const draw=GameArt.createRenderer($('#map'))
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,direction='right'
-let speed=1,clock=0,hitUntil=0,previous=0,game,terrain,length,day
+let pose=null,speed=1,clock=0,hitUntil=0,previous=0,game,terrain,length,day
 const cards=ids.map(id=>{
  const cell=document.createElement('article')
  cell.innerHTML='<strong>'+id[0].toUpperCase()+id.slice(1)+'</strong><canvas width="28" height="28"></canvas><small>Original</small>'+GameArt.icon(id)
@@ -85,29 +88,36 @@ const cards=ids.map(id=>{
 })
 const pairs=[]
 function eliteCards(enemies){
- for(const id of [...ids,'bat']){
-  const elite='elite_'+id
+ for(const id of ['golem','berserker','rage',...ids,'bat']){
+  const rage=id==='rage'
+  const base=rage?'berserker':id,elite=rage?base:'elite_'+id
   const cell=document.createElement('article')
-  cell.innerHTML='<strong>'+enemies[elite][0]+'</strong><div></div><small>'+enemies[elite][1]+' HP · '+enemies[elite][2]+' speed</small>'
-  for(const unit of [id,elite]){
+  cell.innerHTML='<strong>'+(rage?'Berserk':enemies[elite][0])+'</strong><div></div><small>'+enemies[elite][1]+' HP · '+(rage?30:enemies[elite][2])+' speed</small>'
+  for(const [index,unit] of [base,elite].entries()){
+   const berserk=rage&&index===1
    const canvas=document.createElement('canvas')
    canvas.width=canvas.height=28
-   canvas.setAttribute('aria-label',enemies[unit][0])
+   canvas.setAttribute('aria-label',berserk?'Berserk':enemies[unit][0])
    cell.querySelector('div').append(canvas)
-   pairs.push({id:unit,ctx:canvas.getContext('2d'),rate:id==='wisp'?6:id==='bat'?10:enemies[unit][2]/(id==='ogre'?4:3)})
+   pairs.push({id:unit,berserk,ctx:canvas.getContext('2d'),rate:id==='wisp'?6:id==='bat'?10:(berserk?30:enemies[unit][2])/(['ogre','golem'].includes(id)||unit==='elite_berserker'?4:3)})
   }
   $('#elites').append(cell)
  }
 }
 async function battlefield(seed){
  day=seed
- await Releases.prepare({day:seed,generatorVersion:3,rulesetVersion:4})
+ const highlands=seed===20818
+ const version=highlands?5:3
+ $('[data-new="0"]').disabled=highlands
+ if(highlands)$('[data-new="1"]').click()
+ await Releases.prepare({day:seed,generatorVersion:version,rulesetVersion:5})
  if(day!==seed)return
- game=Simulation.createGame(seed,3,4)
+ game=Simulation.createGame(seed,version,5,highlands?{family:'glen'}:{})
  if(!pairs.length)eliteCards(GameConfig.forGame(game).enemies)
  terrain=GameArt.landscape(game)
  length=game.route.slice(1).reduce((n,p,i)=>n+GameMap.dist(p,game.route[i]),0)
- game.mobs=Array.from({length:15},(_,key)=>({id:ids[key%5],key,hp:70,max:100}))
+ const column=highlands?['golem','berserker','elite_berserker','berserker','elite_golem','ogre','guard']:ids
+ game.mobs=Array.from({length:highlands?12:15},(_,key)=>({id:column[key%column.length],key,hp:70,max:100,berserk:highlands&&key%column.length===3}))
 }
 function frame(now){
  if(!paused)clock+=Math.min(.05,(now-previous)/1000)*speed
@@ -116,17 +126,17 @@ function frame(now){
  if(game){
   game.time=clock
   const {enemies}=GameConfig.forGame(game)
-  for(const {ctx,id,rate} of pairs){
+  for(const {ctx,id,rate,berserk} of pairs){
    ctx.clearRect(0,0,28,28)
-   ctx.drawImage(EnemyArt.draw(id,Math.floor(clock*rate)&3,direction,hit),0,0)
+   ctx.drawImage(EnemyArt.draw(id,pose??(Math.floor(clock*rate)&3),direction,hit,berserk),0,0)
   }
   cards.forEach((ctx,i)=>{
    const rate=i===3?6:enemies[ids[i]][2]/(i===4?4:3)
    ctx.clearRect(0,0,28,28)
-   ctx.drawImage(EnemyArt.draw(ids[i],Math.floor(clock*rate)&3,direction,hit),0,0)
+   ctx.drawImage(EnemyArt.draw(ids[i],pose??(Math.floor(clock*rate)&3),direction,hit),0,0)
   })
   for(const m of game.mobs){
-   m.progress=(clock*20+45+32*m.key)%length
+   m.progress=((game.biome==='highlands'?(m.berserk?30:enemies[m.id][2]):20)*clock+45+(game.biome==='highlands'?46:32)*m.key)%length
    m.p=GameMap.position(game.route,m.progress)
    m.flash=hit ? .09 : 0
   }
@@ -136,7 +146,8 @@ function frame(now){
 }
 function toggle(){ $('#pause').textContent=paused?'Play':'Pause' }
 toggle()
-$('#pause').onclick=()=>{paused=!paused;toggle()}
+$('#pause').onclick=()=>{paused=!paused;pose=null;toggle()}
+$('#step').onclick=()=>{paused=true;pose=pose===null?0:(pose+1)%4;toggle()}
 $('#speed').onclick=e=>{speed=3-speed;e.target.textContent=speed+'× speed'}
 $('#flash').onclick=()=>{hitUntil=performance.now()+180}
 $('#phone').onclick=e=>{
@@ -151,7 +162,8 @@ for(const button of document.querySelectorAll('.pair button'))button.onclick=()=
  else GameArt.useEnemyArt(button.dataset.new==='1')
 }
 GameArt.useEnemyArt(true)
-battlefield(20816)
+if(location.hash==='#highlands')$('[data-day="20818"]').click()
+else battlefield(20816)
 requestAnimationFrame(frame)
 </script>
 </html>

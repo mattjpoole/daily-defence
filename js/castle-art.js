@@ -269,9 +269,7 @@ function roadMap(route,path){
   const lengths=inverse?b:a
   let gap=26,near,n
   for(let i=1;i<points.length;i++){
-   const [x,y]=points[i-1],[u,v]=points[i]
-   const q=[Math.max(Math.min(x,u),Math.min(Math.max(x,u),p[0])),
-    Math.max(Math.min(y,v),Math.min(Math.max(y,v),p[1]))]
+   const q=GameMap.project(points[i-1],points[i],p)
    const d=GameMap.dist(p,q)
    if(d<gap){gap=d;near=q;n=lengths[i-1]+GameMap.dist(points[i-1],q)}
   }
@@ -346,7 +344,8 @@ function board(game){
   // their final position. Neither saves nor the simulation need cosmetic FX.
   if(game.life<life){
    for(const m of previous)if(!m.p&&m.hp>0){
-    arrivals.push({id:m.id,age:0,damage:m.id==='ogre'||m.id==='elite_ogre'?rules.ogreDamage:1})
+    arrivals.push({id:m.dismounted?m.id.replace(/^elite_/,''):m.id,berserk:m.berserk,
+     age:0,damage:m.id==='ogre'||m.id==='elite_ogre'?rules.ogreDamage:1})
    }
   }
   previous=game.mobs.slice()
@@ -354,7 +353,7 @@ function board(game){
   view.mobs=game.mobs.map(m=>{
    const progress=road.progress(m.progress)
    const p=GameMap.position(layout.route,progress)??layout.route.at(-1)
-   const eta=(road.length-m.progress)/(enemies[m.id][2]*(1+rules.speedGrowth*game.wave))
+   const eta=(road.length-m.progress)/((m.speed??enemies[m.id][2])*(1+rules.speedGrowth*game.wave))
    const approach=Math.max(0,1-eta/1.25)
    return {...m,progress,p,eta,approach}
   })
@@ -373,8 +372,10 @@ function board(game){
   alarm(c,still?0:time)
   for(const hit of arrivals){
    if(hit.age>=.52||still)continue
-   const size=28*scale*enemyScale*(hit.id.endsWith('ogre')?1.3:1)*(hit.id.startsWith('elite_')?1.16:1)
-   const sprite=EnemyArt.draw(hit.id,Math.floor(hit.age*9)&3,'up')
+   const large=hit.id.endsWith('ogre')||hit.id.endsWith('golem')
+   const eliteScale=hit.id==='elite_berserker'?1.35:hit.id.startsWith('elite_')?1.16:1
+   const size=28*scale*enemyScale*(large?1.3:1)*eliteScale
+   const sprite=EnemyArt.draw(hit.id,Math.floor(hit.age*9)&3,'up',false,hit.berserk)
    enter(c,hit.age/.52,feet=>c.drawImage(sprite,-size/2,feet-size*.91,size,size))
   }
   const last=arrivals.at(-1)

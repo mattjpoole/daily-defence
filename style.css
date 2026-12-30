@@ -56,6 +56,8 @@ aside{padding:19px;display:flex;flex-direction:column;gap:18px}
 .card{width:100%;flex:1;min-height:73px;padding:8px 12px 8px 7px;text-align:left;justify-content:start;gap:9px}
 .card>i{width:var(--tower-size)}.card small, #abilities small{display:block;margin-top:4px;font-size:13px;font-weight:600}
 .price{margin-left:auto;gap:3px;font-size:15px}.price i{width:19px}
+#shop .price{min-height:20px}
+#shop .card:disabled{filter:grayscale(1)}
 .melee{color:#ff9979}.ballistic{color:#84dbab}.magic{color:#c8a1ff}
 .squad{border-top:1px solid var(--line);padding-top:11px}
 .squad b:first-child{width:36%}.squad b:nth-child(2){margin-right:auto}
@@ -85,6 +87,28 @@ dialog::backdrop{background:#080c19b8}
 .enemyDetail p,.enemyStats{margin:0;line-height:1.7}
 .enemyStats{border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:440px){.enemyDetail{flex-direction:column;gap:10px;text-align:center}.enemyStats{text-align:center}}
+.enemyDetail.bestiary{display:grid;grid-template-columns:48% 1fr;text-align:left;gap:12px 20px}
+.bestiary .portrait{width:100%;aspect-ratio:1;border-radius:9px;image-rendering:pixelated;box-shadow:0 0 0 1px #ffe4a850,0 3px 0 #0d1323}
+.bestiary p{font-size:13px;line-height:1.35;color:var(--dim)}
+.bestiary p span{display:block;font-size:17px;font-weight:700}
+.bestiary br{display:block;content:"";margin-bottom:10px}
+.bestiary small{grid-column:1/-1;font-size:14px;line-height:1.4}
+.foeStory{margin:16px 0}
+.foeStats,.foeStats span{display:flex;align-items:center;justify-content:space-between}
+.foeStats{font-size:14px;font-weight:600;gap:8px}
+.foeStats span{gap:5px}
+.foeStats span:first-child{text-wrap:balance;text-align:left}
+.foeStats i{width:21px}
+.foeStats span:last-child{color:var(--gold);white-space:nowrap}
+@media(max-width:440px){
+ dialog:has(.bestiary){padding:16px}
+ .enemyDetail.bestiary{gap:10px 12px;margin:12px 0}
+ .bestiary p,.bestiary small{font-size:12px}
+ .bestiary p span{font-size:15px}
+ .foeStory{margin:12px 0}
+ .foeStats{font-size:12px;line-height:1.4}
+ .foeStats span{gap:3px}
+}
 h2,h3{margin:0}p{color:#cad1e5;font-size:15px}
 dialog button{padding:9px 12px}dialog .card{margin:9px 0;line-height:1.3}
 dialog small,.details{color:var(--dim)}
@@ -151,11 +175,13 @@ dialog textarea{height:110px}
 #briefing::backdrop,#squadScreen::backdrop{background:#080c19cb;backdrop-filter:blur(3px)}
 #briefing{padding:0;--accent:#8fe4d3}
 #briefing[data-biome="woodland"]{--accent:#c3e27d}
+#briefing[data-biome="highlands"]{--accent:#e7b1ee}
 #biomeArt{width:100%;height:auto;display:block;image-rendering:pixelated}
 #briefingBody{padding:18px 26px 22px}
 #biomeLabel{letter-spacing:2px;color:var(--accent)}
 #battlefield{font-size:clamp(24px,5vw,32px);margin:4px 0 8px;line-height:1.15}
-#biomeDescription{line-height:1.48;margin:0;color:#c7d1e3;font-size:16px;text-wrap:pretty}
+#biomeDescription{margin:0}
+#biomeDescription,.foeStory{line-height:1.48;color:#c7d1e3;font-size:16px;text-wrap:pretty}
 #encounter:not([hidden]){margin-top:16px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;background:#111929;border-radius:8px;border-left:3px solid var(--accent);padding:10px 14px;line-height:1.25}
 #encounterArt,#encounterArt i{display:flex;width:38px}
 #encounter b{display:block;color:var(--accent);font-size:10px;margin-bottom:2px}
@@ -173,7 +199,7 @@ dialog textarea{height:110px}
 @media(max-width:460px),(max-height:630px){
  #briefingBody{padding:14px}
  #squadStreaks{gap:12px;font-size:13px;margin:12px 0;padding-top:10px}
- #biomeDescription{font-size:15px}
+ #biomeDescription,.foeStory{font-size:15px}
  #biomeLabel{letter-spacing:1px}
  #encounter:not([hidden]){margin-top:10px;padding:7px 10px}
 }
@@ -186,7 +212,7 @@ dialog textarea{height:110px}
 }
 @media(max-width:350px),(max-height:600px){
  #battlefield{margin:2px 0 6px;font-size:22px}
- #biomeDescription{line-height:1.38}
+ #biomeDescription,.foeStory{line-height:1.38}
  #squadStreaks{margin:10px 0;padding-top:8px;gap:10px;font-size:12px}
  #squadStreaks span{gap:4px}
  #squadStreaks strong{font-size:14px}

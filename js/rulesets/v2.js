@@ -64,9 +64,31 @@ function hit(g,mob,s){
  const amount=damage(mob,s)
  if(!amount)return
  mob.hp-=amount
+ if(rules.berserkSpeed)updateFighter(mob)
  mob.flash=.09
  if(mob.hp<=0){g.gold+=enemies[mob.id][3];g.kills++}
  if(mob.hp<=0)g.observe?.('kill',mob.id,enemies[mob.id][3])
+}
+function updateFighter(mob){
+ const rider=rules.riders?.[mob.id]
+ const speed=rules.berserkSpeed[rider??mob.id]
+ if(!rider&&!speed)return
+ // Fractional damage can leave a few ulps above zero or half health.
+ const epsilon=1e-9
+ if(mob.riderHp){
+  if(mob.hp>epsilon)return
+  // Preserve the spawn key, pending projectiles and current Garrison duel.
+  mob.max=mob.riderHp
+  mob.hp=mob.max+Math.min(0,mob.hp)
+  delete mob.riderHp
+  mob.dismounted=true
+  mob.speed=enemies[rider][2]
+ }
+ if(mob.hp<=epsilon)mob.hp=0
+ else if(speed&&!mob.berserk&&mob.hp<=mob.max/2+epsilon){
+  mob.berserk=true
+  mob.speed=speed
+ }
 }
 function cast(g,id,p){
  if(g.stage!=='fight'||g.cool[id]>0)return
@@ -176,6 +198,9 @@ function walk(u,dest,dt){
  u.p=u.p.map((x,i)=>x+(dest[i]-x)*fraction)
  return fraction===1
 }
+function needsDamage(m){
+ return m.hp+(m.riderHp||0)>(m.pending||0)
+}
 function deploy(g,dt){
  const held=new Set(),claimed=new Set(),duels=[]
  // Store only spawn numbers in soldiers and projectiles so saves survive JSON round trips.
@@ -202,7 +227,7 @@ function deploy(g,dt){
     m=null
    }
    if(!m&&!u.rest){
-    m=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&
+    m=g.mobs.find(m=>needsDamage(m)&&!immune(m,s)&&!claimed.has(m.key)&&
      dist(base,m.p)<=s.reach&&(!m.fought?.includes(j)||
       (rules.garrisonHandover&&!u.fought?.includes(m.key)&&
        !g.mobs.some(other=>other!==m&&other.hp>0&&dist(base,other.p)<=s.reach))))
@@ -260,7 +285,10 @@ function tick(g,dt){
  const q=g.queues[g.wave]
  if(g.next<q.length&&(g.spawn-=dt)<=0){
   const id=q[g.next++],hp=enemies[id][1]*healthScale(g)
-  g.mobs.push({id,key:g.next,hp,max:hp,progress:0,flash:0,p:g.entrances[0].position})
+  const mob={id,key:g.next,hp,max:hp,progress:0,flash:0,p:g.entrances[0].position}
+  const rider=rules.riders?.[id]
+  if(rider)mob.riderHp=enemies[rider][1]*healthScale(g)
+  g.mobs.push(mob)
   g.observe?.('seen',id)
   g.spawn=(rules.spawnSeconds-rules.spawnReduction*g.wave)*(g.intervals?.[g.wave]??1)
  }
@@ -268,7 +296,7 @@ function tick(g,dt){
  g.mobs=g.mobs.filter(m=>{
   if(m.hp<=0)return false
   m.flash-=dt
-  if(!held.has(m.key))m.progress+=dt*enemies[m.id][2]*(1+rules.speedGrowth*g.wave)
+  if(!held.has(m.key))m.progress+=dt*(m.speed??enemies[m.id][2])*(1+rules.speedGrowth*g.wave)
   m.p=position(g.routes[0],m.progress)
   if(!m.p)g.life=Math.max(0,g.life-(m.id==='ogre'||m.id==='elite_ogre'?rules.ogreDamage:1))
   return m.p
@@ -278,7 +306,7 @@ function tick(g,dt){
   const tower=j===g.spot?{id:g.hero,level:1}:g.buildings[j]
   if(!tower||tower.id==='fort'||g.cool[j]>0)return
   const s=stats(g,tower.id,tower.level)
-  const target=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&dist(p,m.p)<=s.reach)
+  const target=g.mobs.find(m=>needsDamage(m)&&!immune(m,s)&&dist(p,m.p)<=s.reach)
   if(!target)return
   shoot(g,tower.id,p,target,s,tower.level)
   g.cool[j]=s.delay

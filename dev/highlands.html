@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Beacon · Highlands music playground</title>
+<link rel="stylesheet" href="sounds.css">
+<link rel="stylesheet" href="music-playground.css">
+<body class="highlands"><main data-score="highlands">
+ <header>
+  <b>DAILY DEFENCE &nbsp; / &nbsp; HIGHLANDS</b>
+  <h1>The Last Beacon</h1>
+  <p>D Mixolydian &nbsp; · &nbsp; 3/4 &nbsp; · &nbsp; 84 BPM &nbsp; · &nbsp; 1:43</p>
+ </header>
+ <section id="pipes" aria-labelledby="pipeHeading">
+  <div class="row">
+   <h2 id="pipeHeading">Bagpipes</h2>
+   <div role="group" aria-label="Bagpipe sound">
+    <button data-pipes="synth" aria-pressed="false">Synthesised</button>
+    <button data-pipes="sample" aria-pressed="false">Sampled</button>
+    <button data-pipes="hybrid" aria-pressed="true">Hybrid</button>
+   </div>
+  </div>
+  <p id="pipeDetail" aria-live="polite"></p>
+ </section>
+ <footer><a href="woodland.html">Woodland</a> · <a href="marshlands.html">Marshlands</a> · <a href="woodland-samples.md">Instrument credits</a> · <a href="sounds.html">Sound playground</a></footer>
+</main>
+<script src="../js/releases.js"></script>
+<script src="../js/loader.js"></script>
+<script src="../js/engine/maps.js"></script>
+<script src="../game.js"></script>
+<script src="../art.js"></script>
+<script src="../js/terrain/highlands.js"></script>
+<script>
+document.querySelector('header').style.setProperty('--hills','url('+highlandsBriefing('switchback')+')')
+</script>
+<script src="../js/sound-engine.js"></script>
+<script src="../js/music/music-player.js"></script>
+<script src="../js/music/woodland-samples.js"></script>
+<script src="../js/music/highlands-score.js"></script>
+<script src="../js/music/highlands-samples.js"></script>
+<script src="music-playground.js"></script>
+<script src="pipe-comparison.js"></script>
+</html>

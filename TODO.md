@@ -45,7 +45,9 @@
 - [ ] Review the release files, commit and push to `main` for the Cloudflare build.
 - [ ] Verify the deployed build identifier and check the hosted version, audio controls and battlefield after activation.
 
-## v0.6.0 · The Art of Defence · 31 December 2026
+## v0.6.0 · The Art of Defence · Included in v0.7.0
+
+The following checks describe the original v4 deployment. Highlands replaced it before activation.
 
 **Complete · Balance frozen.** [Release notes](releases.md) · [Fresh 120-day results](tests/lab/practice-garrison.md) · [Playtest picker](playtest.html)
 
@@ -85,15 +87,82 @@
 - [x] Review the release files and push [16f7fe3](https://github.com/mattjpoole/daily-defence/commit/16f7fe33fc4c6ceb4e260843ab5e1e3612c49b84) to `main` for Cloudflare.
 - [x] Verify Cloudflare build `v2026.12.30.143231 · 16f7fe3` and the deployed scripts. In Chrome, advance the clock across midnight on the live site and confirm The Lost Chapel opens with The Night Swarm on generator and ruleset v4.
 
+## v0.7.0 · Highlands · 31 December 2026
+
+Keep 0.6.0 combat balance frozen. Aim for a similar spread of difficulty to Woodland and Marshlands, including occasional easier days. Vary the tactical challenge across layout families and encounters so different strategies shine, sensible play usually wins and practice can turn a hard-won victory into a perfect defence.
+
+Use [BIOMES.md](BIOMES.md#highlands) for the design and proposed playtest values. Keep battlefield modifiers, multiple entrances and the review of lives lost per breach in the backlog.
+
+### 1. Set up a reproducible local preview
+
+- [x] Add generator v5 and ruleset v5 to the local preview. Keep production on the existing schedule. Pin [v4 reference maps, waves and outcomes](tests/highlands.cjs) for days 20818–20829.
+- [x] Extend the [playtest picker](playtest.html?generator=5&playtest=5&biome=highlands&seed=20818) and [practice simulator](README.md#highlands-local-preview) with biome, layout, entrance and encounter overrides. Verify separate saves, reloads and identical waves across layout changes, scenery draws and story selection.
+
+The encounter preview uses fresh saves, separate from the phase 2 terrain comparisons.
+
+### 2. Build and test the terrain with existing enemies · Complete
+
+- [x] Support arbitrary road angles in the new generator. Use segment lengths and nearest points for placement, clearance and coverage. Validate one entrance, one continuous road, eight usable tower sites and a horizontal or vertical final approach.
+- [x] Draw diagonal roads and place scenery clear of them. Check enemy movement, castle alignment, spell clicks and impact effects on slopes and tight bends. Confirm equal travel times on equal-length roads and preserve earlier maps.
+- [x] Prototype the [three layout families](BIOMES.md#proposed-highlands-layout-families) with the same Mixed and Siege Breakers waves.
+  - [x] **The Moor** — vary gaps beyond Archer reach between three or four isolated outcrops.
+  - [x] **The Glen** — place three or four sites at each pass and vary which pass offers better coverage.
+  - [x] **The Switchback** — alternate hairpins with two or three parallel stretches. Compare ridge sites with repeated firing opportunities against sustained fire around bends.
+- [x] Compare route lengths, gaps and repeat coverage at each tower range with Woodland and Marshlands. Record [geometry limits and 576 simulated battles](tests/lab/highlands.md).
+- [x] Play the three terrain previews with v4 control waves by hand. On [seed 20818](tests/lab/highlands.md#human-playthroughs) The Moor fell in wave 5, The Glen finished with five lives and The Switchback with ten. Added larger crags and clustered boulders after playtesting. Revisit recovery and ridge openings across more seeds in phase 6.
+
+### 3. Implement the Highlands enemies · Combat complete
+
+- [x] Add the [proposed stats](BIOMES.md#proposed-enemy-stats-for-070), damage traits, bounties and threat costs. Test wave scaling and one life per breach for all four variants.
+- [x] Test Stone Golem ballistic immunity, melee resistance, magic weakness and normal Garrison holds. Give the Ancient Golem 50% more health with the same defences and speed.
+- [x] Give Highland Berserkers melee weakness and magic resistance. Trigger Berserk once at or below half health on foot. Test the speed change from 20 to 30 without breaking Garrison engagement.
+- [x] Start Mounted Reivers at speed 32. Carry excess damage through to the rider. Test slowing to 20, immediate Berserk, a single hit defeating both stages and a breach at either stage. Count one enemy and award gold only on the rider’s death.
+- [x] Verify mid-wave save and resume before and after dismounting and triggering Berserk. Compare combat outcomes with visual effects enabled and disabled.
+
+Run [the v5 combat tests](tests/highlands-combat.cjs) with `node --test tests/highlands-combat.cjs`. They exercise the four variants directly. Compare all four in the [enemy sprite viewer](dev/enemies.html#highlands).
+
+### 4. Generate encounters and the daily rotation · Complete
+
+- [x] Apply the [biome and encounter odds](BIOMES.md#agreed-weightings-for-070) and [population weights](BIOMES.md#enemy-population-weightings-for-070). Give each biome a third of days. Preserve Woodland and Marshlands encounter odds and populations.
+- [x] In Highlands draw Mixed (35%, no named encounter), The Reivers (35%), The Siege Breakers (15%) or The Awakening (15%). Exclude Bats, Dire Bats and The Night Swarm. Allow Berserkers outside The Reivers and reserve both Golems for The Awakening.
+- [x] Implement [The Awakening](BIOMES.md#proposed-waves-and-timing) with only Wisp, Wolf and Goblin escorts. Cap total Golems at 1/2/4/5/7 and Ancients at 0/0/1/2/2. Enforce caps during wave filling and place escorts between groups from wave 3.
+- [x] Implement [The Reivers](BIOMES.md#proposed-reiver-waves-and-timing) with only Wolf, Guard and Goblin escorts. Target groups of four, mounted leaders numbering 0/0/1/2/4 and raider gold shares of 55%, 65% and 75% in waves 3–5.
+- [x] Draw one to three escort species for each exclusive encounter. Test all allowed escort combinations against the existing gold and threat budgets, elite counts, spawn order and per-wave timing multipliers with seeded ±5% variation. Sample several years for invalid draws, unintended exclusions and frequency drift.
+
+Run the [five-year rotation audit](tests/highlands-waves.cjs) with `node tests/highlands-waves.cjs`. All 1,825 days from seed 20818 generated successfully. Woodland appeared 573 times, Marshlands 614 and Highlands 638. Highlands drew 236 Mixed days, 213 Reivers, 88 Siege Breakers and 101 Awakenings. The targeted tests covered all 14 escort combinations. Phase 6 will assess difficulty and practice outcomes.
+
+### 5. Bring Highlands into the game · Complete
+
+- [x] Illustrate the frontier with heather, weathered stone, crofts and traces of former prosperity. Add battlefield names, briefing art and stories that signal the day’s terrain and threats.
+- [x] Draw the four enemy variants, including a readable Berserk change and dismount. Show their traits and sprites in wave previews. Check mobile and desktop at both speeds and with reduced motion.
+- [x] Give all [16 foes](index.html?generator=5&playtest=5&family=glen&encounter=awakening&seed=20818&portrait=elite_berserker) individual portraits and stories in v5 enemy summaries. Keep live stats and add a winged boot for speed.
+- [x] Add discovery medals for Highlands, The Awakening and The Reivers. Validate five ranks each for Stone Golems, Highland Berserkers and Bats against [five simulated years](ACHIEVEMENTS.md#enemy-slaying).
+- [x] Build [The Last Beacon](dev/highlands.html) as a standalone adaptive music playground with bagpipes entering in wave 3.
+- [x] Use The Last Beacon in the Highlands preview with a sampled chanter and synthesised drones. Keep the recorded drones exclusive to the playground’s Sampled option.
+- [x] Check audio playback, achievement tracking, results, sharing and diagnostics across all three biomes in [isolated daily runs](tests/highlands-integration.cjs).
+
+The [Highlands preview](README.md#highlands-local-preview) pairs a seeded name with a 300 × 100 landscape for each family. The [sprite tests](tests/enemy-art.cjs) check the mounted, dismounted and Berserk poses at phone and desktop widths, at 1× and 2×, with and without reduced motion.
+
+### 6. Playtest and prepare the release · In progress
+
+- [x] Compare all three layouts against all four Highlands threats on matched seeds, then run a fresh sample of the full rotation. Compare ordinary wins, perfect defences, lives lost by wave and which strategies succeed against the v4 baseline. See the [2,112 simulated first attempts and hand playtest candidates](tests/lab/highlands-balance.md). The [single ridge trial](tests/lab/highlands-balance.md#single-ridge-trial) preserved all 384 matched Switchback wins and reduced perfect defences from 369 to 347.
+- [x] Complete [manual playtesting](tests/lab/highlands-balance.md#manual-playtesting) and freeze Highlands balance for 0.7.0. Keep the single ridge on The Switchback and four Mounted Reivers in wave five. All seven maps were won and three perfected across first attempts and practice.
+- [x] Prepare the [0.7.0 release notes](releases.md#v070--highlands), [README](README.md) and production build. Verified 70 files including all 16 portraits, the Highlands score and chanter bank. The [release candidate checks](README.md#release-candidate-checks) passed with 265 main tests, 45 simulator tests, an isolated three-biome music test and a five-year rotation audit.
+- [x] Schedule 0.7.0, generator v5 and ruleset v5 for 31 December 2026 at 00:00 UTC (day 20818). Retain v4 for saved games and practice.
+- [x] Recheck midnight rollover, active battles, historical saves, results and practice with the scheduled build. All 266 main checks and 45 simulator checks passed. The idle briefing moves from The Silent Reeds (v3) to The Lost Chapel (v5, The Night Swarm). Active battles stay on v3. The year-long road and castle checks cover diagonal roads and straight approaches to the gate.
+- [ ] Review and deploy the release, then verify the hosted build and opening challenge.
+
 ## Backlog
 
-### After 0.6.0
+### Future experiments
 
-- [ ] Reserve The Switchback for Highlands. Revisit repeated tower coverage when designing mountain terrain.
-- [ ] Compare Highlands with a Waterlogged Marshlands trial in separate experiments so their effects can be measured. Retain full scouting, stories and multiple entrances as separate follow-ups below.
+- [ ] Introduce achievements for elite enemies in a future release. Decide how to track elite kills separately while preserving progress towards existing species medals. Count a Mounted Reiver only when the rider falls.
+- [ ] Trial Waterlogged in Marshlands separately after measuring Highlands. Keep expanded scouting and multiple entrances as separate follow-ups.
 - [ ] Explore a smaller initial instrument download so music starts sooner on a slow first visit.
 
 ### Deferred balance and simulator work
+
+- [ ] Review lives lost per breach across all enemies and elite variants. Ogres and Ogre War Chiefs currently cost four lives while every other enemy costs one. Compare how alternative penalties affect the chances of recovering from a breach. Keep the current penalties for 0.7.0.
 
 Reassess the [four balance goals](#balance-goals-for-every-release) after Highlands, biome-specific threats and battlefield modifiers. Judge the value of adapting across the daily rotation. Individual encounters can reward several strategies, and easier Mixed days are intentional.
 

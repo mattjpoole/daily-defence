@@ -3,8 +3,8 @@ const assert=require('node:assert/strict')
 const {Simulation:S,GameConfig,GameMap,Releases,BattlefieldStories}=require('./engine.cjs')
 
 test('v4 uses reproducible populations and validates every preview, bounty and threat cap',()=>{
- assert.equal(GameMap.versionForDay(21000),4)
- assert.equal(GameConfig.versionForDay(21000),4)
+ assert.equal(GameMap.versionForDay(21000),5)
+ assert.equal(GameConfig.versionForDay(21000),5)
  assert.ok(!GameConfig.get(3).enemies.bat)
  assert.throws(()=>S.createGame(20815,4,3),/Ruleset/)
  const {budgets,cost,profiles}=Releases.generators.get(4).balance

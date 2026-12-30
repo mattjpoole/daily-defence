@@ -23,13 +23,19 @@ test('forecasts match every spawn and Ogre limits follow the scheduled generator
 
 test('walking the entire route reaches each bend before leaving the keep',()=>{
  for(let day=20811;day<20841;day++){
-  const {route}=createGame(day)
+  const {route,biome}=createGame(day)
   let distance=0
   for(let i=0;i<route.length-1;i++){
-   assert.deepEqual(GameMap.position(route,distance),route[i])
+   const point=GameMap.position(route,distance)
+   // Diagonal segment lengths accumulate floating-point roundoff.
+   if(biome==='highlands')assert.ok(GameMap.dist(point,route[i])<1e-9)
+   else assert.deepEqual(point,route[i])
    distance+=GameMap.dist(route[i],route[i+1])
   }
-  assert.equal(GameMap.position(route,distance),null)
+  if(biome==='highlands'){
+   assert.ok(GameMap.dist(GameMap.position(route,distance-1e-9),route.at(-1))<2e-9)
+   assert.equal(GameMap.position(route,distance+1e-9),null)
+  }else assert.equal(GameMap.position(route,distance),null)
  }
 })
 

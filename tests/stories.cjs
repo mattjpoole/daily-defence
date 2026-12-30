@@ -61,6 +61,35 @@ test('briefing copy follows the entrance and encounter without consuming map ran
   if(encounter!=='mixed')assert.ok(lines.size>=10)
  }
 })
+test('every named v4 and v5 encounter rotates ten lines in each eligible biome',()=>{
+ const {Simulation:S,BattlefieldStories}=require('./engine.cjs').previewEngine()
+ const encounters={
+  woodland:['raiders','court','swarm','siege'],
+  marshlands:['flood','legion','swarm','siege'],
+  highlands:['awakening','reivers','siege']
+ }
+ for(const version of [4,5])for(const [biome,ids] of Object.entries(encounters)){
+  if(version===4&&biome==='highlands')continue
+  const map=encounter=>S.createGame(20819,version,version,{biome,encounter})
+  assert.equal(BattlefieldStories.describe(map('mixed')).line,'')
+  for(const encounter of ids){
+   const g=map(encounter)
+   assert.equal(g.encounter,encounter)
+   let previous
+   for(let start=20810;start<20850;start+=10){
+    const lines=new Set()
+    for(let day=start;day<start+10;day++){
+     const {line}=BattlefieldStories.describe({...g,day})
+     assert.ok(line&&line!==previous)
+     assert.equal(BattlefieldStories.describe({...g,day,practice:true}).line,line)
+     lines.add(line)
+     previous=line
+    }
+    assert.equal(lines.size,10,biome+' '+encounter)
+   }
+  }
+ }
+})
 test('the original Woodland game and local control need no named encounter copy',()=>{
  const legacy=Simulation.createGame(20811,1,1)
  const text=describe(legacy)

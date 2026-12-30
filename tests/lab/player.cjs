@@ -2,8 +2,11 @@
 const assert=require('node:assert/strict')
 const {experimental}=require('./engine.cjs')
 const {Simulation:S,Actions:A,GameMap,GameConfig,Releases,observe}=experimental()
-const {heroes,towers,spells,enemies,units,rules}=GameConfig.get(4)
-const {affinities}=Releases.generators.get(4).balance
+const {heroes,towers,spells,enemies,units,rules}=GameConfig.get(5)
+const {weights,exclusive}=Releases.generators.get(5).balance
+const affinities={...Releases.generators.get(4).balance.affinities,highlands:weights}
+const baseHealth=id=>enemies[id][1]+(enemies[rules.riders[id]]?.[1]??0)
+const remainingHP=m=>m.hp+(m.riderHp||0)
 const {dist,seed,position}=GameMap
 const profiles={
  casual:[1,2,5,.25,.20],competent:[3,1,2.5,.15,.10],
@@ -27,7 +30,7 @@ const ok=result=>assert.ok(result.success,result.reason)
 observe.damage=()=>{}
 const effect=Object.fromEntries(Object.keys(units).map(id=>[id,Object.fromEntries(Object.keys(enemies).map(key=>{
  const m={id:key,hp:1000}
- S.hit({rulesetVersion:4},m,{type:units[id][1],power:100})
+ S.hit({rulesetVersion:5},m,{type:units[id][1],power:100})
  return [key,(1000-m.hp)/100]
 }))]))
 function value(id,mix){
@@ -38,7 +41,12 @@ function forecast(weights,lead,legacySiege=false){
  if(lead&&(lead!=='ogre'||legacySiege))add(mix,lead,total(mix)*1.5)
  return mix
 }
-function squad({biome,lead},profile,preference,memory=[],weights=affinities[biome],legacySiege=false){
+function priorWeights({biome,encounter}){
+ const escorts=exclusive[encounter]?.escorts
+ return escorts?Object.fromEntries(escorts.map(id=>[id,weights[id]])):affinities[biome]
+}
+function squad(game,profile,preference,memory=[],weights=priorWeights(game),legacySiege=false){
+ const {lead}=game
  const [fav,a,b]=preferences[preference]
  if(profile==='casual')return [fav,a,b]
  if(profile==='competent'){
@@ -50,8 +58,8 @@ function squad({biome,lead},profile,preference,memory=[],weights=affinities[biom
  if(memory.length){
   const observed={}
   for(const {preview,leaks} of memory){
-   for(const [k,n] of Object.entries(preview))add(observed,k,n*enemies[k][1])
-   for(const k of leaks)add(observed,k,4*enemies[k][1])
+   for(const [k,n] of Object.entries(preview))add(observed,k,n*baseHealth(k))
+   for(const k of leaks)add(observed,k,4*baseHealth(k))
   }
   const scale=total(mix)*4/total(observed)
   for(const k in observed)add(mix,k,observed[k]*scale)
@@ -148,7 +156,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
  observe.hold=()=>{}
  observe.attack=(_,s)=>{add(wave.attacks,s.source);add(report.attacks,s.source)}
  observe.damage=(m,s,amount)=>{
-  const damage=Math.min(amount,m.hp)
+  const damage=Math.min(amount,remainingHP(m))
   options.audit?.onDamage?.(m.id,s.source,damage,wave.index)
   add(wave.damage,s.source,damage)
   add(report.damage,s.source,damage)
@@ -286,7 +294,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
     const done=!feedback?0:key===hero?sum(sites,j=>report.damage[hero+j]||0):report.damage[key]||0
     const strength=value(key,mix)*(done+100)
     const finish=sum(Object.keys(mix),k=>{
-     const hp=enemies[k][1]*S.healthScale(g),d=stats.power*effect[key][k]
+     const hp=baseHealth(k)*S.healthScale(g),d=stats.power*effect[key][k]
      return d<hp&&1.45*d>=hp?mix[k]/total(mix):0
     })
     for(const rank of [0,1]){
@@ -317,7 +325,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
   const score=j=>sum(g.mobs,m=>{
    const progress=m.progress/length
    const remaining=sum(built,k=>end(k)>progress?effect[at(k)][m.id]:0)
-   const need=effect[hero][m.id]*m.hp*threat(m.id)/(1+remaining)
+   const need=effect[hero][m.id]*remainingHP(m)*threat(m.id)/(1+remaining)
    return need*sum(C[hero][j],i=>i>200*progress?1/(1+i/200-progress):0)
   })
   const j=best(options,score)
@@ -340,7 +348,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
      if(expert&&pressure()>elapsed+2&&pressure()<elapsed+delay&&!urgent)continue
      score=sum(group,t=>{
       const cover=sum(built,j=>end(j)>t.progress/length?effect[at(j)][t.id]*g.buildings[j].level:0)
-      return Math.min(t.hp,power*effect[id][t.id])*threat(t.id)/(1+.12*cover)
+      return Math.min(remainingHP(t),power*effect[id][t.id])*threat(t.id)/(1+.12*cover)
      })
      if(!urgent&&score<power*1.25)continue
     }
@@ -426,7 +434,7 @@ function attempt(g,map,profile,pref,number,memory,options={}){
     if(replacementDue&&!plan?.reason){
      if(feedback&&adapt&&lead){
       mix={...wave.weights}
-      for(const m of g.mobs)add(mix,m.id,m.hp)
+      for(const m of g.mobs)add(mix,m.id,remainingHP(m))
      }
      plan=choose()
      const replace=replacement()
@@ -450,13 +458,13 @@ function attempt(g,map,profile,pref,number,memory,options={}){
   prior=memory[index]
   elapsed=0
   opening=index===0
-  mix=study?.prior?{...study.prior}:Object.fromEntries(Object.entries(preview).map(([id,n])=>[id,n*enemies[id][1]]))
+  mix=study?.prior?{...study.prior}:Object.fromEntries(Object.entries(preview).map(([id,n])=>[id,n*baseHealth(id)]))
   if(prior){
-   for(const id of prior.leaks)add(mix,id,3*enemies[id][1])
+   for(const id of prior.leaks)add(mix,id,3*baseHealth(id))
    if(adapt)for(const future of memory.slice(index+1))
-    for(const id of future.leaks)add(mix,id,enemies[id][1])
+    for(const id of future.leaks)add(mix,id,baseHealth(id))
    if(expert&&memory[index+1]?.leaks.length)
-    for(const id of memory[index+1].leaks)add(mix,id,enemies[id][1])
+    for(const id of memory[index+1].leaks)add(mix,id,baseHealth(id))
   }
   dominant=best(Object.keys(mix),id=>mix[id])
   wave={index,preview,weights:mix,leaks:[],attacks:{},damage:{}}
@@ -495,7 +503,8 @@ function attempt(g,map,profile,pref,number,memory,options={}){
  }
  return {...report,life:g.life,gold:g.gold,kills:g.kills,ranks:g.ranks}
 }
-function practice(day,profile,pref='balanced',options={},newGame=()=>S.createGame(day,4,4)){
+function practice(day,profile,pref='balanced',options={},newGame=()=>options.battlefield
+ ?S.createGame(day,5,5,options.battlefield):S.createGame(day,4,4)){
  const first=newGame(),map=layout(first)
  const attempts=[],memory=[]
  for(let i=0;i<profiles[profile][0];i++){
@@ -509,6 +518,7 @@ function practice(day,profile,pref='balanced',options={},newGame=()=>S.createGam
   }
   if(result.life===rules.lives)break
  }
- return {day,biome:first.biome,encounter:first.encounter,profile,pref,options,attempts}
+ return {day,biome:first.biome,encounter:first.encounter,profile,pref,options,attempts,
+  ...(options.battlefield?{family:first.family}: {})}
 }
 module.exports={practice,profiles,preferences,squad,attempt,layout,forecast}

@@ -2,7 +2,7 @@
 function bindInput(map,field,{site,menu,world,escape,point,cast,fieldInput}){
  document.addEventListener('click',e=>{
   const b=e.target.closest('button')
-  if(!b)return
+  if(!b||b.disabled)return
   const source={pointer:e.pointerType||null,clickCount:e.detail}
   if(b.dataset.site)return site(+b.dataset.site,source)
   if(!b.dataset.action)return

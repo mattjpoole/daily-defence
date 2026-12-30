@@ -56,3 +56,17 @@ body.marsh{background:radial-gradient(ellipse at top,#244854,#0b1520 80%);--gold
 .marsh #beats{grid-template-columns:repeat(8,7px)}
 .marsh #beats i{height:7px}
 .marsh #beats i:nth-child(2n+1){height:14px;border-radius:4px}
+
+body.highlands{background:radial-gradient(ellipse at top,#453353,#131325 80%);--gold:#ffcf85}
+.highlands header{background:linear-gradient(90deg,#211931 1%,#281e38d9 34%,#281e3814 74%),var(--hills) center 45%/cover;image-rendering:pixelated}
+.highlands #beats i{height:7px}
+.highlands #beats i:nth-child(odd){height:14px;border-radius:4px}
+.highlands .track div{background:linear-gradient(90deg,#b787dc,#ffce93)}
+.highlands #guide{flex:1;min-width:0}
+#pipes .row{flex-wrap:wrap;gap:10px}
+#pipes [role=group]{display:flex;gap:6px;flex-wrap:wrap}
+#pipes p{margin-top:8px}
+@media(max-width:460px){
+ #pipes [role=group]{width:100%;gap:4px}
+ #pipes button{padding:6px 4px;font-size:12px;flex:auto}
+}

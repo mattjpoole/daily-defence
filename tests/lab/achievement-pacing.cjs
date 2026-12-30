@@ -1,7 +1,6 @@
 // Replay achievement policies on identical battle logs without rerunning combat.
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const names=[...fs.readFileSync('ACHIEVEMENTS.md','utf8').matchAll(/^- .*?\*\*(.*?)\*\*/gm)].map(m=>m[1])
-assert.equal(names.length,52)
+const {Achievements}=require('../engine.cjs')
 const keys={}
 function group(ids,...levels){for(const id of ids.split(' '))keys[id]=levels}
 group('knight ranger mage',3,10,50)
@@ -23,7 +22,8 @@ const tactics='single combined noMagic crowd skills speedRun'
 group(tactics,1)
 const ids=Object.keys(keys)
 ids.splice(ids.indexOf('practice'),0,'kills','gold','waves','towers')
-assert.equal(ids.length,names.length)
+// Keep the historical study tied to its original roster as the catalogue grows.
+const names=ids.map(id=>Achievements.definitions[id][1])
 function score(profile,levels,history){
  const totals={},earned=new Set(),daily=[]
  let streak=0,flawless=0

@@ -2,13 +2,14 @@
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 const {writeFileSync}=require('node:fs')
 const {practice,profiles,preferences}=require('./player.cjs')
-function run(day){
+function run(day,battlefield){
  const rows=[]
  for(const profile of Object.keys(profiles))for(const pref of Object.keys(preferences)){
-  const {attempts,biome,encounter}=practice(day,profile,pref)
+  const {attempts,biome,encounter,family}=practice(day,profile,pref,{battlefield})
   const first=attempts[0],lives=attempts.map(a=>a.life)
   const best=Math.max(...lives)
-  rows.push({day,biome,encounter,profile,pref,first:first.life,best,
+  rows.push({day,biome,encounter,...(battlefield?{family}:{}),
+   profile,pref,first:first.life,best,
    attempts:lives.length,perfectAt:best===10?lives.length:'',lives:lives.join('/'),
    heroes:attempts.map(a=>a.hero).join('/'),seed:first.rngSeed,
    casts:first.casts,moves:first.moves.length,gold:first.gold,sales:first.sales,
@@ -24,21 +25,27 @@ function save(file,rows){
  writeFileSync(file,[keys,...rows.map(r=>keys.map(k=>r[k]))].map(a=>a.join(',')).join('\n')+'\n')
 }
 if(!isMainThread&&workerData?.practice){
- for(const day of workerData.practice)parentPort.postMessage(run(day))
+ for(const day of workerData.practice)parentPort.postMessage(run(day,workerData.battlefield))
 }else if(require.main===module){
- const count=Number(process.argv[2]??120),first=Number(process.argv[3]??20815)
+ const {positionals,values:{v5,...overrides}}=require('node:util').parseArgs({
+  allowPositionals:true,options:{v5:{type:'boolean'},biome:{type:'string'},family:{type:'string'},
+   edge:{type:'string'},encounter:{type:'string'}}
+ })
+ if(!v5&&Object.keys(overrides).length)throw Error('Battlefield overrides require --v5')
+ const count=Number(positionals[0]??120),first=Number(positionals[1]??20815)
+ const file=positionals[2]??(v5?'practice-v5.csv':'tests/lab/practice-goblin-days.csv')
  const n=Math.min(count,10,require('node:os').availableParallelism())
  const days=Array.from({length:count},(_,i)=>first+i)
  const rows=[]
  Promise.all(Array.from({length:n},(_,j)=>new Promise((resolve,reject)=>{
-  const w=new Worker(__filename,{workerData:{practice:days.filter((_,i)=>i%n===j)}})
+  const w=new Worker(__filename,{workerData:{practice:days.filter((_,i)=>i%n===j),battlefield:v5?overrides:undefined}})
   w.on('message',data=>{
    rows.push(...data)
    if(rows.length%240===0)console.log(rows.length/24,'days complete')
   }).once('error',reject).once('exit',code=>code?reject(Error('exit '+code)):resolve())
  }))).then(()=>{
   rows.sort((a,b)=>a.day-b.day)
-  save(process.argv[4]??'tests/lab/practice-goblin-days.csv',rows)
+  save(file,rows)
   console.log(rows.length,'histories',rows.reduce((n,r)=>n+r.attempts,0),'battles')
  })
 }

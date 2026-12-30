@@ -378,7 +378,32 @@ function sprite(type,x,y,level=1){
   turret(0,16,type,level)
  }else if(type==='slam')quakeIcon()
  else if(type==='power'||type==='haste')upgradeIcon(type==='power')
- else if(type==='coin'){
+ else if(type==='speed'){
+  // Winged boot, facing right like the movement preview.
+  polygon(ink,[-5,-11],[7,-11],[6,1],[13,5],[13,11],[-8,11],[-8,5])
+  polygon('#3563a5',[-4,-9],[5,-9],[4,2],[11,6],[11,8],[-6,8])
+  polygon('#63cfff',[0,-8],[5,-8],[4,2],[11,6],[6,6],[0,2])
+  box(-5,-11,12,3,gold);box(-6,8,18,2,gold)
+  box(3,-2,3,2,'#fff6d8');box(4,1,3,2,'#fff6d8')
+  for(let i=0;i<3;i++){
+   const x=-13+i*2,y=-11+i*5
+   polygon('#95c9ef',[x,y],[-2,y+3],[-2,y+8],[x+3,y+5])
+   polygon('#fffbee',[x,y],[-2,y+3],[-2,y+5],[x+3,y+3])
+  }
+  oval(-2,3,3,3,'#b96921');oval(-2,2,2,2,gold);box(-3,1,2,2,'#fffaca')
+ }else if(type==='coins'){
+  for(const [x,y,count] of [[-4,6,4],[6,9,2]]){
+   for(let j=0;j<count;j++){
+    const top=y-4*j
+    oval(x,top,7,4,ink)
+    oval(x,top,6,3,'#b85b16')
+    box(x-5,top-1,3,3,'#ffad21');box(x+2,top,2,3,'#eb8814')
+    oval(x,top-2,6,2,gold)
+    box(x-4,top-3,4,1,'#fff9bf')
+    if(j===count-1)oval(x,top-2,3,1,'#e88b18')
+   }
+  }
+ }else if(type==='coin'){
   oval(0,0,11,11,ink);oval(0,0,10,10,'#db7716');oval(0,-1,10,9,gold);oval(0,-1,7,7,'#f69913');oval(0,0,6,6,'#ffbf21');box(-2,-5,4,10,'#fff589');box(-7,-7,5,2,'#fff9bf')
  }else if(type==='heart'){
   for(let j=0;j<18;j++){
@@ -613,7 +638,19 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
    if(j){
     const [a,b]=route[j-1]
     if(a===x)box(x-r,Math.min(y,b)+dy,2*r+1,Math.abs(y-b),color)
-    else box(Math.min(x,a),y+dy-r,Math.abs(x-a),2*r+1,color)
+    else if(b===y)box(Math.min(x,a),y+dy-r,Math.abs(x-a),2*r+1,color)
+    else{
+     // Fill the sloping strip one pixel row at a time. The endpoint
+     // discs above round the joins without widening diagonal roads.
+     const slope=(x-a)/(y-b),half=r*Math.hypot(1,slope)
+     for(let row=Math.min(b,y)-r;row<=Math.max(b,y)+r;row++){
+      const mid=a+(row-b)*slope
+      const start=a-(row-b)/slope,end=x-(row-y)/slope
+      const left=Math.ceil(Math.max(mid-half,Math.min(start,end)))
+      const right=Math.floor(Math.min(mid+half,Math.max(start,end)))
+      if(right>=left)box(left,row+dy,right-left+1,1,color)
+     }
+    }
    }
   })
  }
@@ -621,6 +658,11 @@ function landscape({width,height,routes,entrances,keep,pads:sites,terrain,random
   let d=Infinity
   for(const route of roads)for(let j=1;j<route.length;j++){
    let [a,b]=route[j-1],[u,v]=route[j]
+   if(a!==u&&b!==v){
+    const p=[x,y]
+    d=Math.min(d,dist(p,GameMap.project(route[j-1],route[j],p)))
+    continue
+   }
    d=Math.min(d,Math.hypot(Math.max(0,Math.min(a,u)-x,x-Math.max(a,u)),Math.max(0,Math.min(b,v)-y,y-Math.max(b,v))))
   }
   return d
@@ -961,14 +1003,17 @@ function draw(g,terrain,selection,hover,aim,paused=false){
   const [x,y]=m.p
   const approach=m.approach??0
   const species=m.id.replace(/^elite_/,'')
-  const s=spriteScale.enemy*(species==='ogre'?1.3/.75*(1-.25*approach**2):1)*(species===m.id?1:1.16)
+  const large=species==='ogre'||species==='golem'
+  const size=large?1.3/.75*(1-.25*approach**2):1
+  const eliteScale=species===m.id||m.dismounted?1:species==='berserker'?1.35:1.16
+  const s=spriteScale.enemy*size*eliteScale
   const feet=y+3-7*approach**4
   const cy=updatedEnemies?feet-12*s:y-4+Math.sin(m.progress*.52)
   oval(x,feet-1,Math.round(9*s),3,'#36292369')
   if(updatedEnemies){
    const frame=reducedMotion.matches?0:enemyFrame(m,g.time,species)
    const facing=m.eta<.19?'up':EnemyArt.facing(g.route,m.progress)
-   blit(EnemyArt.draw(m.id,frame,facing,m.flash>0),x,cy,s)
+   blit(EnemyArt.draw(m.dismounted?species:m.id,frame,facing,m.flash>0,m.berserk),x,cy,s)
   }else blit(artwork(m.id),x,cy,s)
   const w=15*s
   const top=cy-w-(updatedEnemies?s:0)
@@ -989,7 +1034,7 @@ function draw(g,terrain,selection,hover,aim,paused=false){
 function enemyFrame(m,time,id=m.id){
  if(id==='bat')return Math.floor(time*10+(m.key??0))&3
  if(id==='wisp')return Math.floor(time*6+(m.key??0))&3
- return Math.floor(m.progress/(id==='ogre'?4:3))&3
+ return Math.floor(m.progress/(id==='ogre'||id==='golem'||m.id==='elite_berserker'&&!m.dismounted?4:3))&3
 }
 return {createRenderer,landscape,registerTerrain,icon,gold,paintScene,useEnemyArt,useDefenderArt,useTowerArt}
 })()

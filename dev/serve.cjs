@@ -6,8 +6,11 @@ const root=join(__dirname,'..')
 const files=new Set(readFileSync(join(root,'.assetsignore'),'utf8').split(/\r?\n/)
  .filter(line=>line.startsWith('!/')&&!line.endsWith('/')).map(line=>line.slice(1)))
 for(const file of ['playtest.html','playtest-v2.html','dev/local.js','dev/catalog.js',
- 'dev/local.css','dev/control.js','dev/enemies.html'])files.add('/'+file)
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png'}
+ 'dev/highlands.html','dev/highlands-pipes.js','dev/pipe-comparison.js','dev/woodland.html','dev/marshlands.html','dev/music-playground.js',
+ 'dev/music-playground.css','dev/woodland-samples.md','dev/sounds.html','dev/sounds.js',
+ 'dev/achievements.html','combat.png',
+ 'dev/local.css','dev/sounds.css','dev/control.js','dev/enemies.html'])files.add('/'+file)
+const types={'.md':'text/plain; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png'}
 function serve(req,res){
  const path=req.url.split('?')[0]||'/'
  const file=path==='/'?'/index.html':path

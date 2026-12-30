@@ -1,20 +1,12 @@
-function achievementUI({tracker,game,active,copyLog,downloadLog,save,sound,music}){
-const $=s=>document.querySelector(s), art=GameArt.icon, dlg=$('#artboard')
-let stack=[],items=[],events=[],shownResult=null
-const cup='<svg class="cup" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d98720" d="M1 4h22v6h-2v2h-4v-2h3V6H4v4h3v2H3v-2H1zM10 13h4v6h4v3H6v-3h4z"/><path fill="#ffcb47" d="M5 2h14v8h-2v3h-2v2H9v-2H7v-3H5zM8 18h8v2H8z"/><path fill="#fff5bb" d="M5 2h14v2H5zM7 5h2v5H7zM10 15h2v3h-2z"/><path fill="#ab6220" d="M16 5h2v5h-2v3h-2v-3h2zM5 21h14v2H5z"/></svg>'
+function createAchievementBadge(art,cup){
 const mystery='<svg width="57%" viewBox="0 0 14 16" fill="#aebcd5" aria-hidden="true"><path d="M3 1h8v2h2v5h-3v2H8v1H5V8h3V6h2V4H4v2H1V3h2zM5 13h3v3H5z"/></svg>'
-const categories=['Heroes','Spells','Fortifications','Enemy slaying','Biomes','Special encounters','Dedication','Practice','Tactical challenges']
-const symbols=['knight','meteor','fort','goblin','sun','flag','crest','chart','power']
-const colours=['#62708a','#e39c68','#c1dbef','#ffcd55','#80e4dc','#c39cff']
-const ranks=['Locked','Bronze','Silver','Gold','Platinum','Legendary']
-const numeral='– I II III IV V VI VII VIII IX X XI XII'.split(' ')
-const fmt=n=>n.toLocaleString('en-GB')
 // Combine the game's sprites with pixel badges for distinct medals within a family.
 const motifs={
  moon:['....wwww.....','...www.......','..www........','..www........','..www........','..wwww.....w.','...wwwwwwww..','....wwwwww...','......ww.....'],
  keep:['.www.ww.wwww.','.www.ww.wwww.','.wwwwwwwwwww.','..bbbbbbbbb..','..wwwwwwwww..','..www...www..','..www...www..','..www...www..'],
  crown:['..y...y...y..','..yy.yyy.yy..','..yyyyyyyyy..','..oyyoyoyyo..','..ooooooooo..'],
  star:['......w......','.....wyw.....','.....wyw.....','..wwwyyywww..','...yyyyyyy...','....oyyyo....','...oyo.oyo...','...o.....o...'],
+ peaks:['.....w.......','....www......','...wwwww.w...','...bwbbw.www.','..bbbbbbwww..','.bbbbbbbgbbb.','.mmmbbbggbbb.','mmmgggggggggg'],
  tree:['......m......','.....mmg.....','....mmmgg....','...mmmgggg...','....mmggg....','..mmmmggggg..','...mmmgggg...','.mmmmggggggg.','....gooog....','.....ooo.....'],
  reeds:['...o....y....','...o....o....','...o.m..o....','...m..g.m.m..','.m.m..ggmg...','..gm..gmg....','...ggmgm..m..','.bbbbbbbbbbb.','...ww...ww...','..bbbbbbbbb..'],
  calendar:['...w.....w...','.rrrrrrrrrrr.','.rrwrrrrrwrr.','.wwwwwwwwwww.','.wbbbbbbbbbw.','.wbbbyyybbbw.','.wbbbbybbbbw.','.wbbbbybbbbw.','.wwwwwwwwwww.'],
@@ -32,13 +24,27 @@ function motif(key){
 }
 function badge(x){
  if(x.hidden)return mystery
- const special={woodland:'tree',marshlands:'reeds',played:'calendar',kills:'skull',waves:'waves',practice:'book'}
+ const special={woodland:'tree',marshlands:'reeds',highlands:'peaks',played:'calendar',kills:'skull',waves:'waves',practice:'book'}
  if(special[x.id])return motif(special[x.id])
  const sprite=x.icon==='cup'?cup:art(x.icon,x.cat===2&&x.id.endsWith('3')?3:1)
- const accent={knightPractice:'book',rangerPractice:'book',magePractice:'book',flood:'waves',legion:'waves',raiders:'tree',court:'crown',swarm:'moon',siege:'keep',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
+ const accent={knightPractice:'book',rangerPractice:'book',magePractice:'book',flood:'waves',legion:'waves',raiders:'tree',court:'crown',swarm:'moon',siege:'keep',awakening:'peaks',reivers:'peaks',towers:'crown',flawless:'star',improve:'crown',single:'star',combined:'star',noMagic:'skull',crowd:'star'}
  const mark=x.cat===0&&x.id.endsWith('W')?'crown':x.cat===0&&x.id.endsWith('P')?'star':accent[x.id]
  return sprite+(mark?'<div class="accent">'+motif(mark)+'</div>':'')
 }
+return badge
+}
+
+function achievementUI({tracker,game,active,copyLog,downloadLog,save,sound,music}){
+const $=s=>document.querySelector(s), art=GameArt.icon, dlg=$('#artboard')
+let stack=[],items=[],events=[],shownResult=null
+const cup='<svg class="cup" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d98720" d="M1 4h22v6h-2v2h-4v-2h3V6H4v4h3v2H3v-2H1zM10 13h4v6h4v3H6v-3h4z"/><path fill="#ffcb47" d="M5 2h14v8h-2v3h-2v2H9v-2H7v-3H5zM8 18h8v2H8z"/><path fill="#fff5bb" d="M5 2h14v2H5zM7 5h2v5H7zM10 15h2v3h-2z"/><path fill="#ab6220" d="M16 5h2v5h-2v3h-2v-3h2zM5 21h14v2H5z"/></svg>'
+const categories=['Heroes','Spells','Fortifications','Enemy slaying','Biomes','Special encounters','Dedication','Practice','Tactical challenges']
+const symbols=['knight','meteor','fort','goblin','sun','flag','crest','chart','power']
+const colours=['#62708a','#e39c68','#c1dbef','#ffcd55','#80e4dc','#c39cff']
+const ranks=['Locked','Bronze','Silver','Gold','Platinum','Legendary']
+const numeral='– I II III IV V VI VII VIII IX X XI XII'.split(' ')
+const fmt=n=>n.toLocaleString('en-GB')
+const badge=createAchievementBadge(art,cup)
 function medal(x){
  const tier=x.levels.length===1?3:x.rank>5?5:x.rank
  const tint=colours[x.rank?tier:0]

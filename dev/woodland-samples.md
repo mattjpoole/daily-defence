@@ -4,6 +4,25 @@
 
 The local bank contains trimmed, level-adjusted mono excerpts of individual instrument notes and percussion hits. They are low-pass filtered, resampled to 22,050 Hz and stored as base64 signed 16-bit PCM for offline playback. The player selects the closest recorded note by MIDI pitch and adjusts playback rate. It supplies articulation, timing, panning and room ambience.
 
+## Highlands playground
+
+[The Last Beacon](../js/music/highlands-score.js) is an original score in D Mixolydian. It uses the shared violin, cello, harp, horn, short bows, drum and snare samples. The Highlands game preview and [playground](highlands.html) default to Hybrid. The chanter is recorded, while the low whistle and drones are synthesised from harmonics. Only the playground loads the recorded drones, on first selecting Sampled.
+
+The source is [Great Highland bagpipe samples by IowaSpaceWizard](https://freesound.org/people/IowaSpaceWizard/packs/29644/), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bank uses the high-quality MP3 previews of isolated notes. Each excerpt was shifted from its measured pitch to the score’s register, downmixed to mono, level matched and stored as 2.35 seconds of 22,050 Hz 16-bit PCM. The [drone recording](https://freesound.org/people/IowaSpaceWizard/sounds/527270/) includes bass and tenor together, so it plays once per bar. The separate drone file adds 103,268 bytes with gzip to the 924,829-byte compressed chanter bank.
+
+| Recording | Start (s) | Estimated Hz | Target |
+| --- | ---: | ---: | --- |
+| [Low G](https://freesound.org/people/IowaSpaceWizard/sounds/527278/) | 1.4 | 427.6 | A3 |
+| [Low A](https://freesound.org/people/IowaSpaceWizard/sounds/527276/) | 1.1 | 487.8 | D4 |
+| [B](https://freesound.org/people/IowaSpaceWizard/sounds/527269/) | 1.1 | 548.25 | E4 |
+| [C](https://freesound.org/people/IowaSpaceWizard/sounds/527268/) | 1.2 | 611.15 | F♯4 |
+| [D](https://freesound.org/people/IowaSpaceWizard/sounds/527275/) | 1.15 | 656.5 | G4 |
+| [E](https://freesound.org/people/IowaSpaceWizard/sounds/527274/) | 1.15 | 737 | A4 |
+| [F](https://freesound.org/people/IowaSpaceWizard/sounds/527273/) | 1.4 | 812.8 | B4 |
+| [High G](https://freesound.org/people/IowaSpaceWizard/sounds/527277/) | 1.9 | 875 | C5 |
+| [High A](https://freesound.org/people/IowaSpaceWizard/sounds/527272/) | 1.2 | 982.8 | D5 |
+| Drones | 11.4 | 122.32 | D2 and D3 |
+
 ## Additional Marshlands samples
 
 - Percussion/gongHit_p.wav

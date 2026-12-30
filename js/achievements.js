@@ -24,14 +24,20 @@ const Achievements=(()=>{
   guard: [3,"Off Guard","Defeat Guards",[65,250,1500,4500,7750],"guard"],
   wisp: [3,"Wisp Whisperer","Defeat Wisps",[55,200,1000,3200,5000],"wisp"],
   ogre: [3,"It's All Ogre","Defeat Ogres",[5,20,85,220,450],"ogre"],
+  bat: [3,"Going Batty","Defeat Bats",[50,200,1000,2750,4500],"bat"],
+  golem: [3,"Rock Bottom","Defeat Stone Golems",[5,20,75,175,300],"golem"],
+  berserker: [3,"Anger Management","Defeat Highland Berserkers",[25,100,750,1750,3000],"berserker"],
   woodland: [4,"Into the Woods","Discover Woodland",[1],"sun"],
   marshlands: [4,"Down in the Bog","Discover Marshlands",[1],"flag"],
+  highlands: [4,"The High Road","Discover Highlands",[1],"peaks"],
   flood: [5,"Who's Afraid of the Big Bad Wolf?","Discover The Flood Pack",[1],"wolf"],
   legion: [5,"Something in the Water","Discover The Drowned Legion",[1],"guard"],
   raiders: [5,"A Thorn in Your Side","Discover The Thornwood Raiders",[1],"goblin"],
   court: [5,"Lights in the Trees","Discover The Lantern Court",[1],"wisp"],
   swarm: [5,"Bats in the Belfry","Discover The Night Swarm",[1],"bat"],
   siege: [5,"Knock, Knock!","Discover The Siege Breakers",[1],"ogre"],
+  awakening: [5,"Leave No Stone Unturned","Discover The Awakening",[1],"golem"],
+  reivers: [5,"Hide the Cattle!","Discover The Reivers",[1],"berserker"],
   played: [6,"Reporting for Duty","Complete daily challenges",[1,7,14,30,50,75,100,150,200,250,300,365],"flag"],
   wins: [6,"To the Victor","Win daily challenges",[1,10,55,125,225],"cup"],
   perfect: [6,"Not a Scratch","Perfect daily defences",[1,6,18,50,100],"heart"],
@@ -98,8 +104,10 @@ const Achievements=(()=>{
    const total=(base[id]||0)+(include?(c[id]||0):0)
    return definitions[id][3].length===1?Math.min(1,total):total
   }
-  function check(id,n=value(id)){
-   if(!run.started||run.done)return
+  function check(id,n){
+   // New biomes and species can accrue counts before they have a medal.
+   if(!run.started||run.done||!Object.hasOwn(definitions,id))return
+   n??=value(id)
    const old=profile.ranks[id]||0
    const rank=rankFor(definitions[id][3],n,old)
    if(rank===old)return

@@ -2,22 +2,23 @@ const battlefieldRelease=20813 // 26 December 2026 UTC
 const woodlandRelease=20815 // 28 December 2026, 00:00 UTC · Achievements & Discovery
 const spectacleRelease=20816 // 29 December 2026, 00:00 UTC · Sound & Spectacle
 // One UTC day activates the application, generator and ruleset together.
-const defenceRelease=20818 // 31 December 2026, 00:00 UTC · The Art of Defence
+const highlandsRelease=20818 // 31 December 2026, 00:00 UTC · Highlands
 const manifest={
  applications:[
   {version:'0.4.1',from:-Infinity},
   {version:'0.5.0',from:spectacleRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true},
-  {version:'0.6.0',from:defenceRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true}
+  {version:'0.7.0',from:highlandsRelease,releaseDetails:true,combatSounds:true,music:true,enemyArt:true,defenderArt:true,castleArt:true,towerArt:true}
  ],
  generators:[{version:1,from:-Infinity},{version:2,from:battlefieldRelease,dependencies:[
   'js/generators/v2/causeway.js','js/generators/v2/long-road.js','js/generators/v2/choke.js',
   'js/generators/v2/encounters.js','js/generators/v2/marshlands.js'
  ],browserDependencies:['js/terrain/marshlands.js']},
   {version:3,from:woodlandRelease,dependencies:['js/generators/names.js']},
-  {version:4,from:defenceRelease,dependencies:['js/generators/names.js']}],
+  // v4 remains available for checkpoints, practice and v5 generation.
+  {version:4,from:null,explicitOnly:true,dependencies:['js/generators/names.js']}],
  rulesets:[{version:1,from:-Infinity},{version:2,from:20812},
   {version:3,from:battlefieldRelease,base:2,rules:{resistance:.4,levelReach:0}},
-  {version:4,from:defenceRelease,base:3,rules:{garrisonHandover:true},enemies:{
+  {version:4,from:null,explicitOnly:true,base:3,rules:{garrisonHandover:true},enemies:{
     goblin:['Goblin',58,24,5,1,2],
     bat:['Bat',62,30,6,1,null,0]
    },
@@ -30,6 +31,19 @@ const manifest={
     ogre:{name:'Ogre War Chief',health:2}
    }}]
 }
+
+manifest.generators.push({version:5,from:highlandsRelease,dependencies:['js/generators/catalogue.js','js/generators/highlands.js'],
+ browserDependencies:['js/terrain/highlands.js']})
+manifest.rulesets.push({version:5,from:highlandsRelease,base:4,
+ enemies:{
+  golem:['Stone Golem',240,10,18,2,0,1],
+  berserker:['Highland Berserker',84,20,7,0,2],
+  // The first health bar belongs to the mount. The bounty covers both stages.
+  elite_berserker:['Mounted Reiver',60,32,11,0,2]
+ },
+ elites:{golem:{name:'Ancient Golem',health:1.5}},
+ rules:{riders:{elite_berserker:'berserker'},berserkSpeed:{berserker:30}}
+})
 
 // A hosted tab can check a fresh copy in isolation without running new code
 // against the current game or loading any generator or ruleset.
@@ -65,11 +79,13 @@ function createReleases({load,read},schedule=manifest){
  function registry(kind,entries){
   const files=new Map(),loaded=new Map(),pending=new Map(),definitions=new Map()
   if(entries[0]?.version!==1||entries[0].from!==-Infinity)throw new Error('Expected '+kind+' v1 as the baseline')
-  for(const [i,{version,from}] of entries.entries()){
+  let lastDay=-Infinity
+  for(const [i,{version,from,explicitOnly}] of entries.entries()){
    if(!Number.isSafeInteger(version)||version<1)throw new Error('Invalid '+kind+' version')
    if(files.has(version))throw new Error('Duplicate '+kind+' version')
-   const candidate=from===null&&i===entries.length-1
-   if(i&&!candidate&&(!Number.isSafeInteger(from)||from<=entries[i-1].from))throw new Error(kind+' dates must increase')
+   const undated=from===null&&(explicitOnly||i===entries.length-1)
+   if(i&&!undated&&(!Number.isSafeInteger(from)||from<=lastDay))throw new Error(kind+' dates must increase')
+   if(!undated)lastDay=from
    const {base,rules,enemies,elites,dependencies=[],browserDependencies=[]}=entries[i]
    if(base!==undefined&&(kind!=='ruleset'||!files.has(base)))throw new Error('Invalid ruleset base')
    const path=base===undefined?'js/'+kind+'s/v'+version+'.js':files.get(base).path

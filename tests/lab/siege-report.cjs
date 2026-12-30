@@ -17,9 +17,9 @@ function table(labels,body){
 p('# Siege Breakers · reading the briefing')
 p('The strongest explanation is that the simulator commits twice to the same counter. It selects an anti-Ogre squad, then keeps buying as though Ogres dominate each wave. The same squad performs well when purchases and training follow the preview.')
 p('## What the player sees')
-p('The [briefing](../../ui.js) shows the biome, map name and local story, The Siege Breakers title, Ogre artwork and one of two [clues](../../js/stories.js).')
+p('The [briefing](../../ui.js) shows the biome, map name and local story, The Siege Breakers title, Ogre artwork and one of ten [encounter lines](../../js/stories.js). The following lines appear on the sampled days.')
 for(const line of new Set(waves.map(w=>w.line)))p('> '+line)
-p('Both correctly signal Ogres. Neither specifies how many, when they arrive or what accompanies them. Squad selection happens before the first preview. Later previews show counts and types with enemy details on tap. The simulator gets the lead type directly. These runs cannot tell us how a person reads the text.')
+p('The lines leave the number of Ogres, their arrival times and their companions open. Squad selection happens before the first preview. Later previews show counts and types with enemy details on tap. The simulator gets the lead type directly. These runs cannot tell us how a person reads the text.')
 p('## Actual wave composition')
 p('Across all 12 original v4 Siege Breakers days in seeds 20815–20934, the [generator](../../js/generators/v4.js) limits Ogres to one per wave and excludes them from the opening. From wave three it places the Ogre about two thirds through the spawn order. Other named leads can form large parties. An Ogre costs four lives if it escapes.')
 table(['Wave','Days with Ogre','War Chiefs','Total enemies','Ogre HP share','Ballistic-weak HP share'],[1,2,3,4,5].map(i=>{

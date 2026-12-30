@@ -27,6 +27,9 @@ button.entry{padding:8px 12px}.grow{flex:1;min-width:0}.entry .row{gap:6px;font-
 .medal:after{inset:7%;background:radial-gradient(var(--inner),#121829);z-index:-1}
 .medal>i{width:74%}.medal img{display:block}.medal span{position:absolute;bottom:-3px;background:var(--rim);font:900 10px/13px Georgia;color:#121724;padding:0 5px;border-radius:2px;box-shadow:0 2px #141928}.muted>i{filter:grayscale(1);opacity:.65}
 .medal .cup{width:65%}
+.motif{width:85%;filter:drop-shadow(0 2px #101421)}
+.medal .accent{position:absolute;top:-9%;right:-9%;width:54%;line-height:0;filter:drop-shadow(0 0 2px #080d1b)}
+.medal .accent svg{width:100%}
 .preview{border-top:1px solid #354058;background:#151b2c;padding:10px 14px;display:flex;align-items:center;gap:5px;justify-content:center}.preview button{font-size:12px;padding:6px 9px;background:transparent;border-color:transparent;box-shadow:none;color:#afbcd6}.preview button[aria-pressed=true]{background:#303a52;color:#fff}.preview b{font-size:10px}
 #artboard .back{color:#ffda79;padding:6px 0;margin-bottom:10px}.center{text-align:center}
 .detail>.medal{width:94px;height:94px;margin:8px auto 15px}.detail>.medal span{font-size:14px;line-height:19px}.detail h2{line-height:1.2;margin-bottom:6px}.detail p{margin:12px 0}.panel{background:#131a2a;border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0 12px}
@@ -92,7 +95,10 @@ main #pausePreview{pointer-events:auto}
 <dialog id="artboard" aria-labelledby="heading"></dialog>
 <div class="preview" id="open"><b>Preview</b><button data-go="result">Battle results</button><button data-go="home">Achievements</button><button id="again">Replay notification</button></div>
 <script>const GameMap={},Simulation={}</script>
+<script src="../js/enemy-art.js"></script>
 <script src="../art.js"></script>
+<script src="../js/achievements.js"></script>
+<script src="../js/achievement-ui.js"></script>
 <script>
 const pixel=(words,size,color='currentColor')=>{
  const font={A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',I:'1f04040404041f',L:'1010101010101f',N:'11191915131311',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',V:'11111111110a04',W:'1111111515150a',Y:'11110a04040404'}
@@ -105,80 +111,47 @@ const pixel=(words,size,color='currentColor')=>{
  })
  return '<svg aria-label="'+words+'" role="img" viewBox="0 0 '+(6*words.length-1)+' 7" width="'+size+'" fill="'+color+'"><path d="'+path+'"/></svg>'
 }
-const catalogue=[
- [0,"Knight School","Complete daily challenges with the Knight",[3,12,35,75,120] ],
- [0,"Into the Wild","Complete daily challenges with the Ranger",[3,12,35,75,120] ],
- [0,"You're a Wizard","Complete daily challenges with the Mage",[3,12,35,75,120] ],
- [0,"Knight in Shining Armour","Win daily challenges with the Knight",[1,8,20,45,80] ],
- [0,"Deadeye","Win daily challenges with the Ranger",[1,8,20,45,80] ],
- [0,"Arcane Authority","Win daily challenges with the Mage",[1,8,20,45,80] ],
- [0,"The Unbreakable","Perfect daily defences with the Knight",[1,4,12,24,40] ],
- [0,"Eagle Eye","Perfect daily defences with the Ranger",[1,4,12,24,40] ],
- [0,"Archmage","Perfect daily defences with the Mage",[1,4,12,24,40] ],
- [1,"Forecast: Fireballs","Cast Meteor",[25,100,350,1250,2500] ],
- [1,"It's Raining Arrows","Cast Volley",[25,100,350,1250,2500] ],
- [1,"Shake It Up","Cast Quake",[25,100,350,1250,2500] ],
- [2,"Bow Business","Build Archer towers",[8,30,95,275,400] ],
- [2,"Hold the Line","Build Garrisons",[8,30,95,275,400] ],
- [2,"Tower of Power","Build Arcane towers",[8,30,95,275,400] ],
- [2,"Fully Fletched","Upgrade Archers to level 3",[5,20,85,185,325] ],
- [2,"Fortress of Solitude","Upgrade Garrisons to level 3",[5,20,85,185,325] ],
- [2,"Unlimited Power","Upgrade Arcane towers to level 3",[5,20,85,185,325] ],
- [3,"Goblin Gobbler","Defeat Goblins",[75,300,2100,3500,5000] ],
- [3,"Bad Dog","Defeat Wolves",[90,450,2500,7500,10000] ],
- [3,"Off Guard","Defeat Guards",[65,250,1500,4500,7750] ],
- [3,"Wisp Whisperer","Defeat Wisps",[55,200,1000,3200,5000] ],
- [3,"It's All Ogre","Defeat Ogres",[5,20,85,220,450] ],
- [4,"Into the Woods","Discover Woodland",[1] ],
- [4,"Down in the Bog","Discover Marshlands",[1] ],
- [5,"Who's Afraid of the Big Bad Wolf?","Discover The Flood Pack",[1] ],
- [5,"Something in the Water","Discover The Drowned Legion",[1] ],
- [6,"Reporting for Duty","Complete daily challenges",[1,7,14,30,50,75,100,150,200,250,300,365] ],
- [6,"To the Victor","Win daily challenges",[1,10,55,125,225] ],
- [6,"Not a Scratch","Perfect daily defences",[1,6,18,50,100] ],
- [6,"On a Roll","Consecutive daily victories",[3,7,14,30,100] ],
- [6,"Untouchable","Consecutive perfect daily defences",[3,7,14,30,100] ],
- [6,"The Long Count","Defeat enemies of any type",[1000,5000,10000,20000,30000] ],
- [6,"Keep the Change","Earn gold from kills and wave rewards, excluding starting gold and refunds",[10000,30000,100000,150000,232500] ],
- [6,"Wave Goodbye","Clear waves, including those before a defeat",[100,500,700,1100,1300] ],
- [6,"Raising the Stakes","Build towers of any type, excluding upgrades",[50,250,525,780,1050] ],
- [7,"Practitioner","Complete practice runs",[1,10,20,45,75,110,150,225,300,375,450,550] ],
- [7,"Squire for Hire","Complete a practice run with the Knight",[1] ],
- [7,"Fletchling","Complete a practice run with the Ranger",[1] ],
- [7,"Sorcerer's Apprentice","Complete a practice run with the Mage",[1] ],
- [7,"Second Wind","Turn a daily defeat into a practice victory",[1,4,12,25,50] ],
- [7,"Practice Makes Perfect","Improve a non-perfect daily result to a perfect practice defence",[1,5,15,35,65] ],
- [8,"One Trick Pony","Win using only one tower type",[1] ],
- [8,"Combined Arms","Win using three different tower types",[1] ],
- [8,"No Magic Required","Win without casting a spell",[1] ],
- [8,"Crowd Control","Kill five enemies with one spell cast",[1] ],
- [8,"Knowledge Is Power","Max both skill paths of one hero or spell",[1]],
- [8,"Speed Run","Send waves 2–5 early in a single run",[1]]]
+GameArt.useEnemyArt(true)
+const keys=Object.keys(Achievements.definitions)
+const catalogue=Object.values(Achievements.definitions)
+const index=key=>keys.indexOf(key)
 const $=s=>document.querySelector(s), art=GameArt.icon, dlg=$('#artboard')
 const cup='<svg class="cup" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#d98720" d="M1 4h22v6h-2v2h-4v-2h3V6H4v4h3v2H3v-2H1zM10 13h4v6h4v3H6v-3h4z"/><path fill="#ffcb47" d="M5 2h14v8h-2v3h-2v2H9v-2H7v-3H5zM8 18h8v2H8z"/><path fill="#fff5bb" d="M5 2h14v2H5zM7 5h2v5H7zM10 15h2v3h-2z"/><path fill="#ab6220" d="M16 5h2v5h-2v3h-2v-3h2zM5 21h14v2H5z"/></svg>'
-const mystery='<svg width="57%" viewBox="0 0 14 16" fill="#aebcd5" aria-hidden="true"><path d="M3 1h8v2h2v5h-3v2H8v1H5V8h3V6h2V4H4v2H1V3h2zM5 13h3v3H5z"/></svg>'
-const icons='knight ranger mage knight ranger mage knight ranger mage meteor volley slam archer fort spire archer fort spire goblin wolf guard wisp ogre sun flag wolf guard flag cup heart flame crest ogre coin flag fort chart knight ranger mage haste crest archer fort spire meteor power haste'.split(' ')
 const categories=['Heroes','Spells','Fortifications','Enemy slaying','Biomes','Special encounters','Dedication','Practice','Tactical challenges']
 const symbols=['knight','meteor','fort','goblin','sun','flag','crest','chart','power']
 const colours=['#62708a','#e39c68','#c1dbef','#ffcd55','#80e4dc','#c39cff']
 const ranks=['Locked','Bronze','Silver','Gold','Platinum','Legendary']
 const numeral='– I II III IV V VI VII VIII IX X XI XII'.split(' ')
-const returning=[6,1,5,4,0,3,1,0,0,86,62,31,13,10,7,5,4,2,174,382,228,160,13,1,1,1,0,12,7,1,3,1,957,8290,55,30,8,1,0,1,2,1,0,1,0,1,0,1]
-const first=[1,0,0,1,0,0,0,0,0,7,5,0,2,2,1,1,1,0,22,32,18,10,1,1,0,0,0,1,1,0,1,0,83,700,5,5,0,0,0,0,0,0,0,1,0,0,0,0]
+const returning={
+ knight:6,ranger:1,mage:5,knightW:4,mageW:3,knightP:1,meteor:86,
+ volley:62,slam:31,archer:13,fort:10,spire:7,archer3:5,fort3:4,
+ spire3:2,goblin:174,wolf:382,guard:228,wisp:160,ogre:13,woodland:1,
+ marshlands:1,flood:1,played:12,wins:7,perfect:1,streak:3,flawless:1,
+ kills:1281,gold:8290,waves:55,towers:30,practice:8,knightPractice:1,magePractice:1,
+ comeback:2,improve:1,combined:1,crowd:1,speedRun:1,highlands:1,awakening:1,
+ reivers:1,bat:212,golem:18,berserker:94,swarm:1
+}
+const first={
+ knight:1,knightW:1,meteor:7,volley:5,archer:2,fort:2,spire:1,
+ archer3:1,fort3:1,goblin:22,wolf:32,guard:18,wisp:10,ogre:1,
+ woodland:1,played:1,wins:1,streak:1,kills:83,gold:700,waves:5,
+ towers:5,combined:1
+}
 let novice=false,items,awards,stack=[]
 const fmt=n=>n.toLocaleString('en-GB')
 function select(){
- awards=novice?[23,3,27,28,43]:[15,30,45]
+ awards=(novice?['woodland','knightW','played','wins','combined']:['archer3','streak','crowd']).map(index)
  items=catalogue.map(([cat,name,desc,levels],id)=>{
-  const value=(novice?first:returning)[id],rank=levels.filter(n=>value>=n).length
-  // Both demo players reached wave five and saw all five enemies.
+  const value=(novice?first:returning)[keys[id]]||0,rank=levels.filter(n=>value>=n).length
+  // Both demo players saw the original five species.
   const seenEnemies=['goblin','wolf','guard','wisp','ogre']
-  const secret=(!rank&&[4,5].includes(cat))||(cat===3&&!seenEnemies.includes(icons[id]))
+  const secret=(!rank&&[4,5].includes(cat))||(cat===3&&!value&&!seenEnemies.includes(keys[id]))
   const hidden=secret||(!rank&&cat===8)
   return {cat,id,name:hidden?(secret?'Undiscovered':'Secret challenge'):name,desc:secret?'Keep exploring to reveal this achievement.':desc,rank,value,levels,goal:levels[rank],secret,hidden}
  })
 }
-const badge=x=>x.hidden?mystery:icons[x.id]==='cup'?cup:art(icons[x.id],x.id>=15&&x.id<=17?3:1)
+const paintBadge=createAchievementBadge(art,cup)
+const badge=x=>paintBadge({...x,id:keys[x.id],icon:catalogue[x.id][4]})
 function medal(x){
  const tier=x.levels.length===1?3:x.rank>5?5:x.rank
  const tint=colours[x.rank?tier:0]
@@ -265,7 +238,7 @@ function result(){
 }
 // Sample events in the live battle. Completion and streak awards wait for results.
 let practice=false
-const sessionEvents=()=>practice?[]:novice?[[23,1]]:[[45,5],[15,3]]
+const sessionEvents=()=>practice?[]:novice?[[index('woodland'),1]]:[[index('crowd'),5],[index('archer3'),3]]
 function sessionButton(fresh=false){
  const count=sessionEvents().length,button=$('#session')
  button.className=count?'':'zero'
@@ -344,4 +317,5 @@ $('#again').onclick=notify
 $('#settings').innerHTML=gear
 $('#session').onclick=()=>go('session')
 select();board();notify();drawTimer()
+if(location.hash==='#collection')go('home')
 </script></body></html>

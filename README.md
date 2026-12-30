@@ -6,11 +6,17 @@ A five-wave tower defence challenge that changes at midnight UTC. Open [index.ht
 
 ![A daily battlefield with a bridge, build sites and a blue keep](desktop.png)
 
+## 0.7.0 · Highlands
+
+The [Highlands release](releases.md#v070--highlands) adds a third biome, three diagonal road layouts and two exclusive encounters. In The Awakening, Stone Golems are immune to ballistic attacks and weak to magic. In The Reivers, Mounted Reivers dismount and fight on as Highland Berserkers. The rider takes any excess damage from the hit that brought down the mount. Berserkers speed up once at half health.
+
+Highlands includes The Art of Defence and replaces its scheduled launch on 31 December 2026 at 00:00 UTC (day 20818). The shared `highlandsRelease` date in [the manifest](js/releases.js) activates 0.7.0, generator v5 and ruleset v5 together. Existing v4 checkpoints and practice games retain v4. See the [local preview](#highlands-local-preview) to try specific layouts and encounters.
+
 ## Play
 
 1. Read the daily story in the illustrated battlefield briefing, then select **Choose your squad**. Pick one hero and two spells. **Back to briefing** preserves your picks.
-2. Select **Prepare defence** and check **Up next** for enemy weaknesses. A weakness increases damage by 60%. Resistance reduces it by 60% in v3 and 40% in earlier rulesets.
-3. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment. Use **Edit squad** to change your picks before wave one. Tap the hero and an empty site to reposition.
+2. Select **Prepare defence** and tap a foe in **Up next** to check its traits. Weakness adds 60% damage. Resistance normally reduces damage by 60% from v3 onwards and by 40% in earlier rulesets. The Elder Wisp resists 80% of magic damage. Immunity prevents all damage of that type.
+3. Choose a tower and tap a stone site. Tap a built tower to upgrade it or sell it for 75% of the investment. Upgrade stays in place and greys out at maximum level or while gold is short. Use **Edit squad** to change your picks before wave one. Tap the hero and an empty site to reposition.
 4. Start the wave. Archers fire arrows that deal damage on impact. Arcane towers channel a beam for an instant hit. Garrison soldiers intercept one enemy each for up to three seconds, then disengage. A level three Garrison fields three soldiers instead of two. Select a spell and tap the battlefield to hit a group.
 5. Kills pay gold. Each of the first four waves also awards 25 gold and a skill point. Spend points on power or cooldown reductions in **Skills**.
 
@@ -26,7 +32,7 @@ The game uses the device clock and browser local storage. Saves and records are 
 
 ### Achievements and sharing
 
-Open the header trophy to see the [52 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
+Open the header trophy to see the [58 achievements and their milestones](ACHIEVEMENTS.md). **Within reach** highlights up to three upcoming tiers. Tap the trophy beside the wave controls to see this run’s unlocks, newest first. The gold dot clears when reviewed. Browsing achievements or Settings freezes combat and the countdown. Closing the screen returns to the previous pause state.
 
 Biome and encounter discoveries unlock when the first daily wave starts. Enemy objectives appear on first sight. Tactical challenges reveal their names and artwork when earned. Finish a practice run with each hero, win or lose, to earn their individual practice medals. Earlier practice saves lack hero details. Practice runs can also earn tactical medals. Only the first daily result advances other totals. Each practice improvement counts once per daily battlefield. The local challenge picker is excluded.
 
@@ -66,7 +72,7 @@ For simulator checks use `require('./tests/engine.cjs').previewEngine().Simulati
 
 ### Artwork and audio tools
 
-Open the [enemy](dev/enemies.html), [defender and castle](dev/defenders.html) or [tower](dev/towers.html) previews from disk. The [sound effects](dev/sounds.html), [Woodland](dev/woodland.html) and [Marshlands](dev/marshlands.html) playgrounds let you audition audio separately from the game.
+Open the [enemy](dev/enemies.html), [defender and castle](dev/defenders.html) or [tower](dev/towers.html) previews from disk. The [sound effects](dev/sounds.html), [Woodland](dev/woodland.html), [Marshlands](dev/marshlands.html) and [Highlands](dev/highlands.html) playgrounds let you audition audio separately from the game.
 
 ### Reporting a gameplay defect
 
@@ -80,7 +86,7 @@ The page loads classic scripts in dependency order so it still works over `file:
 | --- | --- |
 | Application version, schedules and browser loading | `js/releases.js`, `js/loader.js` |
 | Shared map helpers and seeded challenges | `js/engine/maps.js`, `js/generators/v1.js` |
-| Battlefield generation and terrain | `js/generators/v2.js`, `js/generators/v3.js`, `js/generators/v4.js`, `js/generators/v2/`, `js/terrain/marshlands.js` |
+| Battlefield generation and terrain | `js/generators/v2.js`, `js/generators/v3.js`, `js/generators/v4.js`, `js/generators/v5.js`, `js/generators/catalogue.js`, `js/generators/highlands.js`, `js/generators/v2/`, `js/terrain/` |
 | Game creation and dispatch to the selected ruleset | `game.js` |
 | Balance, combat, player actions and wave timing | `js/rulesets/v1.js`, `js/rulesets/v2.js` |
 | Daily records, practice, streaks and UTC rollover | `js/daily.js` |
@@ -98,10 +104,10 @@ Use `Actions` for both browser input and simulated players. A command such as `A
 
 | Fields | Meaning |
 | --- | --- |
-| `width`, `height`, `routes`, `entrances`, `keep` | Each route starts at its entrance's `position` and ends at the keep. Entrance flags have separate anchors. Current rules support one axis-aligned route. `route` aliases the first road for historical saves and benchmarks. |
+| `width`, `height`, `routes`, `entrances`, `keep` | Each route starts at its entrance's `position` and ends at the keep. Entrance flags have separate anchors. Each battlefield has one route. Highlands allows diagonal segments with a horizontal or vertical approach to the keep. `route` aliases the first road for historical saves and benchmarks. |
 | `pads`, `heroStart` | Tower sites and the initial zero-based hero site. The mutable hero position is `spot`. |
-| `terrain`, `random` | Woodland has an optional river, bridges and the remaining scenery stream. Marshlands has islands, a channel, crossing endpoints and an independent scenery stream. |
-| `waves`, `queues`, `modifiers` | Enemy counts for each preview, the matching ordered enemy IDs and an empty modifier list for both current rulesets. |
+| `terrain`, `random` | Woodland has an optional river, bridges and the remaining scenery stream. Marshlands has islands, a channel, crossing endpoints and an independent scenery stream. Highlands places crags, heather and ruins around the road and sites. |
+| `waves`, `queues`, `modifiers` | Enemy counts for each preview, the matching ordered enemy IDs and an empty modifier list. |
 
 Generator v2 selects the biome and entrance before filtering families by supported entrance count. Each entrance has a `routeIndex`. Causeway accepts one entrance and builds the road in coordinates relative to its edge. The family places eight sites on dry ground clear of the road and crossing. The renderer uses the resulting terrain without changing combat. Multiple active entrances need a later generator and compatible ruleset.
 
@@ -123,31 +129,35 @@ Run `node --test game.test.cjs` from the repository root with a current Node.js 
 
 Use `node --test --experimental-test-coverage game.test.cjs` for per-file line and branch coverage. This report covers code executed in Node and excludes browser interactions.
 
-For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode. They also check 365 generated briefings at six viewport sizes from 320 × 568 to 768 × 768 for overflow and a fully visible squad button.
+For optional browser checks, install Google Chrome and make the Playwright package available to Node (for example, `npm install --no-save --package-lock=false playwright`). Run `node --test tests/browser.cjs`. Each scenario opens the local HTML file in an isolated browser context with a fixed date. These checks exercise the real controls, reloads, combat, upgrades, sharing and practice mode. They also check 365 generated briefings for each of v4 and v5 at six viewport sizes from 320 × 568 to 768 × 768 for overflow and a fully visible squad button.
 
 ### Release candidate checks
 
-With Chrome and Playwright available, run these commands separately from the repository root. The second command runs the network test on its own so the other browser tests do not compete for resources.
+With Chrome and Playwright available, run the commands below separately from the repository root. Keep the slow-network test isolated. The [candidate fixture](tests/candidate.cjs) uses the checked-in schedule in a disposable production build for daily integration and music checks.
 
 ```sh
-node --test --test-concurrency=2 game.test.cjs tests/browser.cjs tests/defender-art.cjs tests/enemy-art.cjs tests/tower-art.cjs tests/game-music.cjs tests/woodland-music.cjs tests/sounds.cjs
+node --test --test-concurrency=2 game.test.cjs tests/browser.cjs tests/highlands-integration.cjs tests/defender-art.cjs tests/enemy-art.cjs tests/tower-art.cjs tests/game-music.cjs tests/woodland-music.cjs tests/sounds.cjs
 node --test tests/music-loading.cjs
+node --test --test-concurrency=2 tests/lab/checks.cjs "tests/lab/*.test.cjs"
+node tests/highlands-waves.cjs
+node scripts/version.cjs
 ```
 
-The [music loading test](tests/music-loading.cjs) serves a temporary production build on localhost. It uses the production schedule on two v4 dates. Chrome simulates 1.6 Mbps download and 150 ms latency at a 375 × 812 viewport. Each biome gets a fresh browser context, then a second visit with the HTTP cache retained. The server uses gzip and a one-hour cache lifetime for music files.
+The [music loading test](tests/music-loading.cjs) serves a temporary production build on localhost. It checks all three biomes under v5. Chrome simulates 1.6 Mbps download and 150 ms latency at a 375 × 812 viewport. Each biome gets a fresh browser context, then a second visit with the HTTP cache retained. The server uses gzip and a one-hour cache lifetime for music files.
 
 Times start at the first click. The test measures the first non-silent music layer, verifies that combat can start during a cold download and counts compressed score and sample bytes sent by the server. The warm check expects zero additional score or sample bytes. Actual results depend on the device, connection and hosting cache policy.
 
 #### Music loading results
 
-The isolated v0.5.0 candidate run measured these times from the first click. The automated player selected a squad, placed an Archer and started wave one while the music downloaded.
+The isolated v0.7.0 candidate run measured these times from the first click. The automated player selected a squad, placed an Archer and started wave one while the music downloaded.
 
 | Biome | Cold music download | Wave started, cold | First music, cold | First music, cached |
 | --- | ---: | ---: | ---: | ---: |
-| Woodland | 3,755,950 bytes | 435 ms | 19.65 s | 163 ms |
-| Marshlands | 4,930,819 bytes | 275 ms | 25.42 s | 194 ms |
+| Woodland | 3,755,950 bytes | 590 ms | 19.44 s | 253 ms |
+| Marshlands | 4,930,819 bytes | 304 ms | 25.29 s | 256 ms |
+| Highlands | 4,681,268 bytes | 316 ms | 24.10 s | 330 ms |
 
-Both repeat visits reused the cached score and samples. Marshlands loads the shared Woodland instruments plus a second sample bank. On this connection, players who start quickly may miss the planning music on a first visit. The test checks that play can continue and the correct score starts, without imposing a maximum acceptable wait for music.
+All three repeat visits reused the cached score and samples. Marshlands and Highlands each load the shared Woodland instruments plus their own sample bank. On a slow first visit, combat can begin before the planning music is audible. The test checks that play can continue and the correct score starts, without imposing a maximum wait for music.
 
 ### Checking upcoming maps
 
@@ -173,6 +183,24 @@ node tests/lab/report.cjs results.json report.html
 ```
 
 See [the lab guide](tests/lab/README.md) for custom settings, metrics and comparison limits. The supplied study includes an unchanged baseline and four starting gold variants. Run `node tests/lab/run.cjs --presets` for more examples.
+
+### Highlands local preview
+
+Open [The Last Beacon](dev/highlands.html) from disk or localhost and press Play for the 103-second Highlands music tour. Each stage lasts eight bars. Wave 3 brings in the bagpipes at about 0:51. Choose any wave to hold its arrangement, or use Solo to hear one layer in isolation. Switch between Synthesised, Sampled and Hybrid during playback to compare the [Highland pipe recordings](dev/woodland-samples.md#highlands-playground) on the same musical clock. The Highlands game preview and playground default to Hybrid, with a recorded chanter and synthesised drones. Only the playground’s Sampled option downloads the recorded drones.
+
+Open the [v5 picker](playtest.html?generator=5&playtest=5&biome=highlands&seed=20818) from disk or localhost. Try [The Awakening in The Glen](index.html?generator=5&playtest=5&family=glen&encounter=awakening&seed=20818) or [The Reivers on The Moor](index.html?generator=5&playtest=5&family=moor&encounter=reivers&seed=20818). The briefing shows the family above each battlefield name. Compare the enemies in the [Highlands sprite viewer](dev/enemies.html#highlands).
+
+Browse the [16 enemy portraits](index.html?generator=5&playtest=5&family=glen&encounter=awakening&seed=20818&portrait=elite_berserker) with the arrows or choose a foe by name. In ordinary v5 play, tap an enemy in the wave preview to see its story, traits and current stats. Each portrait loads on demand. The battlefield sprite stands in if the portrait is unavailable.
+
+Compare [The Moor](index.html?generator=5&playtest=5&family=moor&encounter=siege&seed=20818), [The Glen](index.html?generator=5&playtest=5&family=glen&encounter=siege&seed=20818) and [The Switchback](index.html?generator=5&playtest=5&family=switchback&encounter=siege&seed=20818) against identical Siege Breakers waves. The earlier [matched terrain comparison](tests/lab/highlands.md) used v4 control waves. The picker and practice simulator now use the Highlands population and encounter rules.
+
+Run `node --test tests/highlands-combat.cjs` for enemy mechanics and `node tests/highlands-waves.cjs` for a five-year rotation audit. To practise a specific encounter, run the following from the repository root.
+
+```sh
+node tests/lab/practice.cjs 1 20818 practice-v5.csv --v5 --biome highlands --family moor --encounter reivers
+```
+
+Use `moor`, `glen` or `switchback` with `mixed`, `siege`, `awakening` or `reivers`. Add `--edge north` to pin an entrance. Omitted choices are seeded. Without `--v5`, the practice simulator retains its v4 defaults.
 
 ### Comparing layout families
 

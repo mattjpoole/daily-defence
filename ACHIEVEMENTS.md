@@ -1,6 +1,6 @@
 # Achievements
 
-The collection has 52 achievements across nine categories and 206 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
+The collection has 58 achievements across nine categories and 224 possible unlocks. Reporting for Duty and Practitioner each have 12 tiers. Entries without counts are one-time achievements. Emoji suggest dedicated pixel-art icons.
 
 Use 14 played days between unlocks as a rough guide when reviewing [progression](tests/lab/achievement-study.md). Longer gaps are acceptable. Keep the milestones below for the initial release.
 
@@ -53,16 +53,32 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 
 ## Enemy slaying
 
+Elites count towards their species. A Mounted Reiver counts as one Highland Berserker when the rider falls. Dismounting alone earns no kill.
+
 - 👺 **Goblin Gobbler** — Defeat Goblins · 75 / 300 / 2,100 / 3,500 / 5,000
 - 🐺 **Bad Dog** — Defeat Wolves · 90 / 450 / 2,500 / 7,500 / 10,000
 - 🪖 **Off Guard** — Defeat Guards · 65 / 250 / 1,500 / 4,500 / 7,750
 - 🌀 **Wisp Whisperer** — Defeat Wisps · 55 / 200 / 1,000 / 3,200 / 5,000
 - 👹 **It's All Ogre** — Defeat Ogres · 5 / 20 / 85 / 220 / 450
+- 🦇 **Going Batty** — Defeat Bats · 50 / 200 / 1,000 / 2,750 / 4,500
+- 🪨 **Rock Bottom** — Defeat Stone Golems · 5 / 20 / 75 / 175 / 300
+- 🪓 **Anger Management** — Defeat Highland Berserkers · 25 / 100 / 750 / 1,750 / 3,000
+
+The [v5 medal study](tests/lab/highlands-medals.cjs) covers five consecutive 365-day blocks beginning at seed 20818. Run `node tests/lab/highlands-medals.cjs` to repeat it. Each relevant day uses one Competent first attempt with the balanced preference. This models daily attendance and excludes practice. Counts include elite variants.
+
+| Species | Days present per year | Available per year | Simulated kills per year | Legendary |
+| --- | ---: | ---: | ---: | ---: |
+| Bat | 133–162 | 5,039–6,700 | 5,035–6,689 | 4,500 |
+| Stone Golem | 19–22 | 358–417 | 358–417 | 300 |
+| Highland Berserker | 77–90 | 3,371–4,060 | 3,369–4,060 | 3,000 |
+
+All five years supported the top ranks with some room for missed days and escapes. The original 2,000 Berserker target took only about half a typical year’s kills. The revised upper tiers bring it closer to the other two medals. Actual progress depends on attendance and defence, especially on rare Awakening days.
 
 ## Biomes
 
 - 🌲 **Into the Woods** — Discover Woodland
 - 🪷 **Down in the Bog** — Discover Marshlands
+- ⛰️ **The High Road** — Discover Highlands
 
 ## Special encounters
 
@@ -72,6 +88,8 @@ Keep the header trophy for the full collection. A second trophy beside the wave 
 - 🏮 **Lights in the Trees** — Discover The Lantern Court
 - 🦇 **Bats in the Belfry** — Discover The Night Swarm
 - 🏰 **Knock, Knock!** — Discover The Siege Breakers
+- 🪨 **Leave No Stone Unturned** — Discover The Awakening
+- 🪓 **Hide the Cattle!** — Discover The Reivers
 
 ## Dedication
 

@@ -10,9 +10,9 @@ function instrument(source){
  }
  replace('mob.hp-=amount',`observe.damage(mob,s,amount)
  mob.hp-=amount`)
- replace('m=g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&',
-  `m=observe.garrison?observe.garrison.pick(g,j,u,m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&dist(base,m.p)<=s.reach,m=>m.hp>0&&dist(base,m.p)<=s.reach):
-     g.mobs.find(m=>m.hp>(m.pending||0)&&!immune(m,s)&&!claimed.has(m.key)&&`)
+ replace('m=g.mobs.find(m=>needsDamage(m)&&!immune(m,s)&&!claimed.has(m.key)&&',
+  `m=observe.garrison?observe.garrison.pick(g,j,u,m=>needsDamage(m)&&!immune(m,s)&&!claimed.has(m.key)&&dist(base,m.p)<=s.reach,m=>m.hp>0&&dist(base,m.p)<=s.reach):
+     g.mobs.find(m=>needsDamage(m)&&!immune(m,s)&&!claimed.has(m.key)&&`)
  replace('m.fought.push(j)',`observe.garrison?.start(g,j,u,m)
     m.fought.push(j)`)
  replace('g.cool[id]=s.delay',`s.source=id

@@ -2,11 +2,41 @@
 
 [How to play](README.md) · [Achievements](ACHIEVEMENTS.md)
 
-## v0.6.0 · The Art of Defence
+## v0.7.0 · Highlands
 
 **Scheduled for 31 December 2026 at 00:00 UTC · Day 20818**
 
-The Lost Chapel opens the release with The Night Swarm on the Long Road in Marshlands.
+The last croft is a mile behind you. Ahead, a line of standing stones cuts across the skyline. One of them has just taken a step.
+
+This release includes [The Art of Defence](#v060--the-art-of-defence). The Lost Chapel opens the release with The Night Swarm on the Long Road in Marshlands. The first Highlands battle comes on 2 January 2027, when The Reivers ride across Cairnmore Moor.
+
+### Three roads through the Highlands
+
+Highlands joins Woodland and Marshlands with an equal chance of appearing each day.
+
+- **The Moor** leaves a long stretch of open ground between defensive positions. Keep a spell in reserve for anything that slips through.
+- **The Glen** offers two passes where you can concentrate your towers. Decide how much to spend on the first and what to save for the second.
+- **The Switchback** folds the road back on itself. A tower on the central ridge can catch enemies on successive passes. The ridge position varies by day.
+
+### Two encounters unique to the frontier
+
+- **The Awakening** brings Stone Golems and Ancient Golems. They shrug off arrows, resist melee and are weak to magic. Watch for Wisps among the stones.
+- **The Reivers** ride with Highland Berserkers who break into a sprint at half health. Bring down a Mounted Reiver’s pony and the rider carries on fighting on foot. Excess damage carries through to the rider.
+
+Highlands also has mixed threats and The Siege Breakers. Bats and The Night Swarm stay in Woodland and Marshlands. Each named encounter now has ten possible clues.
+
+### From the watchtower
+
+- Tap an enemy in the wave preview for a new pixel-art portrait, a short tale and its combat traits. All 16 enemies have their own portraits, including the elites.
+- **Upgrade** and **Sell** stay in place when a tower reaches maximum level. Upgrade lights up as soon as you can afford it. Look for the stack of coins to check the refund.
+- Discover Highlands and both new encounters, and earn five ranks each for defeating Bats, Stone Golems and Highland Berserkers. Elites count towards their species. A Mounted Reiver counts once, when the rider falls.
+- **The Last Beacon** builds from the first quiet moments of planning to the arrival of the Highland pipes in wave three.
+
+Existing tower, hero and spell balance is unchanged. Earlier saves and practice games keep their original rules and battlefields.
+
+## v0.6.0 · The Art of Defence
+
+**Included in v0.7.0 · Highlands on 31 December 2026**
 
 The same opening can carry you through a quiet day in Woodland and struggle against a swarm over the marsh. Read the briefing, check the next wave and choose where to make your stand.
 

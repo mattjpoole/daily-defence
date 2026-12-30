@@ -131,3 +131,40 @@ test('the built game adapts music independently of battle effects',async t=>{
   await page.close()
  }
 })
+
+test('Highlands preview plays the hybrid score without downloading recorded drones',async t=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ t.after(()=>browser.close())
+ const page=await browser.newPage({offline:true})
+ const files=[],errors=[]
+ page.on('request',r=>files.push(r.url().split('/').at(-1)))
+ page.on('pageerror',e=>errors.push(e.message))
+ const url=pathToFileURL(path.resolve('index.html'))
+ url.search='generator=5&playtest=5&family=glen&encounter=awakening&seed=20819'
+ await page.goto(url.href)
+ await page.waitForSelector('#chooseSquad')
+ assert.ok(!files.includes('highlands-samples.js'))
+ await page.evaluate(()=>{
+  const create=musicPlayer
+  window.musicPlayer=(ctx,score)=>{
+   const player=create(ctx,score)
+   window.track={ctx,player,score}
+   return player
+  }
+ })
+ await page.click('#chooseSquad')
+ await page.waitForFunction(()=>window.track?.ctx.currentTime>.3)
+ assert.deepEqual(files.filter(f=>/-(samples|score)\.js$/.test(f)).sort(),
+  ['highlands-samples.js','highlands-score.js','woodland-samples.js'])
+ assert.ok(!files.includes('highlands-pipes.js'))
+ assert.ok(await page.evaluate(()=>{
+  const {ctx,score,player}=track
+  const {chanter,drone}=score.musicScore.voices
+  const bytes=Uint8Array.from(atob(highlandChanter[62]),ch=>ch.charCodeAt(0))
+  const words=new Int16Array(bytes.buffer)
+  const data=chanter.sample(ctx,62).buffer.getChannelData(0)
+  return score===musicScores.highlands&&player.layers[4].level.value===0&&
+   !chanter.alternate&&!drone.alternate&&words.every((v,i)=>data[i]===v/32768)
+ }))
+ assert.deepEqual(errors,[])
+})

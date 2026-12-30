@@ -29,6 +29,16 @@
  <img src="crest.png" alt="">
  <div class="tag gold">Daily Defence · Local</div>
  <h1>Playtest a seed</h1>
+ <fieldset id="highlandsTrials">
+  <legend>Highlands · 0.7.0 preview</legend>
+  <a class="devLink" href="index.html?generator=5&amp;playtest=5&amp;family=glen&amp;encounter=awakening&amp;seed=20818">The Awakening · The Glen</a>
+  <a class="devLink" href="index.html?generator=5&amp;playtest=5&amp;family=moor&amp;encounter=reivers&amp;seed=20818">The Reivers · The Moor</a>
+  <small>Seed 20818 · The Siege Breakers · Same waves on all three roads</small>
+  <a class="devLink" href="index.html?generator=5&amp;playtest=5&amp;family=moor&amp;encounter=siege&amp;seed=20818">The Moor</a>
+  <a class="devLink" href="index.html?generator=5&amp;playtest=5&amp;family=glen&amp;encounter=siege&amp;seed=20818">The Glen</a>
+  <a class="devLink" href="index.html?generator=5&amp;playtest=5&amp;family=switchback&amp;encounter=siege&amp;seed=20818">The Switchback</a>
+  <a class="devLink" href="playtest.html?generator=5&amp;playtest=5&amp;biome=highlands#layout">Custom Highlands preview</a>
+ </fieldset>
  <a class="devLink" href="index.html?seed=20815&amp;generator=3&amp;playtest=4&amp;batPreview">Preview the Bat</a>
  <a class="devLink" href="index.html?seed=20815&amp;generator=4&amp;playtest=4">The Art of Defence · Howling Marsh</a>
  <a class="devLink" href="index.html?seed=20816&amp;generator=4&amp;playtest=4&amp;encounter=raiders">Silverleaf Bend · Thornwood Raiders trial</a>
@@ -67,6 +77,7 @@
   </div>
   <label>Entrance<select name="edge"></select></label>
   <label>Encounter<select name="encounter"></select></label>
+  <small id="controlsNote" hidden>Highlands encounters use the new enemies with preview artwork. These playtests have separate saves.</small>
  </fieldset>
  <button class="primary">Open playtest ▶</button>
  <a id="permalink" class="devLink">Link to these settings</a>
@@ -74,8 +85,10 @@
  <a href="index.html" class="devLink">Return to daily game</a>
 </form>
 <script src="js/releases.js"></script>
+<script src="js/generators/catalogue.js"></script>
 <script src="dev/catalog.js"></script>
 <script>
+ previewV2.encounters.control='Original Causeway'
  const form=document.querySelector('form')
  const {seed,dateInput,generator,playtest}=form.elements
  const dayLength=86400000
@@ -111,14 +124,13 @@
   for(const [id,title] of Object.entries(items))control.add(new Option(title,id))
   if(Object.hasOwn(items,query.get(control.name)))control.value=query.get(control.name)
  }
- choices(biome,Object.fromEntries(Object.entries(previewV2.biomes).map(([id,b])=>[id,b.name])))
- const catalogue=structuredClone(previewV2.biomes)
- Object.assign(catalogue.woodland.families,woodlandV4)
+ const catalogue=catalogueV5
+ choices(biome,Object.fromEntries(Object.entries(catalogue).map(([id,b])=>[id,b.name])))
  choices(family,Object.assign({},...Object.values(catalogue).map(b=>b.families)))
  family.options[0].textContent='Seeded'
  biome.options[0].textContent='Seeded'
  const encounter=form.elements.encounter
- choices(encounter,{...previewV2.encounters,...woodlandEncounters,...sharedEncounters})
+ choices(encounter,{...previewV2.encounters,...woodlandEncounters,...sharedEncounters,...highlandEncounters})
  choices(edge,Object.fromEntries(previewV2.edges.map(id=>[id,id[0].toUpperCase()+id.slice(1)])))
  function syncFamily(){
   const classic=biome.value==='woodland'
@@ -126,6 +138,14 @@
   const legacy=classic&&generator.value==='2'
   for(const option of encounter.options){
    const id=option.value
+   if(generator.value==='5'){
+    option.disabled=!compatibleV5({biome:biome.value,edge:edge.value,encounter:id}).length
+    continue
+   }
+   if(Object.hasOwn(highlandEncounters,id)){
+    option.disabled=true
+    continue
+   }
    if(Object.hasOwn(sharedEncounters,id)||id==='control'&&generator.value==='4'){
     option.disabled=generator.value!=='4'||id==='control'
     continue
@@ -156,6 +176,7 @@
  generator.options[2].textContent='v3 · Woodland encounters'
  playtest.options[2].textContent='v3 · Battlefields'
  generator.options[3].textContent=playtest.options[3].textContent='v4 · The Art of Defence'
+ if(localCheckout)generator.options[4].textContent=playtest.options[4].textContent='v5 · Highlands'
  for(const select of [generator,playtest]){
   const value=query.get(select.name)
   if([...select.options].some(o=>o.value===value))select.value=value
@@ -163,20 +184,26 @@
  }
  if(family.value)family.onchange()
  generator.onchange=()=>{
+  const highlands=generator.value==='5'
+  document.querySelector('#controlsNote').hidden=!highlands
+  biome.querySelector('[value=highlands]').disabled=!highlands
+  if(!highlands&&biome.value==='highlands')biome.value=''
   for(const option of family.options){
-   if(Object.hasOwn(woodlandV4,option.value))option.disabled=generator.value!=='4'
+   if(Object.hasOwn(woodlandV4,option.value))option.disabled=Number(generator.value)<4
+   if(Object.hasOwn(highlandsV5.families,option.value))option.disabled=!highlands
   }
   if(family.selectedOptions[0].disabled)family.value=''
   syncFamily()
   const preview=generator.value!=='1'
   layout.hidden=layout.disabled=!preview
   playtest.options[0].disabled=preview
-  const aerial=generator.value==='4'
+  const aerial=Number(generator.value)>=4
   playtest.options[1].disabled=aerial
   playtest.options[2].disabled=!preview||aerial
-  playtest.options[3].disabled=!aerial
-  if(aerial)playtest.value='4'
-  else if(playtest.value==='4')playtest.value=preview?'3':'2'
+  playtest.options[3].disabled=generator.value!=='4'
+  if(localCheckout)playtest.options[4].disabled=!highlands
+  if(aerial)playtest.value=generator.value
+  else if(Number(playtest.value)>=4)playtest.value=preview?'3':'2'
   if(playtest.selectedOptions[0].disabled)playtest.value='2'
  }
  generator.onchange()

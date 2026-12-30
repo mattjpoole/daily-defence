@@ -86,7 +86,7 @@
   }
   return ordered
  }
- function build(stream,ids,profile,enemies,ogreLimit){
+ function build(stream,ids,profile,enemies,ogreLimit,threatCost=cost){
   const {lead,group}=profile
   const waves=[],queues=[],intervals=[],unseen=new Set(ids)
   const pressure=stream('pressure').int(1,3)
@@ -96,30 +96,35 @@
    const allowOgre=signature?i===3:i>=(lead==='ogre'?1:2)
    const eligible=ids.filter(id=>id!=='ogre'||allowOgre)
    const target=i===pressure?high:mix.int(low,high)
+   const cap=profile.caps?.[i]
+   // When the lead is capped, escorts alone must be able to finish the wave.
+   const fillers=cap||signature&&profile.escorts?eligible.filter(id=>id!==lead):eligible
    // Reserve enough threat for the cheapest legal finish at each bounty.
    // In particular a second Ogre can otherwise crowd out the entire escort.
    const reserve=Array(high+1).fill(0)
    for(let n=low-1;n>=0;n--){
     reserve[n]=Infinity
-    for(const id of eligible){
+    for(const id of fillers){
      const next=n+enemies[id][3]
-     if(next<=high)reserve[n]=Math.min(reserve[n],cost(id)+reserve[next])
+     if(next<=high)reserve[n]=Math.min(reserve[n],threatCost(id)+reserve[next])
     }
    }
    const queue=[]
-   let gold=0,threat=0,ogres=0
+   let gold=0,threat=0,ogres=0,leaders=0
    function fits(id){
+    if(cap&&species(id)===lead&&leaders>=cap)return false
     const next=gold+enemies[id][3]
-    return next<=high&&threat+cost(id)+reserve[next]<=limit
+    return next<=high&&threat+threatCost(id)+reserve[next]<=limit
    }
    function add(id,promote=false){
     if(id==='ogre')ogres++
     const variant='elite_'+id
     const canPromote=id!=='ogre'||(lead==='ogre'&&i===4&&!queue.includes(variant))
     if((signature?promote:elite.random()<chance)&&canPromote&&fits(variant))id=variant
+    if(cap&&species(id)===lead)leaders++
     queue.push(id)
     gold+=enemies[id][3]
-    threat+=cost(id)
+    threat+=threatCost(id)
    }
    if(signature&&i===3&&ids.includes('ogre')){
     if(!fits('ogre'))return null
@@ -134,11 +139,12 @@
     // every promotion, with no extra enemies inserted after generation.
     const escortGold=gold
     const minimum=target*[.55,.65,.75][i-2]
-    const champions=[1,2,4][i-2]
+    const champions=(profile.champions??[1,2,4])[i-2]
     for(let j=0;gold-escortGold<minimum&&fits(lead);j++)add(lead,j<champions)
    }else if(lead&&eligible.includes(lead)&&!queue.some(id=>species(id)===lead)&&fits(lead))add(lead)
    while(gold<target){
-    const pool=eligible.filter(id=>(id!=='ogre'||(!signature&&ogres<ogreLimit))&&fits(id))
+    // Keep enough escorts between Highlands parties after the lead allocation.
+    const pool=(signature&&profile.escorts?fillers:eligible).filter(id=>(id!=='ogre'||(!signature&&ogres<ogreLimit))&&fits(id))
     if(!pool.length)break
     add(weighted(mix,pool,id=>!signature&&id===lead?(i===pressure?6:3):1))
    }
@@ -197,5 +203,6 @@
   await Releases.generators.get(2).prepare(day,layout(options))
  }
  generate.balance={affinities,budgets,profiles,cost}
+ generate.waveTools={weighted,population,build}
  Releases.generators.register(4,generate)
 })()

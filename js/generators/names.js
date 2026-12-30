@@ -1,6 +1,8 @@
 // Generator v3 names the finished battlefield using its own random streams.
 const BattlefieldNames=(()=>{
  const roots={
+  highlands:['Dunbrae','Kinloch','Greyfell','Strathmore','Blackcraig','Rowanburn','Cairnmore','Foxbrae',
+   'Red Deer','Ben Alder','Dunmore','Ardwick','Glenroy','Falcon’s','Kingswell','Torran','White Hart','Dalmore'],
   woodland:['Pinewatch','Briarwood','Oakheart','Elderwood','Greenvale','Thornfield','Ravenswood',
    'Silverleaf','Ashenpine','Kingswood','Redoak','Fernwood','Foxglove','Oakenshade','Rowanwood',
    'Hazelwood','Hawthorn','Wildrose','Alderbrook','Birchwood','Stagwood','Copperleaf','Elmstead','Highpine'],
@@ -9,6 +11,9 @@ const BattlefieldNames=(()=>{
    'Saltreed','Heronmere','Mistfall','Rushwater','Siltbank','Lowfen','Otterwick','Greymere','Fenwick']
  }
  const endings={
+  moor:['Moor','Heath','Moss','Commons'],
+  glen:['Glen','Vale','Hollow','Burn'],
+  switchback:['Pass','Ascent','Crags','Heights'],
   classic:['Trail','Path','Ride','Track'],
   clearing:['Clearing','Glade','Meadow','Green'],
   edge:['Edge','Verge','Boundary','Fringe'],
@@ -19,6 +24,13 @@ const BattlefieldNames=(()=>{
  // The theme also selects the story opening. Only offer titles appropriate
  // to this biome, layout or encounter, even when the player overrides a seed.
  const atmosphere={
+  highlands:{
+   trade:['The Drovers’ Road','The Old Wool Market','The Toll Stone','The King’s Mile'],
+   frontier:['The Last Croft','The Border Watch','The Lone Beacon','The Broken Dyke']
+  },
+  moor:{heather:['The Purple Moor','The Heather Road','The Windward Stones']},
+  glen:{valley:['The Sheltered Glen','The Valley of Gold','The Two Passes']},
+  switchback:{ridge:['The Crooked Stair','The Eagle’s Perch','The High Traverse']},
   woodland:{
    trees:['The Whispering Pines','The Crooked Oak','The Hollow Tree','The Oldest Oak'],
    timber:['The Old Timber Road','The Forester’s Way','The Sawmill Trail'],
@@ -41,6 +53,8 @@ const BattlefieldNames=(()=>{
   choke:{toll:['The Toll Gate','The Penny Pass','The Tollkeeper’s Gate']}
  }
  const encounters={
+  awakening:{circle:['The Empty Circle','The Walking Stones','The Missing Cairn']},
+  reivers:{raid:['The Stolen Herd','The Red Beacon','The Hoofbeat Trail']},
   raiders:{
    wagon:['The Broken Wagon','The Missing Cart','Wainwright’s Bend'],
    thieves:['Cutpurse Bend','The Thieves’ Road','Brigand’s Bridge'],

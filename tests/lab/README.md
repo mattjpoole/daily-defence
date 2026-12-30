@@ -4,6 +4,8 @@ The [0.6.0 simulator specification](simulator.md) drives the [fresh 120-day stud
 
 The [profile sensitivity study](sensitivity.md) tests how much first attempts depend on spending rules, positioning, skills and spells. It retains the published baseline and game balance.
 
+The [Highlands wave comparison](highlands-pressure.md) measures when lives and perfect defences are lost across a full year of all three biomes.
+
 The [wave pressure audit](pressure.md) tracks road progress, breakthrough health and the impact of casting and hero movement across the same 120 days.
 
 The [intelligence value audit](intelligence.md) compares fixed plans with biome, encounter, preview and combat information, including locked squad controls and repeated execution seeds.

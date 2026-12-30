@@ -1,8 +1,27 @@
+const foeStories={
+ goblin:'The first thing he stole was the scarf. The second was the knife. The third was the bell from the watchtower.',
+ elite_goblin:'Every goblin in the wood owes him a favour. He keeps the list on the back of a stolen royal pardon.',
+ wolf:'One wolf shows itself on the ridge. While the sentries watch it, the rest slip through the bracken below.',
+ elite_wolf:'The pack falls silent. Two pale blue eyes open among the pines, and every head turns towards the gate.',
+ guard:'The old road has been toll-free for a hundred years. Try telling that to the man in the red plume.',
+ elite_guard:'Six kings have pressed their seal into his shield. He still marches under the colours of the first.',
+ wisp:'A little light bobs just ahead, keeping pace with your lantern. Blow yours out and it comes closer.',
+ elite_wisp:'The ferryman knows every star reflected in the water. Tonight three have slipped their places to follow him home.',
+ bat:'The bell tower stirs at dusk. For a moment the whole roof seems to lift away on little wings.',
+ elite_bat:'Once a month the shepherds find a pair of deep claw marks on the steeple. Each month they’re further apart.',
+ ogre:'He came to the river looking for a stepping stone. The miller is still looking for his millstone.',
+ elite_ogre:'He wears the iron of seven fallen gates. The smith has left room on his shoulders for an eighth.',
+ golem:'Generations of shepherds carved their names into the stone. This morning it stood up.',
+ elite_golem:'The oldest maps show a circle of stones around a golden star. The star has moved three miles since dawn.',
+ berserker:'He sings an old crofting song as he climbs the pass. At the first sight of blood he picks up the tempo.',
+ elite_berserker:'The pony knows every sheep track over the pass. So does the man in the saddle.'
+}
+
 async function startGame({
  storage=GameStorage,planRun=Daily.plan,
  previewApplication=location.protocol==='file:',
  challengeLabel=()=>'Daily challenge',
- briefingLabel,
+ briefingLabel,portraitControls,
  currentDay=()=>Daily.dayAt(Date.now()),
  clockText=()=>'Next challenge in '+new Date(86400000-Date.now()%86400000).toISOString().slice(11,19)
 }={}){
@@ -164,6 +183,17 @@ function updateStreaks(){
 function numbers(){
  $('#life').textContent=g.life
  $('#gold').textContent=g.gold
+ // Kills can pay for an upgrade while the tower stays selected.
+ const tower=g.buildings[selection]
+ if(tower){
+  const upgrade=$('#shop [data-action="upgrade"]')
+  const cost=Actions.upgradeCost(g,tower)
+  const disabled=Simulation.finished(g)||cost===undefined||g.gold<cost
+  if(upgrade.disabled!==disabled){
+   upgrade.disabled=disabled
+   message(cost===undefined?'Max level':g.gold<cost?'Not enough gold':'Select an upgrade or sell')
+  }
+ }
  $('#wave').textContent=(g.wave+1)+' / '+g.queues.length
  spells.forEach(id=>{
   const el=$('#'+id)
@@ -206,12 +236,12 @@ function render(){
  })
  $('#abilities').innerHTML='<div class="heroStatus" title="Tap your hero on the map to move">'+icon(g.hero)+'<small>'+heroName+'<span>Selected</span></small></div>'+
   Actions.equipped(g).map(id=>button('ability '+id,icon(id)+'<small id="'+id+'">'+units[id][0]+'</small>',selection===id?'active':'')).join('')
- numbers()
  shop()
  const locked=Simulation.finished(g)
  for(const control of document.querySelectorAll('#sites button,#shop button,#skills,#abilities button')){
   control.disabled=locked
  }
+ numbers()
 }
 function shop(){
  const j=typeof selection==='number'?selection:null,t=g.buildings[j]
@@ -220,8 +250,10 @@ function shop(){
  if(t){
   const s=stats(g,t.id,t.level),cost=Actions.upgradeCost(g,t)
   $('#shop').innerHTML=label(s.name+' • Lv '+t.level)+'<div class="details">'+typeText(s.type)+' • '+(s.count>1?s.count+' soldiers × ':'')+s.power+' damage every '+s.delay.toFixed(2)+'s<br>Range '+s.reach+'</div>'+
-  (cost!==undefined?button('upgrade',icon(t.id,t.level+1)+'<div>Upgrade<small>Level '+(t.level+1)+'</small></div>'+price(cost),'card'):'<b>Max level</b>')+
-  button('sell','Sell for '+Actions.refund(g,t)+' gold','card')
+  button('upgrade',icon(t.id,cost===undefined?t.level:t.level+1)+'<div>Upgrade<small>'+
+   (cost===undefined?'Max level':'Level '+(t.level+1))+'</small></div>'+
+   (cost===undefined?'<span class="price"></span>':price(cost)),'card')+
+  button('sell',icon('coins')+'<div>Sell<small>'+Actions.refund(g,t)+' gold</small></div>','card')
  }else{
   $('#shop').innerHTML=label('Towers')+towers.map(id=>{
    const s=stats(g,id)
@@ -314,11 +346,11 @@ function train(id){
   'card skill',!g.points||r[k]>=rules.maxRank)).join('')+button('skills','All skills','primary'))
 }
 const squadScreen=$('#squadScreen'),briefing=$('#briefing')
-const biomes={marshlands:'Marshlands',woodland:'Woodland'}
+const biomes={highlands:'Highlands',marshlands:'Marshlands',woodland:'Woodland'}
 function showBriefing(){
  const id=g.biome??'woodland',biome=biomes[id]
  briefing.dataset.biome=id
- $('#biomeArt').src=id+'.png'
+ $('#biomeArt').src=id==='highlands'?highlandsBriefing(g.family):id+'.png'
  const date=new Date(g.day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
  $('#biomeLabel').textContent=briefingLabel?briefingLabel(g):biome+' · '+date
  $('#battlefield').textContent=g.name
@@ -396,11 +428,27 @@ function menu(action,id,k,source){
  case 'close':dialog.close();break
  case 'enemy':{
   const [name,hp,v,reward,weak,resist,immune,factor]=enemies[id]
-  const defence=immune!=null?'Immune to '+typeText(immune):'Resists '+typeText(resist)+(factor!=null?' (−'+Math.round((1-factor)*100)+'%)':'')
+  const defence=[immune!=null?'Immune to '+typeText(immune):'',resist!=null?'Resists '+typeText(resist)+(factor!=null?' (−'+Math.round((1-factor)*100)+'%)':''):''].filter(Boolean).join('<br>')
   const base=id.startsWith('elite_')&&enemies[id.slice(6)]
-  const bonus=base?'<br>Elite · +'+Math.round(100*(hp/base[1]-1))+'% health'+(v>base[2]?' · +'+Math.round(100*(v/base[2]-1))+'% speed':''):''
-  show(name,'<div class="enemyDetail">'+icon(id)+'<p>Weak against '+typeText(weak)+'<br>'+defence+
-   (immune===0?'<br>Flies over Garrison soldiers.':'')+bonus+'</p></div><p class="enemyStats">'+Math.round(hp*healthScale(g))+' health · '+(v>21?'Fast':v<16?'Slow':'Normal')+' · '+reward+' gold</p>')
+  const rider=enemies[rules.riders?.[id]]
+  const bonus=rider?'Excess damage carries over to the rider.':base?'Elite · +'+Math.round(100*(hp/base[1]-1))+'% health'+(v>base[2]?' · +'+Math.round(100*(v/base[2]-1))+'% speed':''):''
+  const rage=rules.berserkSpeed?.[rules.riders?.[id]??id]?'Runs faster at half health on foot.':''
+  const health=Math.round(hp*healthScale(g))+(rider?' mount + '+Math.round(rider[1]*healthScale(g))+' rider':'')
+  const traits='Weak against '+typeText(weak)+'<br>'+defence
+  const notes=[immune===0?'Flies over Garrison soldiers.':'',bonus,rage].filter(Boolean).join('<br>')
+  const speed=v>21?'Fast':v<16?'Slow':'Normal'
+  if(g.rulesetVersion>=5&&foeStories[id]){
+   show(name,'<div class="enemyDetail bestiary"><img class="portrait" alt="" src="portraits/'+id+'.png">'+
+    '<p>'+traits+'</p>'+(notes?'<small>'+notes+'</small>':'')+'</div>'+
+    '<p class="foeStory">'+foeStories[id]+'</p>'+
+    '<div class="enemyStats foeStats"><span>'+icon('heart')+health+' health</span><span>'+icon('speed')+speed+'</span>'+
+    '<span>'+icon('coin')+reward+' gold</span></div>')
+   const image=$('#modal .portrait')
+   const fallback=()=>{if(image.isConnected)image.outerHTML=icon(id)}
+   image.onerror=fallback
+   if(image.complete&&!image.naturalWidth)fallback()
+   portraitControls?.($('#modal'),id,enemies,key=>menu('enemy',key))
+  }else show(name,'<div class="enemyDetail">'+icon(id)+'<p>'+traits+(notes?'<br>'+notes:'')+'</p></div><p class="enemyStats">'+health+' health · '+speed+' · '+reward+' gold</p>')
   break}
  case 'tower':
   if(typeof selection==='number'&&!t)build(selection,id)

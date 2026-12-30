@@ -3,6 +3,12 @@ const GameMap=(()=>{
   return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
  }
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ // Closest point on a finite road segment, including its endpoints.
+ function project([x,y],[u,v],[px,py]){
+  const dx=u-x,dy=v-y
+  const t=Math.max(0,Math.min(1,((px-x)*dx+(py-y)*dy)/(dx*dx+dy*dy||1)))
+  return [x+t*dx,y+t*dy]
+ }
  const {get,versionForDay,UnsupportedVersionError}=Releases.generators
  function daily(day,generatorVersion=versionForDay(day),options){
   if(!Number.isSafeInteger(day))throw new RangeError('Expected a UTC day number')
@@ -20,5 +26,5 @@ const GameMap=(()=>{
  }
  // Historical releases pin these implementations together, including rounding.
  const v1=Object.freeze({dist,seed,position})
- return {v1,...v1,daily,versionForDay,UnsupportedVersionError}
+ return {v1,...v1,project,daily,versionForDay,UnsupportedVersionError}
 })()

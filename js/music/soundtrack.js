@@ -21,7 +21,7 @@ function gameMusic(){
   loading=false
  }
  function reset(game,enabled){
-  const target=enabled?(game.biome==='marshlands'?'marshlands':'woodland'):null
+  const target=enabled?(['marshlands','highlands'].includes(game.biome)?game.biome:'woodland'):null
   if(biome!==target)stop()
   biome=target
   failed=false
@@ -72,7 +72,7 @@ function gameMusic(){
    loading=true
    const owner=ctx
    const files=[load('woodland-samples'),load(biome+'-score')]
-   if(biome==='marshlands')files.push(load('marshlands-samples'))
+   if(biome!=='woodland')files.push(load(biome+'-samples'))
    Promise.all(files).then(()=>{
     if(ctx!==owner)return
     player=musicPlayer(ctx,musicScores[biome])

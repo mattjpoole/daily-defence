@@ -5,7 +5,46 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
-const {Simulation}=require('./engine.cjs')
+const {Simulation,GameMap}=require('./engine.cjs')
+
+test('Highlands road pixels, moving targets and spell impacts follow the same slopes',async t=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ t.after(()=>browser.close())
+ const page=await browser.newPage({offline:true,viewport:{width:375,height:760}})
+ const url=pathToFileURL(path.resolve('index.html'))
+ url.search='seed=20818&generator=5&playtest=5&family=moor&encounter=mixed'
+ await page.goto(url.href)
+ await page.waitForSelector('#chooseSquad',{timeout:10000})
+ const samples=await page.evaluate(()=>{
+  const rows=[]
+  for(const family of ['moor','glen','switchback'])for(const edge of ['west','east','north','south']){
+   const g=Simulation.createGame(20818,5,5,{family,edge,encounter:'mixed'})
+   const board=CastleArt.board(g),ctx=board.getContext('2d')
+   const length=g.route.slice(1).reduce((sum,p,i)=>sum+GameMap.dist(p,g.route[i]),0)
+   g.queues[0]=['goblin']
+   g.pads[g.spot]=[-200,-200]
+   Simulation.launch(g)
+   let error=0,missed=0,checks=0
+   for(let step=0;step<420&&g.life===10;step++){
+    Simulation.step(g,.1)
+    const shown=board.siege.update(false).mobs[0],mob=g.mobs[0]
+    if(!mob||mob.progress<45||mob.progress>length-48)continue
+    const [x,y]=shown.p
+    const [r,green,b]=ctx.getImageData(Math.round(x*1.35),Math.round(y*1.35),1,1).data
+    if(r<=green||green<=b)missed++
+    const click=[x+2,y-3],target=board.siege.castPoint(click)
+    g.fx=[{kind:'impact',p:mob.p}]
+    const impact=board.siege.update(false).fx[0].p
+    g.fx=[]
+    error=Math.max(error,GameMap.dist(target,click),GameMap.dist(impact,mob.p),GameMap.dist(shown.p,mob.p))
+    checks++
+   }
+   rows.push({family,edge,error,checks,missed,life:g.life})
+  }
+  return rows
+ })
+ for(const s of samples)assert.ok(s.error<.01&&s.checks>200&&s.missed===0&&s.life===9,JSON.stringify(s))
+})
 
 test('a year of castle previews keeps walls clear of roads and build sites',()=>{
  const layout=runInNewContext(readFileSync(path.resolve('js/castle-art.js'),'utf8')+';CastleArt.layout')
@@ -23,11 +62,11 @@ test('a year of castle previews keeps walls clear of roads and build sites',()=>
   }
   for(let i=1;i<preview.route.length;i++){
    const [a,b]=preview.route[i-1],[u,v]=preview.route[i]
-   assert.ok(a===u||b===v,'diagonal '+day)
+   if(game.biome!=='highlands'||i===preview.route.length-1)assert.ok(a===u||b===v,'diagonal '+day)
    const l=Math.min(a,u),r=Math.max(a,u),t=Math.min(b,v),s=Math.max(b,v)
    assert.ok(r*1.35<=x-37||l*1.35>=x+37||s*1.35<=y-39||t*1.35>=y+19,'wall '+day)
    for(const [px,py] of game.pads){
-    assert.ok(Math.hypot(Math.max(0,l-px,px-r),Math.max(0,t-py,py-s))>=19,'road near pad '+day)
+    assert.ok(GameMap.dist([px,py],GameMap.project([a,b],[u,v],[px,py]))>=19,'road near pad '+day)
    }
   }
  }
@@ -133,7 +172,7 @@ test('live waves breach the gate from all four directions and clear the alarm af
  await page.waitForFunction(()=>game?.biome==='woodland')
  const results=await page.evaluate(async()=>{
   const samples=[]
-  for(const day of [20816,20819,20856,20821]){
+  for(const day of [20816,20819,20856,20840]){
    await Releases.prepare({day,generatorVersion:GameMap.versionForDay(day),rulesetVersion:GameConfig.versionForDay(day)})
    const g=Simulation.createGame(day)
    const board=CastleArt.board(g)
@@ -183,7 +222,7 @@ test('live waves breach the gate from all four directions and clear the alarm af
    Simulation.step(g,.1)
    board.siege.update(false)
    if(g.stage!=='build'||before-g.life!==4||!alarm())throw Error('Missing final breach')
-   if(day===20821){
+   if(day===20840){
     for(let i=0;i<14;i++){
      await new Promise(resolve=>setTimeout(resolve,105))
      board.siege.update(false)

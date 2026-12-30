@@ -47,11 +47,14 @@ function validate(api,day,generatorVersion,rulesetVersion){
   let length=0
   for(let j=1;j<route.length;j++){
    const a=route[j-1],b=route[j],distance=GameMap.dist(a,b)
-   assert.ok(distance>0&&(a[0]===b[0]||a[1]===b[1]))
-   assert.deepEqual(GameMap.position(route,length),a)
+   assert.ok(distance>0)
+   if(g.biome!=='highlands'||j===route.length-1)assert.ok(a[0]===b[0]||a[1]===b[1])
+   if(g.biome==='highlands')assert.ok(GameMap.dist(GameMap.position(route,length),a)<1e-8)
+   else assert.deepEqual(GameMap.position(route,length),a)
    length+=distance
   }
-  assert.equal(GameMap.position(route,length),null)
+  if(g.biome==='highlands')assert.equal(GameMap.position(route,length+1e-8),null)
+  else assert.equal(GameMap.position(route,length),null)
  }
  assert.ok(g.waves.length>0)
  assert.equal(g.waves.length,g.queues.length)
@@ -121,4 +124,17 @@ test('the v2 daily rotation preserves geography, encounters, queues and scenery'
 })
 test('a trial v2 cutoff selects the real rules without changing the deployed schedule',()=>{
  checkSchedule({generators:[manifest.generators[0]],rulesets:[manifest.rulesets[0],{version:2,from:20820}]})
+})
+
+test('the Highlands cutoff switches all three versions and preserves v4 saves and practice',()=>{
+ const day=20818
+ const {Daily,Releases}=engine()
+ assert.equal(Releases.applicationForDay(day-1).version,'0.5.0')
+ assert.equal(Releases.applicationForDay(day).version,'0.7.0')
+ const game=Daily.start(day,{},null,false).game
+ assert.deepEqual([game.biome,game.generatorVersion,game.rulesetVersion],['marshlands',5,5])
+ const pinned={day,generatorVersion:4,rulesetVersion:4}
+ for(const {game:g} of [Daily.start(day,{},pinned,true),Daily.start(day,{[day]:pinned},null,false)]){
+  assert.deepEqual([g.generatorVersion,g.rulesetVersion],[4,4])
+ }
 })

@@ -111,7 +111,7 @@ const cards=ids.map(id=>{
 })
 GameArt.useDefenderArt(true)
 GameArt.useEnemyArt(true)
-const approaches={left:20815,right:20829,above:20856,below:20821}
+const approaches={left:20815,right:20819,above:20856,below:20840}
 async function battlefield(seed){
  day=seed
  await Releases.prepare({day:seed,generatorVersion:GameMap.versionForDay(seed),rulesetVersion:GameConfig.versionForDay(seed)})

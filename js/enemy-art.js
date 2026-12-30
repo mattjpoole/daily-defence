@@ -5,6 +5,8 @@ const EnemyArt=(()=>{
  const common={x:ink,w:'#fff6d8',y:'#ffd04d',o:'#de8532',r:'#c73340',R:'#ff6650',
   b:'#603239',l:'#a75a36',s:'#676580',t:'#b0b6cb',u:'#edf5ff'}
  const colours={
+  golem:{m:'#49485c',g:'#788343',v:'#bad05d',d:'#393744',a:'#656278',h:'#bdb9ae',p:'#75fded',f:'#3cbdba'},
+  berserker:{n:'#ffbe42',v:'#b5edca',d:'#512e34',a:'#975132',h:'#ffc586',p:'#247577',f:'#58b9aa'},
   bat:{d:'#292444',a:'#544480',h:'#a394ed',p:'#c24183',P:'#ff80ae'},
   goblin:{g:'#548130',G:'#95cb36',h:'#d2f568',d:'#305139',p:'#ed956b'},
   wolf:{x:'#101114',d:'#292b30',a:'#505258',f:'#878b91',h:'#c2c6c9',c:'#f9fbfc'},
@@ -25,6 +27,7 @@ const EnemyArt=(()=>{
   return direction
  }
  const eliteColours={
+  golem:{m:'#323950',p:'#ffdf6d',f:'#ff8734',a:'#4c5677',h:'#c0d8da'},
   wolf:{h:'#cadff4',a:'#45516b',f:'#8295af',e:'#69faff'},
   guard:{t:'#d9eafb',s:'#7289a9',m:'#243456',a:'#253969',r:'#1f6f91',R:'#56dded'},
   bat:{h:'#ff927b',a:'#9e1637',p:'#d9133d',P:'#ff5246',d:'#251831'},
@@ -32,8 +35,8 @@ const EnemyArt=(()=>{
   ogre:{f:'#c13939',a:'#912439',m:'#28233c',t:'#95a5c2'},
   goblin:{l:'#ffd04d',b:'#b75e24'}
  }
- function draw(id,frame=0,direction=id.endsWith('wolf')?'right':'down',hit=false){
-  const key=[id,frame,direction,+hit].join('/')
+ function draw(id,frame=0,direction=id.endsWith('wolf')?'right':'down',hit=false,berserk=false){
+  const key=[id,frame,direction,+hit,+berserk].join('/')
   if(cache.has(key))return cache.get(key)
   const elite=id.startsWith('elite_')
   if(elite)id=id.slice(6)
@@ -58,6 +61,104 @@ const EnemyArt=(()=>{
     const rise=sideView?(frame===(side===1?1:3)?1:0):1+side*step
     const swing=!sideView&&frame===3?side:0
     stamp(x+swing,21-rise,'xxxx/xlbx/xbbxx/xbbbx/xxxxx')
+   }
+  }
+  if(id==='golem'){
+   // A planted foot carries the torso while the opposite fist swings forward.
+   const sway=[-1,0,1,0][frame],y=9-lift
+   const foot='..xxxx../.xhaamx./.xammdx./xhhhaamx/xaaammdx/xmdddddx/xxxxxxxx'
+   for(const side of [-1,1]){
+    const rise=frame===(side===1?1:3)?2:0
+    stamp(10+side*(sideView?1+3*step:4),20-rise,foot)
+   }
+   function arm(x,y){
+    stamp(x,y,'...xxx../..xhhax./.xhhaamx/xhaaaamx/xaaammmdx/xammdmdx/.xdddxx./..xpmx../.xxxxxx./xhhhaamx/xaaammdx/xamdmmdx/xmdmdddx/.xxxxxx')
+    stamp(x+1,y+4,elite?'oyyo/..o':'ggv/.v')
+    if(elite)stamp(x+1,y-2,'..xx/.xyox/xyyox/xoox')
+   }
+   if(sideView)arm(16+step*2,y+step)
+   const cx=sideView?6:6+sway
+   stamp(cx,y,[
+    '..xxxxxxxxxxxx','xxtthhhaahhhaaxx','xhhaaaamxmaaaamx','xaaammdppdmmaamx',
+    'xammmdpwwpdmmmdx','.xmdmpwffwpdmdx','.xmdmdpwwpdmddx',
+    '..xammfppfmmmx','..xmmmdffddmdx','...xddmxxmddx','...xhaaamaamx','...xammmdmmdx','....xxxxxxxx'
+   ].join('/'))
+   if(back)stamp(cx+3,y+2,'haamxmaaaa/ammdxhammm/mmdxmaammd/dxhaaammxd/aaammxdham/mmmdxmaamm/mddxammmdm/dddmdddmdd')
+   if(sideView)stamp(10,y+2,'haammaaamx/aaammmmaadx/ammdmmmaapx/mddammmmpwx/ddmaammmpfx/dmmammmdpx/mmmddmmfdx')
+   const hx=sideView?11:8+sway,hy=3-lift
+   stamp(hx,hy,[
+    '...xxxxxxx','..xthhhhaax','.xhhaaamaamx','xhaamamaammdx','xaamdxmmxdmmx',
+    'xamxxxxxxxmdx','xmdxxxxxxxdmx','.xmmapfpamdx','..xamdmdmdx','...xxxxxxx'
+   ].join('/'))
+   if(back)stamp(hx+1,hy+3,'haaaamxhaam/aammmxaaamm/ammxammmmdm/mmxammmmdmd/.dmmmdmmdd/..ddmdddd')
+   else if(sideView)stamp(hx+1,hy+3,'haammmaaaamx/aammmdxmmmxx/ammmdxxxppwx/mmmdmxxffxxx/.mmdmmaaamx/..dmmdmdmx')
+   else stamp(hx+2,hy+5,'xwppxppwx/.ff...ff')
+   if(elite)stamp(hx+2,hy,'..xoyox../.xoywyox./..xoyox../...xox')
+   else stamp(hx+2,hy+1,'.vggg/ggvg/.v')
+   if(sideView)arm(4-3*step,y-1-step)
+   else for(const side of [-1,1])arm(10+side*9,y-1+side*step)
+  }
+  if(id==='berserker'){
+   const rage=berserk&&!elite
+   if(rage)Object.assign(palette,{p:'#9e2138',f:'#ff5141',v:'#ffac32',o:'#ff481d',n:'#ff8524',h:'#ffb061'})
+   const y=(elite?3:7)-lift
+   const axe=(x,y)=>stamp(x,y,'...xx../.xxyxx./xuttyx/xtssyx/xsxxlx/xx.xlx/...xlx/...xhx/...xbx/....x')
+   const shield=(x,y)=>stamp(x,y,'..xxxxx../.xoyyyox./xoypppyox/xypxoxpyx/xypywopyx/xypxoxpyx/xoypppyox/.xoyyyox./..xxxxx')
+   const beard='..xxxxxxx./.xnnnoooox/xnowoooorbx/xooorrbbbdx/xrbhhhhhhbx/xrhhxxhxxhx/xbbhooohabx/.xrowwworx/.xrooooorx/..xrorrbx/...xbxbx'
+   const hair='..xxxxxxx./.xnnnoooox/xnowoooorbx/xooooorrrbx/xroororrrbx/xrorrrbrbbx/xrrbrorbrbx/.xbrorrbbx/..xbrrbbx/...xbxbx'
+   const profile='...xxxxxx/..xnnnooox/.xnowoooorx/xooorrrrbbx/xrrraahhhxx/.xrbhhbxwhx/xrrbahhxoohx/xrbxroooowx/xx..xrooorx/.....xrrrbx/......xbxx'
+   if(elite){
+    // Chestnut pony. Gather, extend and plant the hooves beneath a bobbing saddle.
+    const h=13-lift
+    if(sideView){
+     const legs=[
+      ['..xax/.xax/xax/xux/xxx','xax/xax/.xax/..xux/..xxx'],
+      ['xax/xax/.xaux/..xxx','..xax/.xax/xux/xxx'],
+      ['xax/.xax/..xax/...xux/...xxx','...xax/..xax/.xax/xux/xxx'],
+      ['.xax/xax/xux/xxx','xax/.xax/..xux/..xxx']
+     ][frame]
+     for(let i=0;i<2;i++){
+      stamp(6+i*10,21,legs[1-i])
+      stamp(5+i*11,22,legs[i])
+     }
+     stamp(0,h+2+step,'...xxxx/..xddbx/.xddbx/.xdbx/xddx/xdx/xx')
+     stamp(4,h,'..xxxxxxxxxxxxxxxx/.xllaaabbbbbaaallax/xlaaaayyyyyyaaaaabx/xaaaabpffpfpbaabbdx/xaaabbpfppfpbbabddx/xaabbboyyyyobbbddx/xabbbddddddddbbdx/.xbdxxxxxxxddbdx/.xxx.......xxxx')
+     stamp(16,h-5+step,[
+      '...xx..xx','...xax.xax','..xddxxlax','.xddballlwx',
+      '.xdbalxxawx','xdbbayuxawx','xdbaayaaaawx','xbaaybyyaawx',
+      'xbaabbbxyyyx','xaabbddxutxx','xabbddx.xtsx','xabbdx...xx'
+     ].join('/'))
+     stamp(12,h+3,'xsbx/xbbxx/xbllx/xoyox/.xxx')
+    }else{
+     for(const side of [-1,1]){
+      stamp(12+4*side,19+side*step,'xxxx/xabx/xbbx/xdbx/xuwx/xxxx')
+      stamp(12+(frame===3?3:2)*side,21-side*step-(frame===1?1:0),'xxxx/xabx/xdbx/xuwx/xxxx')
+     }
+     stamp(6,h,'...xxxxxxxxxx../..xllaaaaaaabx./.xlaaaabbaaaabx/xaabbbddddbaabdx/xabbbbaaaabbabdx/xabbbbaabbbbdbdx/.xbbbbddbbbbbdx/..xddxxxxxxddx')
+     if(back)stamp(11+[0,1,0,-1][frame],h+3,'.xxxx/.xdbbx/xdddbx/xddbx/xdbbx/xddx/.xdx/..xx')
+    }
+   }else{
+    for(const side of [-1,1]){
+     const raised=frame===(side===1?1:3)
+     stamp(11+side*(sideView?2+3*step:4),21-(raised?2:0),'xxxx/xlbx/xbbxx/xbbbx/xxxxx')
+    }
+   }
+   if(sideView){
+    axe(3-step,y+(rage||elite?0:3)+step)
+    stamp(5,y+7,'...xxxxxxxxxx/..xvfffppfhahx/.xfppvvpfphaax/xppffpffpybbx/xxpffpppoyyox/.xvpfvpfpfdx/.xfppfppfpdx/.xpppfppppdx/..xxxxxxxxx')
+    stamp(9+(rage?2:0),y,profile)
+    shield(4-step*2,y+7+step)
+   }else{
+    stamp(6,y+7,'..xxxxxxxxxxxx../.xhhvffppffvhhx./xhhafppffppfahhx/xhaappvffvppaahx/xbbbyyyyyyyybbbx/.xxpfppffppfpxx./..xfvffppffvfx../.xppfppffppfppx./.xxxxxxxxxxxxxx')
+    stamp(8,y,back?hair:beard)
+    if(rage&&!back)stamp(11,y+5,'wR.Rw')
+    axe(back?20:2,y+(rage?0:4)+step)
+    shield(back?2:17,y+7-step)
+    if(elite&&!back)stamp(frame===3?9:8,12-lift+step,[
+     'xx........xx','xlx.xxxx.xlx','xalxdddbxlax','.xallwwaaax.',
+     '.xuxawwaxux.','.xxxawwaxxx.','.xyaawwaayx.','..xyyyyyyx..',
+     '..xutttttx..','..xtxttxtx..','...xssssx...','....xxxx'
+    ].join('/'))
    }
   }
   if(id==='bat'){
