@@ -47,7 +47,7 @@
 
 ## v0.6.0 · The Art of Defence · 31 December 2026
 
-**Balance frozen.** [Release notes](releases.md) · [Fresh 120-day results](tests/lab/practice-garrison.md) · [Playtest picker](playtest.html)
+**Complete · Balance frozen.** [Release notes](releases.md) · [Fresh 120-day results](tests/lab/practice-garrison.md) · [Playtest picker](playtest.html)
 
 ### Gameplay and achievements
 
@@ -82,8 +82,8 @@
 - [x] Schedule activation for 31 December 2026 at 00:00 UTC (day 20818) and date the release notes.
 - [x] Verify midnight rollover in a local production build. An idle tab moves from The Silent Reeds (v3) to The Lost Chapel (v4, The Night Swarm). Active battles stay on v3. Saved games and practice use their recorded versions.
 - [x] Run the [release candidate checks](README.md#release-candidate-checks) with the final schedule. All 226 main checks and 31 simulator tests passed. The isolated music test passed on both biomes after extending the temporary server's keep-alive timeout.
-- [ ] Review the release files, commit and push to `main` for Cloudflare.
-- [ ] Verify the hosted build identifier and check the first v4 daily challenge after activation.
+- [x] Review the release files and push [16f7fe3](https://github.com/mattjpoole/daily-defence/commit/16f7fe33fc4c6ceb4e260843ab5e1e3612c49b84) to `main` for Cloudflare.
+- [x] Verify Cloudflare build `v2026.12.30.143231 · 16f7fe3` and the deployed scripts. In Chrome, advance the clock across midnight on the live site and confirm The Lost Chapel opens with The Night Swarm on generator and ruleset v4.
 
 ## Backlog
 
